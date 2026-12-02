@@ -1,4 +1,4 @@
-'use client';
+' use client';
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ShoppingBag, Store, User, Plus, Check, Send, ArrowLeft, Camera, Award } from 'lucide-react';

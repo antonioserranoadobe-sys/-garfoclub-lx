@@ -1,7 +1,8 @@
-' use client';
+'use client';
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ShoppingBag, Store, User, Plus, Check, Send, ArrowLeft, Camera, Award } from 'lucide-react';
+import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ShoppingBag, Store, User, ArrowLeft } from 'lucide-react';
+import { MerchantPanel, ChatBox } from './MerchantView';
 
 export default function GarfoClubApp() {
   const [role, setRole] = useState('client');
@@ -17,29 +18,7 @@ export default function GarfoClubApp() {
     { id: 5, type: 'menu', title: 'Menu Pranzo Executivo', desc: 'Piatto del giorno + bevanda + caffè', price: 11.90, pts: 0 }
   ]);
   const [orders, setOrders] = useState([{ id: 101, item: 'Menu Pranzo Executivo', price: 11.90, status: 'Pronto al ritiro' }]);
-  const [messages, setMessages] = useState([{ id: 1, sender: 'Ristorante Alfama LX', isM: true, text: 'Olá! Benvenuto nel GarfoClub LX!' }]);
-  const [msg, setMsg] = useState('');
-  const [title, setTitle] = useState('');
-  const [desc, setDesc] = useState('');
-  const [val, setVal] = useState('');
-  const [cat, setCat] = useState('offer');
-  const [addPts, setAddPts] = useState('15');
-
-  const playWin = () => {
-    if (scratched) return;
-    const won = Math.floor(Math.random() * 20) + 5;
-    setPoints(points + won);
-    setPrize(won);
-    setScratched(true);
-  };
-
-  const addItem = (e) => {
-    e.preventDefault();
-    if (!title) return;
-    setItems([{ id: Date.now(), type: cat, title, desc, price: parseFloat(val) || 0, pts: parseInt(val) || 30 }, ...items]);
-    setTitle(''); setDesc(''); setVal('');
-    alert('Pubblicato!');
-  };
+  const [messages, setMessages] = useState([{ id: 1, isM: true, text: 'Olá! Benvenuto nel GarfoClub LX!' }]);
 
   return (
     <div className="max-w-md mx-auto min-h-screen bg-gray-100 flex flex-col shadow-xl">
@@ -66,12 +45,10 @@ export default function GarfoClubApp() {
                 <span className="bg-amber-500 text-gray-900 px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1">Mostra QR <CreditCard size={14}/></span>
               </div>
             </div>
-
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setTab('chat')} className="bg-amber-400 text-gray-900 p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><MessageCircle size={18}/> Chat ({messages.length})</button>
               <button onClick={() => setTab('orders')} className="bg-gray-800 text-white p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><ShoppingBag size={18}/> Ordini ({orders.length})</button>
             </div>
-
             <div className="grid grid-cols-3 gap-3">
               <Tile icon={<Tag size={24}/>} label="Offerte" color="bg-slate-800" onClick={() => setTab('offers')} />
               <Tile icon={<CreditCard size={24}/>} label="My Card" color="bg-red-600" onClick={() => setTab('card')} />
@@ -93,19 +70,13 @@ export default function GarfoClubApp() {
         )}
 
         {role === 'client' && tab === 'offers' && (
-          <div className="space-y-3">
-            <Header title="Offerte Attive" onBack={() => setTab('home')} />
-            {items.filter(i => i.type === 'offer').map(o => (
-              <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
-                <h3 className="font-bold">{o.title}</h3><p className="text-sm text-gray-600">{o.desc}</p>
-              </div>
-            ))}
+          <div className="space-y-3"><Header title="Offerte Attive" onBack={() => setTab('home')} />
+            {items.filter(i => i.type === 'offer').map(o => <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500"><h3 className="font-bold">{o.title}</h3><p className="text-sm text-gray-600">{o.desc}</p></div>)}
           </div>
         )}
 
         {role === 'client' && tab === 'bonus' && (
-          <div className="space-y-3">
-            <Header title={`My Bonus (${points} pt)`} onBack={() => setTab('home')} />
+          <div className="space-y-3"><Header title={`My Bonus (${points} pt)`} onBack={() => setTab('home')} />
             {items.filter(i => i.type === 'bonus').map(b => (
               <div key={b.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
                 <div><h3 className="font-bold">{b.title}</h3><p className="text-xs text-gray-500">{b.desc}</p><span className="text-xs font-bold text-emerald-700">{b.pts} Punti</span></div>
@@ -116,8 +87,7 @@ export default function GarfoClubApp() {
         )}
 
         {role === 'client' && tab === 'menu' && (
-          <div className="space-y-3">
-            <Header title="Listino & Ordina" onBack={() => setTab('home')} />
+          <div className="space-y-3"><Header title="Listino & Ordina" onBack={() => setTab('home')} />
             {items.filter(i => i.type === 'menu').map(m => (
               <div key={m.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
                 <div><h3 className="font-bold">{m.title}</h3><p className="text-xs text-gray-500">{m.desc}</p><p className="font-extrabold text-amber-600">€ {m.price.toFixed(2)}</p></div>
@@ -128,27 +98,29 @@ export default function GarfoClubApp() {
         )}
 
         {role === 'client' && tab === 'orders' && (
-          <div className="space-y-3">
-            <Header title="I tuoi Ordini & Buoni" onBack={() => setTab('home')} />
-            {orders.map(o => (
-              <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
-                <div><h3 className="font-bold">{o.item}</h3><span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold">{o.status}</span></div>
-                <span className="font-bold text-sm">{o.price > 0 ? `€ ${o.price.toFixed(2)}` : 'Gratis'}</span>
-              </div>
-            ))}
+          <div className="space-y-3"><Header title="I tuoi Ordini & Buoni" onBack={() => setTab('home')} />
+            {orders.map(o => <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center"><div><h3 className="font-bold">{o.item}</h3><span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold">{o.status}</span></div><span className="font-bold text-sm">{o.price > 0 ? `€ ${o.price.toFixed(2)}` : 'Gratis'}</span></div>)}
           </div>
         )}
 
         {role === 'client' && tab === 'instawin' && (
-          <div className="bg-white rounded-2xl p-6 text-center shadow space-y-4">
-            <Header title="InstaWin Giornaliero" onBack={() => setTab('home')} />
-            <Sparkles size={40} className="mx-auto text-purple-600" />
-            <h3 className="font-extrabold text-lg">Vinci Punti Extra!</h3>
-            {!scratched ? <button onClick={playWin} className="w-full bg-purple-600 text-white py-4 rounded-xl font-extrabold">GIOCA ORA GRATIS</button> : <div className="bg-amber-50 p-4 rounded-xl border border-amber-400"><p className="font-bold">Hai vinto +{prize} Punti!</p></div>}
+          <div className="bg-white rounded-2xl p-6 text-center shadow space-y-4"><Header title="InstaWin Giornaliero" onBack={() => setTab('home')} />
+            <Sparkles size={40} className="mx-auto text-purple-600" /><h3 className="font-extrabold text-lg">Vinci Punti Extra!</h3>
+            {!scratched ? <button onClick={() => { const w = Math.floor(Math.random()*20)+5; setPoints(points+w); setPrize(w); setScratched(true); }} className="w-full bg-purple-600 text-white py-4 rounded-xl font-extrabold">GIOCA ORA GRATIS</button> : <div className="bg-amber-50 p-4 rounded-xl border border-amber-400"><p className="font-bold">Hai vinto +{prize} Punti!</p></div>}
           </div>
         )}
 
-        {role === 'merchant' && tab !== 'chat' && (
-          <div className="space-y-4">
-            <div className="bg-amber-500 text-gray-900 p-4 rounded-2xl font-bold">Pannello Ristoratore LX</div>
-            <div className="bg-white p-4 rounded-2xl shadow-sm space-y-2">
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel points={points} setPoints={setPoints} items={items} setItems={setItems} setTab={setTab} />}
+        {tab === 'chat' && <ChatBox messages={messages} setMessages={setMessages} role={role} onBack={() => setTab('home')} />}
+      </main>
+    </div>
+  );
+}
+
+function Tile({ icon, label, color, onClick }) {
+  return <button onClick={onClick} className={`${color} text-white rounded-2xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm`}>{icon}<span className="text-xs font-bold">{label}</span></button>;
+}
+
+function Header({ title, onBack }) {
+  return <div className="flex items-center gap-2 mb-2"><button onClick={onBack} className="p-1.5 bg-gray-100 rounded-lg"><ArrowLeft size={18}/></button><h2 className="font-extrabold text-base">{title}</h2></div>;
+}

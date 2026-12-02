@@ -75,7 +75,7 @@ export default function GarfoClubApp() {
 
   const handleInstaWin = () => {
     if (scratchedToday) return;
-    const prizes =;
+    const prizes =[5, 10, 15, 20, 50];
     const won = prizes[Math.floor(Math.random() * prizes.length)];
     setPoints(points + won);
     setWinPrize(won);

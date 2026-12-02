@@ -1,208 +1,154 @@
 'use client';
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { 
-  CreditCard, Gift, Tag, MessageCircle, Sparkles, 
-  Utensils, ShoppingBag, Store, User, Plus, Check, 
-  Send, ArrowLeft, Camera, Award
-} from 'lucide-react';
+import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ShoppingBag, Store, User, Plus, Check, Send, ArrowLeft, Camera, Award } from 'lucide-react';
 
 export default function GarfoClubApp() {
   const [role, setRole] = useState('client');
   const [tab, setTab] = useState('home');
-  
   const [points, setPoints] = useState(45);
-  const [clientName] = useState('Marco Rossi');
-  const [cardCode] = useState('LX-8492-VIP');
-  const [scratchedToday, setScratchedToday] = useState(false);
-  const [winPrize, setWinPrize] = useState(null);
-
+  const [scratched, setScratched] = useState(false);
+  const [prize, setPrize] = useState(0);
   const [items, setItems] = useState([
-    { id: 1, type: 'offer', title: 'Sconto 20% Cena del Martedì', desc: 'Valido su tutto il menu alla carta a Lisbona', price: 0, pts: 0 },
-    { id: 2, type: 'offer', title: 'Aperitivo Português 2x1', desc: 'Dalle 18:00 alle 20:00 tutti i giorni', price: 0, pts: 0 },
-    { id: 3, type: 'bonus', title: 'Pastel de Nata + Caffè Gratis', desc: 'Riscatta subito al banco', price: 0, pts: 30 },
-    { id: 4, type: 'bonus', title: 'Buono Sconto 5€ sul Conto', desc: 'Su una spesa minima di 25€', price: 0, pts: 50 },
-    { id: 5, type: 'menu', title: 'Bacalhau à Brás Tradicional', desc: 'Ricetta tipica di Lisbona con olive nere', price: 14.50, pts: 0 },
-    { id: 6, type: 'menu', title: 'Menu Pranzo Executivo', desc: 'Piatto del giorno + bevanda + caffè', price: 11.90, pts: 0 },
-    { id: 7, type: 'menu', title: 'Polvo à Lagareiro', desc: 'Polpo arrosto con patate al forno e olio d’oliva', price: 18.00, pts: 0 },
+    { id: 1, type: 'offer', title: 'Sconto 20% Cena Martedì', desc: 'Valido su tutto il menu alla carta', price: 0, pts: 0 },
+    { id: 2, type: 'bonus', title: 'Pastel de Nata + Caffè Gratis', desc: 'Riscatta subito al banco', price: 0, pts: 30 },
+    { id: 3, type: 'bonus', title: 'Buono Sconto 5€ sul Conto', desc: 'Spesa minima 25€', price: 0, pts: 50 },
+    { id: 4, type: 'menu', title: 'Bacalhau à Brás Tradicional', desc: 'Ricetta tipica di Lisbona', price: 14.50, pts: 0 },
+    { id: 5, type: 'menu', title: 'Menu Pranzo Executivo', desc: 'Piatto del giorno + bevanda + caffè', price: 11.90, pts: 0 }
   ]);
+  const [orders, setOrders] = useState([{ id: 101, item: 'Menu Pranzo Executivo', price: 11.90, status: 'Pronto al ritiro' }]);
+  const [messages, setMessages] = useState([{ id: 1, sender: 'Ristorante Alfama LX', isM: true, text: 'Olá! Benvenuto nel GarfoClub LX!' }]);
+  const [msg, setMsg] = useState('');
+  const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
+  const [val, setVal] = useState('');
+  const [cat, setCat] = useState('offer');
+  const [addPts, setAddPts] = useState('15');
 
-  const [orders, setOrders] = useState([
-    { id: 101, item: 'Menu Pranzo Executivo', price: 11.90, status: 'Pronto al ritiro', date: 'Oggi, 13:15' }
-  ]);
-
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'Ristorante Alfama LX', isMerchant: true, text: 'Olá! Benvenuto nel GarfoClub LX. Hai 45 punti pronti da usare!' }
-  ]);
-  const [newMsg, setNewMsg] = useState('');
-
-  const [newTitle, setNewTitle] = useState('');
-  const [newDesc, setNewDesc] = useState('');
-  const [newPrice, setNewPrice] = useState('');
-  const [newType, setNewType] = useState('offer');
-  const [pointsToAdd, setPointsToAdd] = useState('15');
-
-  const handleOrder = (item) => {
-    const order = {
-      id: Date.now(),
-      item: item.title,
-      price: item.price,
-      status: 'In preparazione',
-      date: 'Adesso'
-    };
-    setOrders([order, ...orders]);
-    alert(`Ordine inviato: ${item.title}! Controlla la sezione Ordini.`);
-    setTab('orders');
-  };
-
-  const handleRedeemBonus = (bonus) => {
-    if (points < bonus.pts) {
-      alert(`Ti servono ${bonus.pts} punti. Al momento hai ${points} punti.`);
-      return;
-    }
-    setPoints(points - bonus.pts);
-    const order = {
-      id: Date.now(),
-      item: `BONUS: ${bonus.title}`,
-      price: 0,
-      status: 'Buono Attivo - Mostra in cassa',
-      date: 'Adesso'
-    };
-    setOrders([order, ...orders]);
-    alert(`Hai riscattato: ${bonus.title}! Trovi il buono nella sezione Ordini.`);
-    setTab('orders');
-  };
-
-  const handleInstaWin = () => {
-    if (scratchedToday) return;
-    const prizes =[5, 10, 15, 20, 50];
-    const won = prizes[Math.floor(Math.random() * prizes.length)];
+  const playWin = () => {
+    if (scratched) return;
+    const won = Math.floor(Math.random() * 20) + 5;
     setPoints(points + won);
-    setWinPrize(won);
-    setScratchedToday(true);
+    setPrize(won);
+    setScratched(true);
   };
 
-  const sendMessage = () => {
-    if (!newMsg.trim()) return;
-    setMessages([...messages, {
-      id: Date.now(),
-      sender: role === 'merchant' ? 'Ristorante Alfama LX' : clientName,
-      isMerchant: role === 'merchant',
-      text: newMsg
-    }]);
-    setNewMsg('');
-  };
-
-  const handleAddItem = (e) => {
+  const addItem = (e) => {
     e.preventDefault();
-    if (!newTitle) return;
-    setItems([{
-      id: Date.now(),
-      type: newType,
-      title: newTitle,
-      desc: newDesc,
-      price: parseFloat(newPrice) || 0,
-      pts: parseInt(newPrice) || 30
-    }, ...items]);
-    setNewTitle('');
-    setNewDesc('');
-    setNewPrice('');
-    alert('Pubblicato con successo!');
+    if (!title) return;
+    setItems([{ id: Date.now(), type: cat, title, desc, price: parseFloat(val) || 0, pts: parseInt(val) || 30 }, ...items]);
+    setTitle(''); setDesc(''); setVal('');
+    alert('Pubblicato!');
   };
 
   return (
     <div className="max-w-md mx-auto min-h-screen bg-gray-100 flex flex-col shadow-xl">
       <header className="bg-gray-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20">
         <div className="flex items-center gap-2" onClick={() => setTab('home')}>
-          <div className="bg-amber-500 text-gray-900 font-black px-2 py-1 rounded text-sm">LX</div>
-          <span className="font-bold text-lg tracking-tight">GarfoClub <span className="text-amber-400">LX</span></span>
+          <span className="bg-amber-500 text-gray-900 font-black px-2 py-0.5 rounded text-sm">LX</span>
+          <span className="font-bold text-lg">GarfoClub <span className="text-amber-400">LX</span></span>
         </div>
-        <button 
-          onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }}
-          className="flex items-center gap-1.5 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-400"
-        >
-          {role === 'client' ? <><Store size={14}/> Vista Ristorante</> : <><User size={14}/> Vista Cliente</>}
+        <button onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }} className="flex items-center gap-1 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-full text-xs font-bold text-amber-400">
+          {role === 'client' ? <><Store size={14}/> Ristorante</> : <><User size={14}/> Cliente</>}
         </button>
       </header>
 
-      <main className="flex-1 p-4 pb-24">
-        {role === 'client' && (
-          <>
-            {tab === 'home' && (
-              <div className="space-y-4">
-                <div 
-                  onClick={() => setTab('card')}
-                  className="bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white rounded-2xl p-5 shadow-lg relative overflow-hidden cursor-pointer border border-amber-500/30"
-                >
-                  <div className="flex justify-between items-start mb-6">
-                    <div>
-                      <p className="text-xs text-amber-400 uppercase tracking-widest font-semibold">Lisboa VIP Member</p>
-                      <h2 className="text-xl font-bold mt-0.5">{clientName}</h2>
-                    </div>
-                    <div className="bg-white text-gray-900 px-3 py-1 rounded-full font-extrabold text-sm shadow">
-                      Punti {points}
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-end">
-                    <div>
-                      <p className="text-[11px] text-gray-400">CODICE TESSERA</p>
-                      <p className="font-mono text-sm tracking-wider text-amber-300">{cardCode}</p>
-                    </div>
-                    <div className="bg-amber-500 text-gray-900 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-                      Mostra QR <CreditCard size={14}/>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <button onClick={() => setTab('chat')} className="bg-amber-400 text-gray-900 p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-                    <MessageCircle size={18}/> {messages.length} Messaggi Chat
-                  </button>
-                  <button onClick={() => setTab('orders')} className="bg-gray-800 text-white p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
-                    <ShoppingBag size={18}/> I miei Ordini ({orders.length})
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 pt-1">
-                  <MenuTile icon={<Tag size={26}/>} label="Offerte" color="bg-slate-800" onClick={() => setTab('offers')} />
-                  <MenuTile icon={<CreditCard size={26}/>} label="My Card" color="bg-red-600" onClick={() => setTab('card')} />
-                  <MenuTile icon={<Gift size={26}/>} label="My Bonus" color="bg-emerald-700" onClick={() => setTab('bonus')} />
-                  <MenuTile icon={<Utensils size={26}/>} label="Listino" color="bg-amber-600" onClick={() => setTab('menu')} />
-                  <MenuTile icon={<Sparkles size={26}/>} label="InstaWin" color="bg-purple-700" onClick={() => setTab('instawin')} />
-                  <MenuTile icon={<MessageCircle size={26}/>} label="Chat" color="bg-blue-700" onClick={() => setTab('chat')} />
-                </div>
-
-                <div onClick={() => setTab('card')} className="bg-white p-3.5 rounded-xl border border-gray-200 text-center shadow-sm cursor-pointer">
-                  <p className="text-xs font-bold text-gray-800">Vai in <span className="text-red-600">My Card</span> per mostrare il QR Code al ristoratore</p>
-                </div>
+      <main className="flex-1 p-4 pb-20">
+        {role === 'client' && tab === 'home' && (
+          <div className="space-y-4">
+            <div onClick={() => setTab('card')} className="bg-gradient-to-br from-gray-900 to-black text-white rounded-2xl p-5 shadow-lg border border-amber-500/30 cursor-pointer">
+              <div className="flex justify-between items-start mb-6">
+                <div><p className="text-xs text-amber-400 font-bold">LISBOA VIP CARD</p><h2 className="text-xl font-bold">Marco Rossi</h2></div>
+                <div className="bg-white text-gray-900 px-3 py-1 rounded-full font-extrabold text-sm">Punti {points}</div>
               </div>
-            )}
-
-            {tab === 'card' && (
-              <div className="bg-white rounded-2xl p-6 text-center shadow-md space-y-4">
-                <BackHeader title="La tua My Card" onBack={() => setTab('home')} />
-                <p className="text-sm text-gray-600">Mostra questo codice in cassa per accumulare punti o usare i tuoi buoni sconto.</p>
-                <div className="bg-gray-50 p-6 rounded-2xl inline-block border-2 border-dashed border-amber-500">
-                  <QRCodeSVG value={cardCode} size={200} />
-                </div>
-                <div>
-                  <p className="font-mono font-bold text-lg text-gray-900">{cardCode}</p>
-                  <p className="text-amber-600 font-extrabold text-xl mt-1">Saldo: {points} Punti</p>
-                </div>
+              <div className="flex justify-between items-end">
+                <p className="font-mono text-sm text-amber-300">LX-8492-VIP</p>
+                <span className="bg-amber-500 text-gray-900 px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1">Mostra QR <CreditCard size={14}/></span>
               </div>
-            )}
+            </div>
 
-            {tab === 'offers' && (
-              <div className="space-y-3">
-                <BackHeader title="Offerte del Ristorante" onBack={() => setTab('home')} />
-                {items.filter(i => i.type === 'offer').map(offer => (
-                  <div key={offer.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
-                    <span className="text-[10px] font-bold uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Offerta Attiva</span>
-                    <h3 className="font-bold text-gray-900 mt-1">{offer.title}</h3>
-                    <p className="text-sm text-gray-600 mt-1">{offer.desc}</p>
-                  </div>
-                ))}
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setTab('chat')} className="bg-amber-400 text-gray-900 p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><MessageCircle size={18}/> Chat ({messages.length})</button>
+              <button onClick={() => setTab('orders')} className="bg-gray-800 text-white p-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><ShoppingBag size={18}/> Ordini ({orders.length})</button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <Tile icon={<Tag size={24}/>} label="Offerte" color="bg-slate-800" onClick={() => setTab('offers')} />
+              <Tile icon={<CreditCard size={24}/>} label="My Card" color="bg-red-600" onClick={() => setTab('card')} />
+              <Tile icon={<Gift size={24}/>} label="My Bonus" color="bg-emerald-700" onClick={() => setTab('bonus')} />
+              <Tile icon={<Utensils size={24}/>} label="Listino" color="bg-amber-600" onClick={() => setTab('menu')} />
+              <Tile icon={<Sparkles size={24}/>} label="InstaWin" color="bg-purple-700" onClick={() => setTab('instawin')} />
+              <Tile icon={<MessageCircle size={24}/>} label="Chat" color="bg-blue-700" onClick={() => setTab('chat')} />
+            </div>
+          </div>
+        )}
+
+        {role === 'client' && tab === 'card' && (
+          <div className="bg-white rounded-2xl p-6 text-center shadow space-y-4">
+            <Header title="La tua My Card" onBack={() => setTab('home')} />
+            <div className="bg-gray-50 p-5 rounded-2xl inline-block border-2 border-dashed border-amber-500"><QRCodeSVG value="LX-8492-VIP" size={190} /></div>
+            <p className="font-mono font-bold text-lg">LX-8492-VIP</p>
+            <p className="text-amber-600 font-extrabold text-xl">Saldo: {points} Punti</p>
+          </div>
+        )}
+
+        {role === 'client' && tab === 'offers' && (
+          <div className="space-y-3">
+            <Header title="Offerte Attive" onBack={() => setTab('home')} />
+            {items.filter(i => i.type === 'offer').map(o => (
+              <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
+                <h3 className="font-bold">{o.title}</h3><p className="text-sm text-gray-600">{o.desc}</p>
               </div>
-            )}
+            ))}
+          </div>
+        )}
 
-            {tab === 'bonus' && (
+        {role === 'client' && tab === 'bonus' && (
+          <div className="space-y-3">
+            <Header title={`My Bonus (${points} pt)`} onBack={() => setTab('home')} />
+            {items.filter(i => i.type === 'bonus').map(b => (
+              <div key={b.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
+                <div><h3 className="font-bold">{b.title}</h3><p className="text-xs text-gray-500">{b.desc}</p><span className="text-xs font-bold text-emerald-700">{b.pts} Punti</span></div>
+                <button onClick={() => { if(points < b.pts) return alert('Punti insufficienti'); setPoints(points - b.pts); setOrders([{id: Date.now(), item: 'BONUS: '+b.title, price: 0, status: 'Attivo in cassa'}, ...orders]); setTab('orders'); }} className="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-bold">Riscatta</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {role === 'client' && tab === 'menu' && (
+          <div className="space-y-3">
+            <Header title="Listino & Ordina" onBack={() => setTab('home')} />
+            {items.filter(i => i.type === 'menu').map(m => (
+              <div key={m.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
+                <div><h3 className="font-bold">{m.title}</h3><p className="text-xs text-gray-500">{m.desc}</p><p className="font-extrabold text-amber-600">€ {m.price.toFixed(2)}</p></div>
+                <button onClick={() => { setOrders([{id: Date.now(), item: m.title, price: m.price, status: 'In preparazione'}, ...orders]); setTab('orders'); }} className="bg-gray-900 text-white px-3 py-2 rounded-lg text-xs font-bold">Ordina</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {role === 'client' && tab === 'orders' && (
+          <div className="space-y-3">
+            <Header title="I tuoi Ordini & Buoni" onBack={() => setTab('home')} />
+            {orders.map(o => (
+              <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center">
+                <div><h3 className="font-bold">{o.item}</h3><span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold">{o.status}</span></div>
+                <span className="font-bold text-sm">{o.price > 0 ? `€ ${o.price.toFixed(2)}` : 'Gratis'}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {role === 'client' && tab === 'instawin' && (
+          <div className="bg-white rounded-2xl p-6 text-center shadow space-y-4">
+            <Header title="InstaWin Giornaliero" onBack={() => setTab('home')} />
+            <Sparkles size={40} className="mx-auto text-purple-600" />
+            <h3 className="font-extrabold text-lg">Vinci Punti Extra!</h3>
+            {!scratched ? <button onClick={playWin} className="w-full bg-purple-600 text-white py-4 rounded-xl font-extrabold">GIOCA ORA GRATIS</button> : <div className="bg-amber-50 p-4 rounded-xl border border-amber-400"><p className="font-bold">Hai vinto +{prize} Punti!</p></div>}
+          </div>
+        )}
+
+        {role === 'merchant' && tab !== 'chat' && (
+          <div className="space-y-4">
+            <div className="bg-amber-500 text-gray-900 p-4 rounded-2xl font-bold">Pannello Ristoratore LX</div>
+            <div className="bg-white p-4 rounded-2xl shadow-sm space-y-2">

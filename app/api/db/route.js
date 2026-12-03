@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const BASE = 'https://supabase.co';
-const KEY = 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInJlZiI6ImJiZXJocGN3cW1hdXJpZmVic3dlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNTA2NzUsImV4cCI6MjExMTgyNjY3NX0.8_RuHPphJRDSVDbf5gIFYEYqDG7VKO0XIQhWWWQVKkU';
 const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
 export async function POST(req) {

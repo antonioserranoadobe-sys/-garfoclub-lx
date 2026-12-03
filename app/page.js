@@ -1,17 +1,23 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, Store, User, ArrowLeft } from 'lucide-react';
+import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, User, ArrowLeft, Download } from 'lucide-react';
 import { MerchantPanel, ChatBox } from './MerchantView';
 import { LunchSection } from './LunchBox';
 import { SubTabs } from './ClientTabs';
 import { supabase } from './db';
 import { T } from './lang';
 
+const STAFF_PIN = '2026';
+
 export default function GarfoClubApp() {
   const [lang, setLang] = useState('pt');
   const [role, setRole] = useState('client');
+  const [taps, setTaps] = useState(0);
   const [tab, setTab] = useState('home');
+  const [restId, setRestId] = useState('lisboa-demo');
+  const [restName, setRestName] = useState('GarfoClub LX');
+  const [showInstall, setShowInstall] = useState(false);
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -21,8 +27,9 @@ export default function GarfoClubApp() {
   const [regBday, setRegBday] = useState('');
   const [regSegs, setRegSegs] = useState(['Almoco', 'Jantar']);
 
-  const loadAll = async (qr) => {
-    const { data: it } = await supabase.from('items').select('*').order('created_at', { ascending: false });
+  const loadAll = async (qr, rId) => {
+    const activeRest = rId || restId;
+    const { data: it } = await supabase.from('items').select('*').eq('restaurant_id', activeRest).order('created_at', { ascending: false });
     if (it) setItems(it);
     if (qr) {
       const { data: cl } = await supabase.from('clients').select('*').eq('qr_code', qr).single();
@@ -37,16 +44,38 @@ export default function GarfoClubApp() {
   useEffect(() => {
     const sys = (navigator.language || 'pt').toLowerCase();
     setLang(sys.startsWith('en') ? 'en' : 'pt');
-    loadAll(localStorage.getItem('garfo_qr'));
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get('r') || localStorage.getItem('garfo_rest_id') || 'lisboa-demo';
+    const n = params.get('name') || localStorage.getItem('garfo_rest_name') || 'GarfoClub LX';
+    localStorage.setItem('garfo_rest_id', r);
+    localStorage.setItem('garfo_rest_name', n);
+    setRestId(r); setRestName(n);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    if (!isStandalone) setShowInstall(true);
+    loadAll(localStorage.getItem('garfo_qr'), r);
+    if (params.get('staff') === '1') askPin();
   }, []);
+
+  const askPin = () => {
+    const p = prompt('PIN Restaurante:');
+    if (p === STAFF_PIN) { setRole('merchant'); setTab('home'); }
+    else if (p !== null) alert('PIN errado!');
+  };
+
+  const handleLogoTap = () => {
+    setTab('home');
+    if (role === 'merchant') return;
+    if (taps + 1 >= 5) { setTaps(0); askPin(); }
+    else setTaps(taps + 1);
+  };
 
   const registerClient = async (e) => {
     e.preventDefault();
     const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
     const segs = regPhone.startsWith('+351') ? regSegs : [...regSegs, 'Turista'];
-    const { data, error } = await supabase.from('clients').insert([{ qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
+    const { data, error } = await supabase.from('clients').insert([{ restaurant_id: restId, qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
     if (error) return alert('Errore DB: ' + error.message);
-    if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr); }
+    if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
   };
 
   const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
@@ -55,16 +84,24 @@ export default function GarfoClubApp() {
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div onClick={() => setTab('home')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}><span className="badge-lx">LX</span><strong style={{ fontSize: 17 }}>GarfoClub LX</strong></div>
+        <div onClick={handleLogoTap} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}><span className="badge-lx">LX</span><strong style={{ fontSize: 16 }}>{restName}</strong></div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
-          <button onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }} className="btn-role">{role === 'client' ? <><Store size={14}/> {t.roleMerchant}</> : <><User size={14}/> {t.roleClient}</>}</button>
+          {role === 'merchant' && <button onClick={() => { setRole('client'); setTab('home'); }} className="btn-role"><User size={14}/> {t.roleClient}</button>}
         </div>
       </header>
+
+      {showInstall && role === 'client' && (
+        <div style={{ background: '#EFE6DD', padding: '10px 14px', fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E3CBB3' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Download size={15} color="#C06C52"/> {lang === 'en' ? 'Tap Share [↑] -> Add to Home Screen to install' : 'Toca Partilhar [↑] -> Adicionar ao Ecrã Principal'}</span>
+          <button onClick={() => setShowInstall(false)} style={{ fontWeight: 800, padding: '2px 6px', background: 'transparent' }}>✕</button>
+        </div>
+      )}
+
       <main>
         {role === 'client' && !client && (
           <form onSubmit={registerClient} className="card-box stack">
-            <h2 style={{ fontSize: 18 }}>Bem-vindo ao GarfoClub LX</h2>
+            <h2 style={{ fontSize: 18 }}>Bem-vindo — {restName}</h2>
             <p style={{ fontSize: 13, color: '#4A5550' }}>Cria o teu cartão VIP gratuito (10 pontos de oferta!)</p>
             <input type="text" placeholder="Nome completo" value={regName} onChange={e => setRegName(e.target.value)} required />
             <input type="tel" placeholder="WhatsApp (ex. +351 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} required />
@@ -79,12 +116,12 @@ export default function GarfoClubApp() {
           <div className="stack">
             <div onClick={() => setTab('card')} className="vip-card">
               <div className="row-between" style={{ marginBottom: 20 }}>
-                <div><p style={{ fontSize: 11, color: '#D5E2DC', fontWeight: 700 }}>{t.vip}</p><h2 style={{ fontSize: 20 }}>{client.full_name}</h2></div>
+                <div><p style={{ fontSize: 11, color: '#D5E2DC', fontWeight: 700 }}>{restName.toUpperCase()}</p><h2 style={{ fontSize: 20 }}>{client.full_name}</h2></div>
                 <div className="pill-pts">{t.pts} {client.points}</div>
               </div>
               <div className="row-between"><span style={{ fontFamily: 'monospace', color: '#D5E2DC' }}>{client.qr_code}</span><span className="btn-qr">{t.showQr} <CreditCard size={14}/></span></div>
             </div>
-            <LunchSection stamps={client.lunch_stamps} lunchItem={items.find(i => i.category === 'lunch_today')} onOrderLunch={async (title, price) => { await supabase.from('orders').insert([{ client_qr: client.qr_code, client_name: client.full_name, item_title: title, price }]); loadAll(client.qr_code); setTab('orders'); }} />
+            <LunchSection stamps={client.lunch_stamps} lunchItem={items.find(i => i.category === 'lunch_today')} onOrderLunch={async (title, price) => { await supabase.from('orders').insert([{ restaurant_id: restId, client_qr: client.qr_code, client_name: client.full_name, item_title: title, price }]); loadAll(client.qr_code, restId); setTab('orders'); }} />
             <div className="grid-3">
               <button onClick={() => setTab('offers')} className="tile c-sage-pastel"><Tag size={24}/><span>{t.offers}</span></button>
               <button onClick={() => setTab('card')} className="tile c-terracotta"><CreditCard size={24}/><span>{t.myCard}</span></button>
@@ -103,10 +140,5 @@ export default function GarfoClubApp() {
             <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | Almoços: {client.lunch_stamps}/5</strong>
           </div>
         )}
-        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} items={items} orders={orders} loadAll={loadAll} t={t} />}
-        {role === 'merchant' && tab !== 'chat' && <MerchantPanel reloadItems={() => loadAll(client?.qr_code)} setTab={setTab} />}
-        {tab === 'chat' && <ChatBox messages={messages} role={role} onBack={() => setTab('home')} onSend={async (txt) => { await supabase.from('messages').insert([{ client_qr: client?.qr_code || 'GENERAL', sender_name: role, is_merchant: role === 'merchant', content: txt }]); loadAll(client?.qr_code); }} />}
-      </main>
-    </div>
-  );
-}
+        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} items={items} orders={orders} loadAll={(q) => loadAll(q, restId)} t={t} />}
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(client?.qr_code, restId)} setTab={setTab} />}

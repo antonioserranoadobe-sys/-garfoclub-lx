@@ -36,7 +36,7 @@ export default function GarfoClubApp() {
 
   useEffect(() => {
     const sys = (navigator.language || 'pt').toLowerCase();
-    setLang(sys.startsWith('it') ? 'it' : sys.startsWith('en') ? 'en' : 'pt');
+    setLang(sys.startsWith('en') ? 'en' : 'pt');
     loadAll(localStorage.getItem('garfo_qr'));
   }, []);
 
@@ -50,14 +50,14 @@ export default function GarfoClubApp() {
   };
 
   const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
-  const t = T[lang];
+  const t = T[lang] || T.pt;
 
   return (
     <div className="app-shell">
       <header className="top-bar">
         <div onClick={() => setTab('home')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}><span className="badge-lx">LX</span><strong style={{ fontSize: 17 }}>GarfoClub LX</strong></div>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={() => setLang(lang === 'pt' ? 'en' : lang === 'en' ? 'it' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
+          <button onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
           <button onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }} className="btn-role">{role === 'client' ? <><Store size={14}/> {t.roleMerchant}</> : <><User size={14}/> {t.roleClient}</>}</button>
         </div>
       </header>

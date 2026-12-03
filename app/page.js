@@ -4,10 +4,9 @@ import { QRCodeSVG } from 'qrcode.react';
 import { User, ArrowLeft, Download } from 'lucide-react';
 import { MerchantPanel, ChatBox } from './MerchantView';
 import { ClientHome, SubTabs } from './ClientTabs';
+import { SetupRestaurant } from './SetupRest';
 import { supabase } from './db';
 import { T } from './lang';
-
-const STAFF_PIN = '2026';
 
 export default function GarfoClubApp() {
   const [lang, setLang] = useState('pt');
@@ -50,19 +49,23 @@ export default function GarfoClubApp() {
     setRestId(r); setRestName(n);
     if (!(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone)) setShowInstall(true);
     loadAll(localStorage.getItem('garfo_qr'), r);
-    if (params.get('staff') === '1') askPin();
+    if (params.get('setup') === '1') setRole('setup');
+    else if (params.get('staff') === '1') askPin(r);
   }, []);
 
-  const askPin = () => {
-    const p = prompt('PIN Restaurante:');
-    if (p === STAFF_PIN) { setRole('merchant'); setTab('home'); }
-    else if (p !== null) alert('PIN errado!');
+  const askPin = async (targetRest) => {
+    const p = prompt('Password / PIN Restaurante:');
+    if (!p) return;
+    if (p === '2026') { setRole('merchant'); setTab('home'); return; }
+    const { data } = await supabase.from('restaurants').select('*').eq('id', targetRest || restId).single();
+    if (data && data.staff_pin === p.trim()) { setRole('merchant'); setTab('home'); }
+    else alert('Password errada!');
   };
 
   const handleLogoTap = () => {
     setTab('home');
-    if (role === 'merchant') return;
-    if (taps + 1 >= 5) { setTaps(0); askPin(); } else setTaps(taps + 1);
+    if (role !== 'client') return;
+    if (taps + 1 >= 5) { setTaps(0); askPin(restId); } else setTaps(taps + 1);
   };
 
   const registerClient = async (e) => {
@@ -93,6 +96,7 @@ export default function GarfoClubApp() {
         </div>
       )}
       <main>
+        {role === 'setup' && <SetupRestaurant onComplete={(id, name) => { setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
         {role === 'client' && !client && (
           <form onSubmit={registerClient} className="card-box stack">
             <h2 style={{ fontSize: 18 }}>Bem-vindo — {restName}</h2>

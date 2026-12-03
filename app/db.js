@@ -19,11 +19,10 @@ export const supabase = {
       order: (col, opt) => run(t, 'GET', `?select=*&order=${col}.${opt?.ascending ? 'asc' : 'desc'}`),
       eq: (col, val) => ({ single: () => run(t, 'GET', `?select=*&${col}=eq.${encodeURIComponent(val)}`, null, true) })
     }),
-    insert: (rows) => {
-      const p = run(t, 'POST', '', rows);
-      p.select = () => ({ single: () => run(t, 'POST', '', rows, true) });
-      return p;
-    },
+    insert: (rows) => ({
+      then: (cb) => run(t, 'POST', '', rows).then(cb),
+      select: () => ({ single: () => run(t, 'POST', '', rows, true) })
+    }),
     update: (obj) => ({ eq: (col, val) => run(t, 'PATCH', `?${col}=eq.${encodeURIComponent(val)}`, obj) }),
     delete: () => ({ eq: (col, val) => run(t, 'DELETE', `?${col}=eq.${encodeURIComponent(val)}`) })
   })

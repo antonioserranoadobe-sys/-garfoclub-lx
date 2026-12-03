@@ -22,17 +22,5 @@ export const T = {
     instaSub: 'Win Extra Points!', playBtn: 'PLAY NOW FREE',
     wonMsg: 'You won', prep: 'Preparing', ready: 'Ready for pickup',
     activeCash: 'Active at counter', noPts: 'Not enough points'
-  },
-  it: {
-    roleMerchant: 'Ristorante', roleClient: 'Cliente', vip: 'LISBOA VIP CARD',
-    pts: 'Punti', showQr: 'Mostra QR', chat: 'Chat', orders: 'Ordini',
-    offers: 'Offerte', myCard: 'My Card', myBonus: 'My Bonus',
-    menu: 'Listino', instaWin: 'InstaWin', cardTitle: 'La tua My Card',
-    bal: 'Saldo', offersTitle: 'Offerte Attive', bonusTitle: 'My Bonus',
-    redeem: 'Riscatta', menuTitle: 'Listino & Ordina', orderBtn: 'Ordina',
-    ordersTitle: 'I tuoi Ordini & Buoni', instaTitle: 'InstaWin Giornaliero',
-    instaSub: 'Vinci Punti Extra!', playBtn: 'GIOCA ORA GRATIS',
-    wonMsg: 'Hai vinto', prep: 'In preparazione', ready: 'Pronto al ritiro',
-    activeCash: 'Attivo in cassa', noPts: 'Punti insufficienti'
   }
 };

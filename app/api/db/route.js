@@ -13,6 +13,4 @@ export async function POST(req) {
     if (!res.ok) return NextResponse.json({ data: null, error: { message: json?.message || text || 'Errore DB' } });
     return NextResponse.json({ data: single ? (Array.isArray(json) ? json[0] : json) : json, error: null });
   } catch (e) {
-    return NextResponse.json({ data: null, error: { message: (e.cause?.message || e.message) } });
-  }
-}
+    return NextResponse.json({ data: null,

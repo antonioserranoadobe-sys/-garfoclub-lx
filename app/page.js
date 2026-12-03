@@ -3,70 +3,100 @@ import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ShoppingBag, Store, User, ArrowLeft } from 'lucide-react';
 import { MerchantPanel, ChatBox } from './MerchantView';
+import { LunchSection } from './LunchBox';
+import { supabase } from './db';
 import { T } from './lang';
 
 export default function GarfoClubApp() {
   const [lang, setLang] = useState('pt');
   const [role, setRole] = useState('client');
   const [tab, setTab] = useState('home');
-  const [points, setPoints] = useState(45);
+  const [client, setClient] = useState(null);
+  const [items, setItems] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [messages, setMessages] = useState([]);
   const [scratched, setScratched] = useState(false);
   const [prize, setPrize] = useState(0);
 
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('+351 ');
+  const [regBday, setRegBday] = useState('');
+  const [regSegs, setRegSegs] = useState(['Almoco', 'Jantar']);
+
+  const loadAll = async (qr) => {
+    const { data: it } = await supabase.from('items').select('*').order('created_at', { ascending: false });
+    if (it) setItems(it);
+    if (qr) {
+      const { data: cl } = await supabase.from('clients').select('*').eq('qr_code', qr).single();
+      if (cl) setClient(cl);
+      const { data: od } = await supabase.from('orders').select('*').eq('client_qr', qr).order('created_at', { ascending: false });
+      if (od) setOrders(od);
+      const { data: ms } = await supabase.from('messages').select('*').eq('client_qr', qr).order('created_at', { ascending: true });
+      if (ms) setMessages(ms);
+    }
+  };
+
   useEffect(() => {
     const sys = (navigator.language || 'pt').toLowerCase();
-    if (sys.startsWith('it')) setLang('it');
-    else if (sys.startsWith('en')) setLang('en');
-    else setLang('pt');
+    setLang(sys.startsWith('it') ? 'it' : sys.startsWith('en') ? 'en' : 'pt');
+    const savedQr = localStorage.getItem('garfo_qr');
+    loadAll(savedQr);
   }, []);
 
+  const registerClient = async (e) => {
+    e.preventDefault();
+    const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
+    const segs = regPhone.startsWith('+351') ? regSegs : [...regSegs, 'Turista'];
+    const { data } = await supabase.from('clients').insert([{ qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
+    if (data) {
+      localStorage.setItem('garfo_qr', qr);
+      setClient(data);
+      loadAll(qr);
+    }
+  };
+
+  const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
   const t = T[lang];
-
-  const [items, setItems] = useState([
-    { id: 1, type: 'offer', title: 'Desconto 20% Jantar de Terça', desc: 'Válido em toda a ementa à carta em Lisboa', price: 0, pts: 0 },
-    { id: 2, type: 'bonus', title: 'Pastel de Nata + Café Grátis', desc: 'Resgata já ao balcão', price: 0, pts: 30 },
-    { id: 3, type: 'bonus', title: 'Vale Desconto 5€ na Conta', desc: 'Consumo mínimo 25€', price: 0, pts: 50 },
-    { id: 4, type: 'menu', title: 'Bacalhau à Brás Tradicional', desc: 'Receita típica de Lisboa com azeitonas', price: 14.50, pts: 0 },
-    { id: 5, type: 'menu', title: 'Menu Almoço Executivo', desc: 'Prato do dia + bebida + café', price: 11.90, pts: 0 }
-  ]);
-  const [orders, setOrders] = useState([{ id: 101, item: 'Menu Almoço Executivo', price: 11.90, status: 'Pronto a levantar' }]);
-  const [messages, setMessages] = useState([{ id: 1, isM: true, text: 'Olá! Bem-vindo ao GarfoClub LX!' }]);
-
-  const cycleLang = () => setLang(lang === 'pt' ? 'en' : lang === 'en' ? 'it' : 'pt');
 
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div onClick={() => setTab('home')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-          <span className="badge-lx">LX</span>
-          <strong style={{ fontSize: 17 }}>GarfoClub LX</strong>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button onClick={cycleLang} className="btn-role" style={{ padding: '6px 9px', textTransform: 'uppercase' }}>{lang}</button>
-          <button onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }} className="btn-role">
-            {role === 'client' ? <><Store size={14}/> {t.roleMerchant}</> : <><User size={14}/> {t.roleClient}</>}
-          </button>
+        <div onClick={() => setTab('home')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}><span className="badge-lx">LX</span><strong style={{ fontSize: 17 }}>GarfoClub LX</strong></div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button onClick={() => setLang(lang === 'pt' ? 'en' : lang === 'en' ? 'it' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
+          <button onClick={() => { setRole(role === 'client' ? 'merchant' : 'client'); setTab('home'); }} className="btn-role">{role === 'client' ? <><Store size={14}/> {t.roleMerchant}</> : <><User size={14}/> {t.roleClient}</>}</button>
         </div>
       </header>
 
       <main>
-        {role === 'client' && tab === 'home' && (
+        {role === 'client' && !client && (
+          <form onSubmit={registerClient} className="card-box stack">
+            <h2 style={{ fontSize: 18 }}>Bem-vindo ao GarfoClub LX</h2>
+            <p style={{ fontSize: 13, color: '#4A5550' }}>Cria o teu cartão VIP gratuito (10 pontos de oferta!)</p>
+            <input type="text" placeholder="Nome completo" value={regName} onChange={e => setRegName(e.target.value)} required />
+            <input type="tel" placeholder="WhatsApp (ex. +351 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} required />
+            <label style={{ fontSize: 12, fontWeight: 700 }}>Data de Nascimento (Oferta Aniversário):<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {['Almoco', 'Aperitivo', 'Jantar'].map(s => <button type="button" key={s} onClick={() => toggleSeg(s)} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, background: regSegs.includes(s) ? '#355245' : '#E6ECE8', color: regSegs.includes(s) ? '#fff' : '#1C2420' }}>{s}</button>)}
+            </div>
+            <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>Ativar Cartão VIP</button>
+          </form>
+        )}
+
+        {role === 'client' && client && tab === 'home' && (
           <div className="stack">
             <div onClick={() => setTab('card')} className="vip-card">
-              <div className="row-between" style={{ marginBottom: 24 }}>
-                <div><p style={{ fontSize: 11, color: '#D5E2DC', fontWeight: 700 }}>{t.vip}</p><h2 style={{ fontSize: 20, marginTop: 2 }}>Marco Rossi</h2></div>
-                <div className="pill-pts">{t.pts} {points}</div>
+              <div className="row-between" style={{ marginBottom: 20 }}>
+                <div><p style={{ fontSize: 11, color: '#D5E2DC', fontWeight: 700 }}>{t.vip}</p><h2 style={{ fontSize: 20 }}>{client.full_name}</h2></div>
+                <div className="pill-pts">{t.pts} {client.points}</div>
               </div>
-              <div className="row-between">
-                <span style={{ fontFamily: 'monospace', fontSize: 14, color: '#D5E2DC' }}>LX-8492-VIP</span>
-                <span className="btn-qr">{t.showQr} <CreditCard size={14}/></span>
-              </div>
+              <div className="row-between"><span style={{ fontFamily: 'monospace', color: '#D5E2DC' }}>{client.qr_code}</span><span className="btn-qr">{t.showQr} <CreditCard size={14}/></span></div>
             </div>
 
-            <div className="grid-2">
-              <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.chat} ({messages.length})</button>
-              <button onClick={() => setTab('orders')} className="bar-btn c-sand-light"><ShoppingBag size={18}/> {t.orders} ({orders.length})</button>
-            </div>
+            <LunchSection stamps={client.lunch_stamps} lunchItem={items.find(i => i.category === 'lunch_today')} onOrderLunch={async (title, price) => {
+              await supabase.from('orders').insert([{ client_qr: client.qr_code, client_name: client.full_name, item_title: title, price }]);
+              loadAll(client.qr_code); setTab('orders');
+            }} />
 
             <div className="grid-3">
               <button onClick={() => setTab('offers')} className="tile c-sage-pastel"><Tag size={24}/><span>{t.offers}</span></button>
@@ -79,63 +109,42 @@ export default function GarfoClubApp() {
           </div>
         )}
 
-        {role === 'client' && tab === 'card' && (
+        {role === 'client' && client && tab === 'card' && (
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <Header title={t.cardTitle} onBack={() => setTab('home')} />
-            <div style={{ padding: 18, background: '#F6F7F4', borderRadius: 18, border: '2px dashed #5C7F70' }}><QRCodeSVG value="LX-8492-VIP" size={190} fgColor="#1C2420" /></div>
-            <strong style={{ fontFamily: 'monospace', fontSize: 18 }}>LX-8492-VIP</strong>
-            <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {points} {t.pts}</strong>
+            <div style={{ padding: 18, background: '#F6F7F4', borderRadius: 18, border: '2px dashed #5C7F70' }}><QRCodeSVG value={client.qr_code} size={190} fgColor="#1C2420" /></div>
+            <strong style={{ fontFamily: 'monospace', fontSize: 18 }}>{client.qr_code}</strong>
+            <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | Almoços: {client.lunch_stamps}/5</strong>
           </div>
         )}
 
-        {role === 'client' && tab === 'offers' && (
+        {role === 'client' && client && tab === 'offers' && (
           <div className="stack"><Header title={t.offersTitle} onBack={() => setTab('home')} />
-            {items.filter(i => i.type === 'offer').map(o => <div key={o.id} className="card-box" style={{ borderLeft: '4px solid #C06C52' }}><h3>{o.title}</h3><p style={{ fontSize: 13, color: '#4A5550', marginTop: 4 }}>{o.desc}</p></div>)}
+            {items.filter(i => i.category === 'offer').map(o => <div key={o.id} className="card-box" style={{ borderLeft: '4px solid #C06C52' }}><h3>{o.title}</h3><p style={{ fontSize: 13, color: '#4A5550' }}>{o.description}</p></div>)}
           </div>
         )}
 
-        {role === 'client' && tab === 'bonus' && (
-          <div className="stack"><Header title={`${t.bonusTitle} (${points})`} onBack={() => setTab('home')} />
-            {items.filter(i => i.type === 'bonus').map(b => (
+        {role === 'client' && client && tab === 'bonus' && (
+          <div className="stack"><Header title={`${t.bonusTitle} (${client.points})`} onBack={() => setTab('home')} />
+            {items.filter(i => i.category === 'bonus').map(b => (
               <div key={b.id} className="card-box row-between">
-                <div><h3>{b.title}</h3><p style={{ fontSize: 12, color: '#4A5550' }}>{b.desc}</p><strong style={{ fontSize: 12, color: '#355245' }}>{b.pts} {t.pts}</strong></div>
-                <button onClick={() => { if(points < b.pts) return alert(t.noPts); setPoints(points - b.pts); setOrders([{id: Date.now(), item: 'BONUS: '+b.title, price: 0, status: t.activeCash}, ...orders]); setTab('orders'); }} className="btn-dark">{t.redeem}</button>
+                <div><h3>{b.title}</h3><p style={{ fontSize: 12, color: '#4A5550' }}>{b.description}</p><strong style={{ fontSize: 12, color: '#355245' }}>{b.points_required} {t.pts}</strong></div>
+                <button onClick={async () => { if(client.points < b.points_required) return alert(t.noPts); await supabase.from('clients').update({ points: client.points - b.points_required }).eq('id', client.id); await supabase.from('orders').insert([{ client_qr: client.qr_code, client_name: client.full_name, item_title: 'BONUS: '+b.title, price: 0, status: t.activeCash }]); loadAll(client.qr_code); setTab('orders'); }} className="btn-dark">{t.redeem}</button>
               </div>
             ))}
           </div>
         )}
 
-        {role === 'client' && tab === 'menu' && (
+        {role === 'client' && client && tab === 'menu' && (
           <div className="stack"><Header title={t.menuTitle} onBack={() => setTab('home')} />
-            {items.filter(i => i.type === 'menu').map(m => (
+            {items.filter(i => i.category === 'menu').map(m => (
               <div key={m.id} className="card-box row-between">
-                <div><h3>{m.title}</h3><p style={{ fontSize: 12, color: '#4A5550' }}>{m.desc}</p><strong style={{ color: '#A6563E' }}>€ {m.price.toFixed(2)}</strong></div>
-                <button onClick={() => { setOrders([{id: Date.now(), item: m.title, price: m.price, status: t.prep}, ...orders]); setTab('orders'); }} className="btn-dark">{t.orderBtn}</button>
+                <div><h3>{m.title}</h3><p style={{ fontSize: 12, color: '#4A5550' }}>{m.description}</p><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div>
+                <button onClick={async () => { await supabase.from('orders').insert([{ client_qr: client.qr_code, client_name: client.full_name, item_title: m.title, price: m.price }]); loadAll(client.qr_code); setTab('orders'); }} className="btn-dark">{t.orderBtn}</button>
               </div>
             ))}
           </div>
         )}
 
-        {role === 'client' && tab === 'orders' && (
+        {role === 'client' && client && tab === 'orders' && (
           <div className="stack"><Header title={t.ordersTitle} onBack={() => setTab('home')} />
-            {orders.map(o => <div key={o.id} className="card-box row-between"><div><h3>{o.item}</h3><span style={{ fontSize: 11, background: '#D5E2DC', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>{o.status}</span></div><strong>{o.price > 0 ? `€ ${o.price.toFixed(2)}` : 'Grátis'}</strong></div>)}
-          </div>
-        )}
-
-        {role === 'client' && tab === 'instawin' && (
-          <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}><Header title={t.instaTitle} onBack={() => setTab('home')} />
-            <Sparkles size={40} color="#C06C52" /><h3>{t.instaSub}</h3>
-            {!scratched ? <button onClick={() => { const w = Math.floor(Math.random()*20)+5; setPoints(points+w); setPrize(w); setScratched(true); }} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center', fontSize: 14 }}>{t.playBtn}</button> : <div className="c-sand-light" style={{ padding: 14, borderRadius: 12, width: '100%' }}><strong>{t.wonMsg} +{prize} {t.pts}!</strong></div>}
-          </div>
-        )}
-
-        {role === 'merchant' && tab !== 'chat' && <MerchantPanel points={points} setPoints={setPoints} items={items} setItems={setItems} setTab={setTab} />}
-        {tab === 'chat' && <ChatBox messages={messages} setMessages={setMessages} role={role} onBack={() => setTab('home')} />}
-      </main>
-    </div>
-  );
-}
-
-function Header({ title, onBack }) {
-  return <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', marginBottom: 4 }}><button onClick={onBack} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2 style={{ fontSize: 16 }}>{title}</h2></div>;
-}

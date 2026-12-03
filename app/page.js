@@ -44,7 +44,8 @@ export default function GarfoClubApp() {
     e.preventDefault();
     const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
     const segs = regPhone.startsWith('+351') ? regSegs : [...regSegs, 'Turista'];
-    const { data } = await supabase.from('clients').insert([{ qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
+    const { data, error } = await supabase.from('clients').insert([{ qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
+    if (error) return alert('Errore DB: ' + error.message);
     if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr); }
   };
 

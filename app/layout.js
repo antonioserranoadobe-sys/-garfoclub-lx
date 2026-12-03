@@ -1,4 +1,4 @@
-import Script from 'next/script';
+import './globals.css';
 
 export const metadata = {
   title: 'GarfoClub LX - Fidelity Card Lisboa',
@@ -12,10 +12,8 @@ export default function RootLayout({ children }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         <meta name="theme-color" content="#355245" />
       </head>
-      <body className="bg-[#F6F7F4] text-[#1C2420] select-none antialiased">
-        <Script src="https://tailwindcss.com" strategy="beforeInteractive" />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
+

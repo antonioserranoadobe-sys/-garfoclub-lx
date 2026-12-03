@@ -15,7 +15,10 @@ export const supabase = {
   from: (t) => ({
     select: () => ({
       order: (col, opt) => run(t, 'GET', `?select=*&order=${col}.${opt?.ascending ? 'asc' : 'desc'}`),
-      eq: (col, val) => ({ single: () => run(t, 'GET', `?select=*&${col}=eq.${encodeURIComponent(val)}`, null, true) })
+      eq: (col, val) => ({
+        single: () => run(t, 'GET', `?select=*&${col}=eq.${encodeURIComponent(val)}`, null, true),
+        order: (c2, opt) => run(t, 'GET', `?select=*&${col}=eq.${encodeURIComponent(val)}&order=${c2}.${opt?.ascending ? 'asc' : 'desc'}`)
+      })
     }),
     insert: (rows) => ({
       then: (cb) => run(t, 'POST', '', rows).then(cb),

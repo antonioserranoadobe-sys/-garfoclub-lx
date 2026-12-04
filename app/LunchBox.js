@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { Utensils, CheckCircle2 } from 'lucide-react';
+import { Utensils, CheckCircle2, X } from 'lucide-react';
 
 export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
   const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
@@ -11,6 +11,10 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
   const [selS, setSelS] = useState(starters[0]);
   const [selM, setSelM] = useState(mains[0]);
   const [selD, setSelD] = useState(drinks[0]);
+  const [dishInfo, setDishInfo] = useState(null);
+
+  const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: 'Entrada do Menu Executivo' }); };
+  const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: 'Prato Principal do Menu Executivo' }); };
 
   return (
     <div className="stack">
@@ -25,9 +29,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
               padding: '8px 0', borderRadius: 10, textAlign: 'center', fontSize: 11, fontWeight: 800,
               background: n === 6 ? (stamps >= 5 ? '#C06C52' : '#EFE6DD') : (n <= stamps ? '#5C7F70' : '#E6ECE8'),
               color: (n <= stamps || (n === 6 && stamps >= 5)) ? '#fff' : '#1C2420'
-            }}>
-              {n === 6 ? 'GRÁTIS' : `${n}º`}
-            </div>
+            }}>{n === 6 ? 'GRÁTIS' : `${n}º`}</div>
           ))}
         </div>
       </div>
@@ -39,15 +41,15 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
             <strong style={{ color: '#A6563E', fontSize: 16 }}>€ {Number(lunchItem.price).toFixed(2)}</strong>
           </div>
           <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>1. Entrada:</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>1. Entrada (toca para ver):</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {starters.map(s => <button key={s} onClick={() => setSelS(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button>)}
+              {starters.map(s => <button key={s} onClick={() => pickStarter(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button>)}
             </div>
           </div>
           <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>2. Prato Principal:</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>2. Prato Principal (toca para ver):</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {mains.map(m => <button key={m} onClick={() => setSelM(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button>)}
+              {mains.map(m => <button key={m} onClick={() => pickMain(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button>)}
             </div>
           </div>
           <div>
@@ -59,6 +61,17 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
           <button onClick={() => onOrderLunch(`Executivo: ${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
             <CheckCircle2 size={16}/> {stamps >= 5 ? 'Pedir 6º Almoço GRÁTIS!' : 'Pedir Menu Executivo'}
           </button>
+        </div>
+      )}
+
+      {dishInfo && (
+        <div onClick={() => setDishInfo(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
+          <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 360, background: '#fff', padding: 20 }}>
+            <div className="row-between"><span style={{ fontSize: 11, fontWeight: 700, color: '#C06C52' }}>{dishInfo.cat}</span><button onClick={() => setDishInfo(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
+            <h3 style={{ fontSize: 18 }}>{dishInfo.name}</h3>
+            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>Opção incluída no Menu Executivo do dia (com Entrada, Prato Principal, Água e Café por € {Number(lunchItem.price).toFixed(2)}).</p>
+            <button onClick={() => setDishInfo(null)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>Confirmar Escolha</button>
+          </div>
         </div>
       )}
     </div>

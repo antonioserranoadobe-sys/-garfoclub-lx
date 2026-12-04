@@ -49,6 +49,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
   };
 
   const tableUrl = `https://vercel.app{encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
+  const staffUrl = `${tableUrl}&staff=1`;
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
@@ -56,13 +57,20 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     <div className="stack">
       <div className="vip-card row-between" style={{ padding: 16 }}>
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> QR Mesa</button>
+        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> QR Mesa & Caixa</button>
       </div>
       {showTableQr && (
-        <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
-          <strong>QR Code da Mesa — {restName}</strong>
-          <div style={{ padding: 14, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={180} fgColor="#1C2420" /></div>
-          <span style={{ fontSize: 10, wordBreak: 'break-all', color: '#4A5550' }}>{tableUrl}</span>
+        <div className="stack">
+          <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
+            <strong>1. Cartão QR Mesas (Clientes)</strong>
+            <div style={{ padding: 14, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={170} fgColor="#1C2420" /></div>
+            <span style={{ fontSize: 11, color: '#4A5550' }}>Imprimir e colocar nas mesas</span>
+          </div>
+          <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
+            <strong style={{ color: '#F6F7F4' }}>2. Passe QR Caixa — {restName}</strong>
+            <div style={{ padding: 14, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={170} fgColor="#355245" /></div>
+            <span style={{ fontSize: 11, color: '#D5E2DC' }}>Faz print e envia ao proprietário (abre a caixa com PIN)</span>
+          </div>
         </div>
       )}
       <div className="card-box stack">

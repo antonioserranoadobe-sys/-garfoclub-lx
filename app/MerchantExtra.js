@@ -9,7 +9,7 @@ export function MerchantForms({ restId, reloadItems }) {
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [val, setVal] = useState('');
-  const [cat, setCat] = useState('aperitivo');
+  const [cat, setCat] = useState('entradas');
   const [lPrice, setLPrice] = useState('11.90');
   const [lStart, setLStart] = useState('Sopa do dia, Salada mista');
   const [lMain, setLMain] = useState('Bacalhau à Brás, Frango Grelhado, Bitoque');
@@ -51,28 +51,30 @@ export function MerchantForms({ restId, reloadItems }) {
       <form onSubmit={saveLunchMenu} className="card-box stack">
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52"/> 1. Menu Executivo (Almoço)</strong>
         <input type="number" step="0.01" placeholder="Preço €" value={lPrice} onChange={e => setLPrice(e.target.value)} />
-        <input type="text" placeholder="Entradas" value={lStart} onChange={e => setLStart(e.target.value)} />
-        <input type="text" placeholder="Pratos principais" value={lMain} onChange={e => setLMain(e.target.value)} />
+        <input type="text" placeholder="Entradas (separadas por vírgula)" value={lStart} onChange={e => setLStart(e.target.value)} />
+        <input type="text" placeholder="Pratos principais (separados por vírgula)" value={lMain} onChange={e => setLMain(e.target.value)} />
         <input type="text" placeholder="Bebida & Café" value={lDrink} onChange={e => setLDrink(e.target.value)} />
-        <div style={{ background: '#F6F7F4', padding: 10, borderRadius: 10, fontSize: 12, border: '1px dashed #5C7F70' }}>
-          <strong style={{ color: '#355245' }}><Eye size={13} style={{ verticalAlign: 'middle' }}/> Pré-visualização:</strong> Menu Executivo — <strong>{lPrice}€</strong>
-          <div style={{ color: '#4A5550', fontSize: 11 }}>{lStart} • {lMain} • {lDrink}</div>
-        </div>
         <button type="submit" className="btn-dark">Guardar & Publicar Almoço</button>
       </form>
 
       <form onSubmit={saveItem} className="card-box stack">
-        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? 'Editar Item' : '2. Adicionar Aperitivo / Jantar / Oferta'}</strong>
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? 'Editar Item' : '2. Adicionar Prato / Bebida / Oferta'}</strong>
         <select value={cat} onChange={e => setCat(e.target.value)}>
-          <option value="aperitivo">🍷 Aperitivo</option>
-          <option value="dinner">🍽️ Menu Jantar (Cena)</option>
-          <option value="menu">📖 Prato Ementa Geral</option>
+          <option value="entradas">🥗 Entradas (Antipasti)</option>
+          <option value="primi">🍝 Primeiros Pratos</option>
+          <option value="secondi">🥩 Pratos Principais (Secondi)</option>
+          <option value="contorni">🥔 Acompanhamentos (Contorni)</option>
+          <option value="dessert">🍰 Sobremesas (Dessert)</option>
+          <option value="aperitivo">🍸 Cocktails & Aperitivos</option>
+          <option value="vino_bianco">🥂 Vinho Branco</option>
+          <option value="vino_rosso">🍷 Vinho Tinto</option>
+          <option value="dinner">🌙 Menu Jantar Completo</option>
           <option value="offer">🏷️ Oferta Especial</option>
           <option value="bonus">🎁 Vale / Prémio Pontos</option>
         </select>
-        <input type="text" placeholder="Nome (ex. Menu Jantar / Tábua Aperitivo / Prato)" value={title} onChange={e => setTitle(e.target.value)} required />
-        <input type="text" placeholder="Descrição (pratos incluídos, ingredientes...)" value={desc} onChange={e => setDesc(e.target.value)} />
-        {cat !== 'offer' && <input type="number" step="0.01" placeholder={cat === 'bonus' ? 'Pontos necessários (ex. 50)' : 'Preço € (ex. 18.50)'} value={val} onChange={e => setVal(e.target.value)} />}
+        <input type="text" placeholder="Nome do prato ou bebida" value={title} onChange={e => setTitle(e.target.value)} required />
+        <input type="text" placeholder="Descrição (ingredientes, casta do vinho...)" value={desc} onChange={e => setDesc(e.target.value)} />
+        {cat !== 'offer' && <input type="number" step="0.01" placeholder={cat === 'bonus' ? 'Pontos necessários (ex. 50)' : 'Preço € (ex. 14.50)'} value={val} onChange={e => setVal(e.target.value)} />}
         {title && (
           <div style={{ background: '#F6F7F4', padding: 10, borderRadius: 10, fontSize: 12, border: '1px dashed #C06C52' }}>
             <strong style={{ color: '#C06C52' }}><Eye size={13} style={{ verticalAlign: 'middle' }}/> Pré-visualização:</strong> <strong>{title}</strong> {val ? `(${val}${cat === 'bonus' ? ' pts' : '€'})` : ''}<div style={{ color: '#4A5550', fontSize: 11 }}>{desc}</div>
@@ -95,22 +97,6 @@ export function MerchantForms({ restId, reloadItems }) {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function ChatBox({ messages, onSend, role, onBack }) {
-  const [msg, setMsg] = useState('');
-  return (
-    <div className="card-box stack" style={{ height: '70vh' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button onClick={onBack} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><strong>Chat Direto</strong></div>
-      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {(messages || []).map(m => <div key={m.id} style={{ alignSelf: m.is_merchant === (role === 'merchant') ? 'flex-end' : 'flex-start', background: m.is_merchant === (role === 'merchant') ? '#355245' : '#EFE6DD', color: m.is_merchant === (role === 'merchant') ? '#fff' : '#1C2420', padding: '8px 12px', borderRadius: 14, fontSize: 13 }}>{m.content}</div>)}
-      </div>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <input type="text" value={msg} onChange={e => setMsg(e.target.value)} placeholder="Mensagem..." style={{ marginTop: 0 }} />
-        <button onClick={() => { if(msg.trim()){ onSend(msg); setMsg(''); } }} className="btn-qr"><Send size={16}/></button>
-      </div>
     </div>
   );
 }

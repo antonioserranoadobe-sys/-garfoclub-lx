@@ -8,10 +8,12 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
   const [tab, setTab] = useState('register');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
+  const [loading, setLoading] = useState(false);
   const en = lang === 'en';
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setLoading(true);
     const digits = contact.replace(/[^0-9]/g, '').slice(-9);
     const query = digits.length >= 6 ? `%${digits}%` : `%${contact.trim()}%`;
     const { data, error } = await supabase
@@ -19,12 +21,17 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
       .select('*')
       .ilike('owner_contact', query)
       .eq('staff_pin', pin.trim())
-      .limit(1)
-      .single();
-    if (error || !data) return alert(en ? 'Restaurant not found or wrong PIN.' : 'Restaurante não encontrado ou PIN incorreto.');
-    localStorage.setItem('garfo_rest_id', data.id);
-    localStorage.setItem('garfo_rest_name', data.name);
-    onLoginSuccess(data.id, data.name);
+      .order('created_at', { ascending: false })
+      .limit(1);
+    setLoading(false);
+    if (error) return alert('Erro DB: ' + error.message);
+    if (!data || data.length === 0) {
+      return alert(en ? 'Restaurant not found or wrong PIN.' : 'Restaurante não encontrado ou PIN incorreto.');
+    }
+    const rest = data[0];
+    localStorage.setItem('garfo_rest_id', rest.id);
+    localStorage.setItem('garfo_rest_name', rest.name);
+    onLoginSuccess(rest.id, rest.name);
   };
 
   return (
@@ -56,7 +63,7 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
           <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {en ? 'Restaurant Login' : 'Entrar no Painel'}</h2>
           <input type="text" placeholder={en ? 'WhatsApp or Email' : 'WhatsApp ou Email do registo'} value={contact} onChange={e => setContact(e.target.value)} required />
           <input type="password" placeholder="PIN / Password" value={pin} onChange={e => setPin(e.target.value)} required />
-          <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{en ? 'Enter Dashboard' : 'Entrar no Painel'}</button>
+          <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{loading ? 'A entrar...' : (en ? 'Enter Dashboard' : 'Entrar no Painel')}</button>
         </form>
       )}
     </div>
@@ -70,9 +77,9 @@ export function ClientNoQrGate({ lang = 'pt', onLoginClient, onGoPartner }) {
     e.preventDefault();
     const digits = phone.replace(/[^0-9]/g, '').slice(-9);
     if (digits.length < 6) return;
-    const { data, error } = await supabase.from('clients').select('*').ilike('phone', `%${digits}%`).order('created_at', { ascending: false }).limit(1).single();
-    if (error || !data) return alert(en ? 'No VIP Card found. Scan a restaurant QR Code!' : 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!');
-    onLoginClient(data);
+    const { data, error } = await supabase.from('clients').select('*').ilike('phone', `%${digits}%`).order('created_at', { ascending: false }).limit(1);
+    if (error || !data || data.length === 0) return alert(en ? 'No VIP Card found. Scan a restaurant QR Code!' : 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!');
+    onLoginClient(data[0]);
   };
   return (
     <div className="stack">

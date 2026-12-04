@@ -5,7 +5,7 @@ import { supabase } from './db';
 
 export function SetupRestaurant({ onComplete }) {
   const [name, setName] = useState('');
-  const [contact, setContact] = useState('+351 ');
+  const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -34,10 +34,10 @@ export function SetupRestaurant({ onComplete }) {
         <span><strong>14 dias grátis:</strong> Cria o teu QR Code, menu e cartão VIP agora. Formação de 15 min incluída!</span>
       </div>
       <h2 style={{ fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Store size={20} color="#C06C52"/> Registar Restaurante
+        <Store size={20} color="#C06C52"/> Criar Conta do Restaurante
       </h2>
       <input type="text" placeholder="Nome do Restaurante (ex. Tasca da Alfama)" value={name} onChange={e => setName(e.target.value)} required />
-      <input type="text" placeholder="WhatsApp ou Email do Proprietário" value={contact} onChange={e => setContact(e.target.value)} required />
+      <input type="tel" placeholder="WhatsApp do Proprietário (ex. +351 912345678)" value={contact} onChange={e => setContact(e.target.value)} required />
       <input type="text" placeholder="Cria o teu PIN de Acesso (mín. 4 dígitos)" value={pin} onChange={e => setPin(e.target.value)} required />
       <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>
         <CheckCircle2 size={16}/> {loading ? 'A ativar...' : 'Começar Teste Grátis & Criar QR'}

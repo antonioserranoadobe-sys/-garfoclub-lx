@@ -15,7 +15,7 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data, error } = await supabase.from('restaurants').select('*');
+      const { data, error } = await supabase.from('restaurants').select('*').order('name', { ascending: true });
       setLoading(false);
       if (error) return alert('Erro DB: ' + error.message);
       const inputClean = contact.trim().toLowerCase();
@@ -78,7 +78,7 @@ export function ClientNoQrGate({ lang = 'pt', onLoginClient, onGoPartner }) {
     e.preventDefault();
     const digits = phone.replace(/[^0-9]/g, '').slice(-8);
     if (digits.length < 6) return;
-    const { data, error } = await supabase.from('clients').select('*');
+    const { data, error } = await supabase.from('clients').select('*').order('full_name', { ascending: true });
     const found = (data || []).find(c => (c.phone || '').replace(/[^0-9]/g, '').slice(-8) === digits);
     if (error || !found) return alert(en ? 'No VIP Card found. Scan a restaurant QR Code!' : 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!');
     onLoginClient(found);

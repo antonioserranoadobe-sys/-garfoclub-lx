@@ -101,7 +101,7 @@ export default function GarfoClubApp() {
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
-          {role === 'merchant' && <button onClick={() => { setRole('client'); setTab('home'); }} className="btn-role"><User size={14}/> {t.roleClient}</button>}
+          {role === 'merchant' && <button onClick={() => { setRole('partner'); setTab('home'); }} className="btn-role"><User size={14}/> Sair</button>}
         </div>
       </header>
       {showInstall && (
@@ -111,7 +111,7 @@ export default function GarfoClubApp() {
         </div>
       )}
       <main>
-        {role === 'partner' && <PartnerPortal onLoginSuccess={(id, name) => { setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
+        {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
         {role === 'client' && !client && hasValidQr && (
           <form onSubmit={registerClient} className="card-box stack">
             <h2 style={{ fontSize: 18 }}>Bem-vindo — {restName}</h2>
@@ -123,7 +123,7 @@ export default function GarfoClubApp() {
             <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>Ativar Cartão VIP</button>
           </form>
         )}
-        {role === 'client' && !client && !hasValidQr && <ClientNoQrGate onLoginClient={(cl) => { localStorage.setItem('garfo_qr', cl.qr_code); if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id); setClient(cl); loadAll(cl.qr_code, cl.restaurant_id); }} onGoPartner={() => setRole('partner')} />}
+        {role === 'client' && !client && !hasValidQr && <ClientNoQrGate lang={lang} onLoginClient={(cl) => { localStorage.setItem('garfo_qr', cl.qr_code); if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id); setClient(cl); loadAll(cl.qr_code, cl.restaurant_id); }} onGoPartner={() => setRole('partner')} />}
         {role === 'client' && client && tab === 'home' && <ClientHome client={client} restName={restName} restId={restId} items={items} setTab={setTab} loadAll={loadAll} t={t} />}
         {role === 'client' && client && tab === 'card' && (
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>

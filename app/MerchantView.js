@@ -1,17 +1,18 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Store, Camera, MessageCircle, QrCode } from 'lucide-react';
+import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from './db';
 import { QrScanner } from './Scanner';
 import { MerchantForms, ChatBox } from './MerchantExtra';
 
 export { ChatBox };
+const SUPPORT_WA = '351920304228';
 
 export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
   const [clients, setClients] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
-  const [showTableQr, setShowTableQr] = useState(false);
+  const [showTableQr, setShowTableQr] = useState(true);
   const [activeClient, setActiveClient] = useState(null);
   const [euro, setEuro] = useState('15');
   const [segFilter, setSegFilter] = useState('ALL');
@@ -21,7 +22,6 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     const { data } = await supabase.from('clients').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
     if (data) setClients(data);
   };
-
   useEffect(() => { loadClients(); }, [restId]);
 
   const handleScanCode = (code) => {
@@ -45,11 +45,13 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     const next = activeClient.lunch_stamps >= 5 ? 0 : activeClient.lunch_stamps + 1;
     await supabase.from('clients').update({ lunch_stamps: next, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
-    alert(next === 0 ? '6º Almoço Grátis resgatado! Cartão reiniciado.' : `Carimbo almoço adicionado (${next}/5)!`);
+    alert(next === 0 ? '6º Almoço Grátis resgatado!' : `Carimbo almoço (${next}/5)!`);
   };
 
-  const tableUrl = `https://vercel.app{encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://vercel.app';
+  const tableUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
   const staffUrl = `${tableUrl}&staff=1`;
+  const supportMsg = encodeURIComponent(`Olá! Registei o restaurante "${restName}" no GarfoClub LX e quero agendar os 15 min de formação.`);
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
@@ -57,19 +59,23 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     <div className="stack">
       <div className="vip-card row-between" style={{ padding: 16 }}>
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> QR Mesa & Caixa</button>
+        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? 'Ocultar QR' : 'Ver QR'}</button>
+      </div>
+      <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
+        <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>Formação 15 min:</strong> Ajuda na configuração?</span>
+        <a href={`https://wa.me{SUPPORT_WA}?text=${supportMsg}`} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>WhatsApp</a>
       </div>
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
-            <strong>1. Cartão QR Mesas (Clientes)</strong>
-            <div style={{ padding: 14, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={170} fgColor="#1C2420" /></div>
-            <span style={{ fontSize: 11, color: '#4A5550' }}>Imprimir e colocar nas mesas</span>
+            <strong>1. QR Code Mesas & Redes Sociais</strong>
+            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
+            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert('Link copiado!'); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> Copiar Link Cliente</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>2. Passe QR Caixa — {restName}</strong>
-            <div style={{ padding: 14, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={170} fgColor="#355245" /></div>
-            <span style={{ fontSize: 11, color: '#D5E2DC' }}>Faz print e envia ao proprietário (abre a caixa com PIN)</span>
+            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={160} fgColor="#355245" /></div>
+            <span style={{ fontSize: 11, color: '#D5E2DC' }}>Guarda para abrir a caixa com PIN</span>
           </div>
         </div>
       )}
@@ -77,7 +83,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
         <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? 'Fechar Câmara' : 'Ler QR do Cliente'}</button>
         {scanOpen && <QrScanner onScan={handleScanCode} />}
         <select onChange={e => setActiveClient(clients.find(c => c.id === e.target.value))} value={activeClient?.id || ''}>
-          <option value="">-- Ou selecionar cliente ({clients.length}) --</option>
+          <option value="">-- Selecionar cliente ({clients.length}) --</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.full_name} ({c.qr_code})</option>)}
         </select>
         {activeClient && (
@@ -102,7 +108,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
         {filtered.map(c => (
           <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
             <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-            <a href={`https://wa.me{c.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(waText)}`} target="_blank" style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>WhatsApp</a>
+            <a href={`https://wa.me{c.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>WhatsApp</a>
           </div>
         ))}
       </div>

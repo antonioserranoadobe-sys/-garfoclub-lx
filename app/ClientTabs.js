@@ -31,30 +31,47 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
   const [scratched, setScratched] = useState(false);
   const [prize, setPrize] = useState(0);
   const [selectedDish, setSelectedDish] = useState(null);
+  const [catFilter, setCatFilter] = useState('ALL');
 
   const orderItem = async (m) => {
     setSelectedDish(null);
     await supabase.from('orders').insert([{ restaurant_id: client.restaurant_id, client_qr: client.qr_code, client_name: client.full_name, item_title: m.title, price: m.price }]);
     loadAll(client.qr_code); setTab('orders');
   };
-  const menuCats = [{ key: 'aperitivo', label: '🍷 Aperitivo' }, { key: 'dinner', label: '🍽️ Jantar' }, { key: 'menu', label: '📖 Ementa (À la Carte)' }];
+  const menuCats = [
+    { key: 'entradas', label: '🥗 Entradas' }, { key: 'primi', label: '🍝 Primeiros Pratos' },
+    { key: 'secondi', label: '🥩 Pratos Principais' }, { key: 'contorni', label: '🥔 Acompanhamentos' },
+    { key: 'dessert', label: '🍰 Sobremesas' }, { key: 'aperitivo', label: '🍸 Cocktails & Aperitivos' },
+    { key: 'vino_bianco', label: '🥂 Vinho Branco' }, { key: 'vino_rosso', label: '🍷 Vinho Tinto' },
+    { key: 'dinner', label: '🌙 Menu Jantar' }, { key: 'menu', label: '📖 Outros Pratos' }
+  ];
 
   return (
     <div className="stack">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button onClick={() => setTab('home')} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2 style={{ fontSize: 16 }}>{tab.toUpperCase()}</h2></div>
       {tab === 'offers' && items.filter(i => i.category === 'offer').map(o => <div key={o.id} className="card-box" style={{ borderLeft: '4px solid #C06C52' }}><h3>{o.title}</h3><p style={{ fontSize: 13, color: '#4A5550' }}>{o.description}</p></div>)}
       {tab === 'bonus' && items.filter(i => i.category === 'bonus').map(b => <div key={b.id} className="card-box row-between"><div><h3>{b.title}</h3><strong style={{ fontSize: 12, color: '#355245' }}>{b.points_required} {t.pts}</strong></div><button onClick={async () => { if(client.points < b.points_required) return alert(t.noPts); await supabase.from('clients').update({ points: client.points - b.points_required }).eq('id', client.id); await supabase.from('orders').insert([{ restaurant_id: client.restaurant_id, client_qr: client.qr_code, client_name: client.full_name, item_title: 'BONUS: '+b.title, price: 0, status: t.activeCash }]); loadAll(client.qr_code); setTab('orders'); }} className="btn-dark">{t.redeem}</button></div>)}
-      {tab === 'menu' && menuCats.map(c => items.filter(i => i.category === c.key).length > 0 && (
-        <div key={c.key} className="stack">
-          <strong style={{ fontSize: 14, color: '#355245', marginTop: 4 }}>{c.label}</strong>
-          {items.filter(i => i.category === c.key).map(m => (
-            <div key={m.id} className="card-box row-between" style={{ cursor: 'pointer' }} onClick={() => setSelectedDish(m)}>
-              <div><h3>{m.title}</h3><span style={{ fontSize: 11, color: '#5C7F70', textDecoration: 'underline' }}>Ver detalhes</span><div style={{ marginTop: 4 }}><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div></div>
-              <button onClick={(e) => { e.stopPropagation(); orderItem(m); }} className="btn-dark">{t.orderBtn}</button>
+      {tab === 'menu' && (
+        <div className="stack">
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+            <button onClick={() => setCatFilter('ALL')} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === 'ALL' ? '#355245' : '#E6ECE8', color: catFilter === 'ALL' ? '#fff' : '#1C2420' }}>Todos</button>
+            {menuCats.filter(c => items.some(i => i.category === c.key)).map(c => (
+              <button key={c.key} onClick={() => setCatFilter(c.key)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === c.key ? '#355245' : '#E6ECE8', color: catFilter === c.key ? '#fff' : '#1C2420' }}>{c.label}</button>
+            ))}
+          </div>
+          {menuCats.filter(c => (catFilter === 'ALL' || catFilter === c.key) && items.some(i => i.category === c.key)).map(c => (
+            <div key={c.key} className="stack">
+              <strong style={{ fontSize: 14, color: '#355245', marginTop: 4 }}>{c.label}</strong>
+              {items.filter(i => i.category === c.key).map(m => (
+                <div key={m.id} className="card-box row-between" style={{ cursor: 'pointer' }} onClick={() => setSelectedDish(m)}>
+                  <div><h3>{m.title}</h3><span style={{ fontSize: 11, color: '#5C7F70', textDecoration: 'underline' }}>Ver detalhes</span><div style={{ marginTop: 4 }}><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div></div>
+                  <button onClick={(e) => { e.stopPropagation(); orderItem(m); }} className="btn-dark">{t.orderBtn}</button>
+                </div>
+              ))}
             </div>
           ))}
         </div>
-      ))}
+      )}
       {selectedDish && (
         <div onClick={() => setSelectedDish(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
           <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 380, background: '#fff', padding: 20 }}>

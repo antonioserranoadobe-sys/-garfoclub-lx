@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { User, ArrowLeft } from 'lucide-react';
-import { MerchantPanel, ChatBox } from './MerchantView';
+import { MerchantPanel } from './MerchantView';
+import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
@@ -20,7 +21,6 @@ export default function GarfoClubApp() {
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
-  const [messages, setMessages] = useState([]);
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('+351 ');
   const [regBday, setRegBday] = useState('');
@@ -44,8 +44,6 @@ export default function GarfoClubApp() {
       }
       const { data: od } = await supabase.from('orders').select('*').eq('client_qr', qr).order('created_at', { ascending: false });
       if (od) setOrders(od);
-      const { data: ms } = await supabase.from('messages').select('*').eq('client_qr', qr).order('created_at', { ascending: true });
-      if (ms) setMessages(ms);
     }
   };
 
@@ -128,8 +126,9 @@ export default function GarfoClubApp() {
           </div>
         )}
         {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} items={items} orders={orders} loadAll={(q) => loadAll(q, restId)} t={t} />}
+        {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} />}
         {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(client?.qr_code, restId)} setTab={setTab} />}
-        {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} messages={messages} reload={() => loadAll(client?.qr_code, restId)} setTab={setTab} />}
+        {role === 'merchant' && tab === 'chat' && <ChatBox clientQr={client?.qr_code} restId={restId} isMerchant={true} onBack={() => setTab('home')} />}
       </main>
     </div>
   );

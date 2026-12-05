@@ -1,10 +1,11 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { User, ArrowLeft, Download } from 'lucide-react';
+import { User, ArrowLeft } from 'lucide-react';
 import { MerchantPanel, ChatBox } from './MerchantView';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
+import { InstallBanner } from './InstallBanner';
 import { supabase } from './db';
 import { T } from './lang';
 
@@ -16,7 +17,6 @@ export default function GarfoClubApp() {
   const [tab, setTab] = useState('home');
   const [restId, setRestId] = useState('');
   const [restName, setRestName] = useState('GarfoClub LX');
-  const [showInstall, setShowInstall] = useState(false);
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -53,7 +53,6 @@ export default function GarfoClubApp() {
     const sys = (navigator.language || 'pt').toLowerCase();
     setLang(sys.startsWith('en') ? 'en' : 'pt');
     const params = new URLSearchParams(window.location.search);
-    if (!(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone)) setShowInstall(true);
     if (params.get('partner') === '1' || params.get('setup') === '1') { setRole('partner'); return; }
     const paramR = params.get('r');
     if (paramR) {
@@ -104,12 +103,7 @@ export default function GarfoClubApp() {
           {role === 'merchant' && <button onClick={() => { setRole('partner'); setTab('home'); }} className="btn-role"><User size={14}/> Sair</button>}
         </div>
       </header>
-      {showInstall && (
-        <div style={{ background: '#EFE6DD', padding: '10px 14px', fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E3CBB3' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Download size={15} color="#C06C52"/> iPhone: Partilhar [↑] → Ecrã Principal | Android: [⋮] → Instalar</span>
-          <button onClick={() => setShowInstall(false)} style={{ fontWeight: 800, padding: '2px 6px', background: 'transparent' }}>✕</button>
-        </div>
-      )}
+      <InstallBanner lang={lang} />
       <main>
         {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
         {role === 'client' && !client && hasValidQr && (

@@ -1,6 +1,7 @@
 <svg xmlns="http://w3.org" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="115" fill="#F6F7F4"/>
   <path d="M350 135 H185 L125 195 V335 L185 395 H335 L395 335 V265 H295" fill="none" stroke="#355245" stroke-width="44" stroke-linecap="square" stroke-linejoin="miter"/>
-  <text x="172" y="295" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="92" fill="#739686" letter-spacing="-3">LX</text>
+  <path d="M180 220 V300 H225" fill="none" stroke="#739686" stroke-width="24" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M250 220 L305 300 M305 220 L250 300" fill="none" stroke="#739686" stroke-width="24" stroke-linecap="square"/>
   <circle cx="385" cy="140" r="24" fill="#C06C52"/>
 </svg>

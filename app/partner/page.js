@@ -1,5 +1,9 @@
-import PartnerView from '../PartnerView';
+'use client';
+import { useEffect } from 'react';
 
 export default function PartnerPage() {
-  return <PartnerView />;
+  useEffect(() => {
+    window.location.replace('/?partner=1');
+  }, []);
+  return <div style={{ background: '#1C2420', height: '100vh' }} />;
 }

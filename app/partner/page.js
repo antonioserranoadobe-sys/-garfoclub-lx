@@ -1,9 +1,12 @@
 'use client';
 import { useEffect } from 'react';
+import Home from '../page';
 
 export default function PartnerPage() {
   useEffect(() => {
-    window.location.replace('/?partner=1');
+    if (!window.location.search.includes('partner=1')) {
+      window.history.replaceState(null, '', '/partner?partner=1');
+    }
   }, []);
-  return <div style={{ background: '#1C2420', height: '100vh' }} />;
+  return <Home />;
 }

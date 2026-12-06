@@ -20,7 +20,7 @@ export async function POST(req) {
     const { action, contact, pin, phone, table, method, query, body, single } = await req.json();
 
     if (action === 'partner_login') {
-      const { data, error } = await runSb('restaurants', 'GET', '', null);
+      const { data, error } = await runSb('restaurants', 'GET', '?select=*', null);
       if (error) return NextResponse.json({ data: null, error });
       const clean = (contact || '').trim().toLowerCase();
       const digits = (contact || '').replace(/[^0-9]/g, '').slice(-8);
@@ -34,7 +34,7 @@ export async function POST(req) {
     if (action === 'client_login') {
       const digits = (phone || '').replace(/[^0-9]/g, '').slice(-8);
       if (digits.length < 6) return NextResponse.json({ data: null, error: null });
-      const { data, error } = await runSb('clients', 'GET', '', null);
+      const { data, error } = await runSb('clients', 'GET', '?select=*', null);
       if (error) return NextResponse.json({ data: null, error });
       const found = (data || []).find(c => (c.phone || '').replace(/[^0-9]/g, '').slice(-8) === digits);
       return NextResponse.json({ data: found || null, error: null });

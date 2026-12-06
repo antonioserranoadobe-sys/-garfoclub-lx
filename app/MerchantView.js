@@ -49,7 +49,8 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
   };
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  const tableUrl = `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}`;
+  const isWL = (restId || '').startsWith('wl-');
+  const tableUrl = isWL ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}` : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
   const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
   const supportMsg = encodeURIComponent(`Olá! Registei o restaurante "${restName}" no TheYep PRO e quero agendar os 15 min de formação.`);
   const todayMD = new Date().toISOString().slice(5, 10);
@@ -68,7 +69,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
-            <strong>1. QR Code Mesas & Redes Sociais</strong>
+            <strong>1. QR Code Mesas & Redes Sociais {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
             <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert('Link copiado!'); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> Copiar Link Cliente</button>
           </div>

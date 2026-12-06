@@ -48,7 +48,9 @@ export async function POST(req) {
     if (table === 'restaurants' && Array.isArray(res.data)) {
       res.data = res.data.map(({ staff_pin, owner_contact, ...safe }) => safe);
     }
-    return NextResponse.json({ data: single ? (Array.isArray(res.data) ? res.data[0] : res.data) : res.data, error: res.error });
+    let out = single ? (Array.isArray(res.data) ? res.data[0] : res.data) : res.data;
+    if (!out && method === 'POST' && body) out = Array.isArray(body) ? body[0] : body;
+    return NextResponse.json({ data: out, error: res.error });
   } catch (e) {
     return NextResponse.json({ data: null, error: { message: (e.cause?.message || e.message) } });
   }

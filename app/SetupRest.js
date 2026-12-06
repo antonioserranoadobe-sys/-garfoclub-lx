@@ -7,7 +7,7 @@ export function SetupRestaurant({ onComplete }) {
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
-  const [plan, setPlan] = useState('whitelabel');
+  const [plan, setPlan] = useState('pro');
   const [createdId, setCreatedId] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -15,7 +15,8 @@ export function SetupRestaurant({ onComplete }) {
     e.preventDefault();
     if (pin.trim().length < 4) return alert('Escolhe um PIN com pelo menos 4 caracteres!');
     setLoading(true);
-    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+    const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
     const { error } = await supabase.from('restaurants').insert([{
       id, name: name.trim(), owner_contact: contact.trim(), staff_pin: pin.trim()
     }]);
@@ -58,7 +59,7 @@ export function SetupRestaurant({ onComplete }) {
       </h2>
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" onClick={() => setPlan('pro')} style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'pro' ? '2px solid #355245' : '1px solid #ddd', background: plan === 'pro' ? '#EBF2EE' : '#fff', fontSize: 12, fontWeight: 700 }}>
-          TheYep PRO
+          TheYep PRO (Basic)
         </button>
         <button type="button" onClick={() => setPlan('whitelabel')} style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'whitelabel' ? '2px solid #C06C52' : '1px solid #ddd', background: plan === 'whitelabel' ? '#EFE6DD' : '#fff', fontSize: 12, fontWeight: 700 }}>
           White Label (Logo Próprio)

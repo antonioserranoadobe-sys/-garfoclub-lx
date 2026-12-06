@@ -4,10 +4,8 @@ const KEY = 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
 const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
 async function runSb(table, method, query, body) {
-  const u = new URL('https://supabase.co');
-  u.pathname = ['rest', 'v1', table].join('/');
-  u.search = query || '';
-  const res = await fetch(u.toString(), { method, headers: H, body: body ? JSON.stringify(body) : null });
+  const url = 'https://supabase.co' + table + (query || '');
+  const res = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : null });
   const text = await res.text();
   let json = [];
   if (text) { try { json = JSON.parse(text); } catch { json = []; } }

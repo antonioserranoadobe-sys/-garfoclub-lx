@@ -9,9 +9,9 @@ async function runSb(table, method, query, body) {
   u.search = query || '';
   const res = await fetch(u.toString(), { method, headers: H, body: body ? JSON.stringify(body) : null });
   const text = await res.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch { return { data: null, error: { message: 'HTTP ' + res.status } }; }
-  if (!res.ok) return { data: null, error: { message: json?.message || 'Errore DB' } };
+  let json = [];
+  if (text) { try { json = JSON.parse(text); } catch { json = []; } }
+  if (!res.ok) return { data: null, error: { message: json?.message || 'HTTP ' + res.status } };
   return { data: json, error: null };
 }
 

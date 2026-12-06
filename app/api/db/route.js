@@ -4,12 +4,11 @@ const KEY = 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
 const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
 const sbFetch = async (table, method = 'GET', query = '', body = null) => {
-  const u = new URL('https://supabase.co');
-  u.pathname = ['rest', 'v1', table].join('/');
-  u.search = query || '';
-  const res = await fetch(u.toString(), { method, headers: H, body: body ? JSON.stringify(body) : null });
+  const q = query ? (query.startsWith('?') ? query : '?' + query) : '';
+  const url = `https://supabase.co{table}${q}`;
+  const res = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : null });
   const text = await res.text();
-  if (!res.ok) return { data: null, error: { message: 'HTTP ' + res.status } };
+  if (!res.ok) return { data: null, error: { message: `HTTP ${res.status} (${table}): ${text.slice(0, 60)}` } };
   if (!text) return { data: [], error: null };
   try { return { data: JSON.parse(text), error: null }; } catch { return { data: [], error: null }; }
 };

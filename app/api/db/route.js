@@ -4,7 +4,7 @@ const KEY = 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
 const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
 async function runSb(table, method, query, body) {
-  const url = 'https://supabase.co' + table + (query || '');
+  const url = ['https://supabase.co', 'rest', 'v1', table].join('/') + (query || '');
   const res = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : null });
   const text = await res.text();
   let json = [];

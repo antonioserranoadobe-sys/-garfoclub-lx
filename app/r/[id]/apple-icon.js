@@ -5,11 +5,9 @@ export const contentType = 'image/png';
 
 export default async function Icon({ params }) {
   const { id } = await params;
-  const clean = decodeURIComponent(id || 'TY').replace(/[^a-zA-Z0-9]/g, ' ').trim();
+  const clean = decodeURIComponent(id || 'TY').replace(/^wl-/, '').replace(/-\d+$/, '').replace(/[^a-zA-Z0-9]/g, ' ').trim();
   const parts = clean.split(/\s+/).filter(Boolean);
-  const initials = parts.length > 1
-    ? (parts[0][0] + parts[1][0]).toUpperCase()
-    : clean.slice(0, 2).toUpperCase() || 'TY';
+  const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : clean.slice(0, 2).toUpperCase() || 'TY';
 
   return new ImageResponse(
     (

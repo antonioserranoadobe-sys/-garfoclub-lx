@@ -7,10 +7,9 @@ const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'ap
 const sbFetch = async (path, method = 'GET', body = null) => {
   const res = await fetch(`${BASE}/${path}`, { method, headers: H, body: body ? JSON.stringify(body) : null });
   const text = await res.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch { return { data: null, error: { message: 'HTTP ' + res.status } }; }
-  if (!res.ok) return { data: null, error: { message: json?.message || 'Erro DB' } };
-  return { data: json, error: null };
+  if (!res.ok) return { data: null, error: { message: text || 'Erro DB ' + res.status } };
+  if (!text) return { data: [], error: null };
+  try { return { data: JSON.parse(text), error: null }; } catch { return { data: [], error: null }; }
 };
 
 export async function POST(req) {

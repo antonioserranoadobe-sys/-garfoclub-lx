@@ -48,10 +48,10 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     alert(next === 0 ? '6º Almoço Grátis resgatado!' : `Carimbo almoço (${next}/5)!`);
   };
 
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://vercel.app';
-  const tableUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
-  const staffUrl = `${tableUrl}&staff=1`;
-  const supportMsg = encodeURIComponent(`Olá! Registei o restaurante "${restName}" no GarfoClub LX e quero agendar os 15 min de formação.`);
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const tableUrl = `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}`;
+  const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
+  const supportMsg = encodeURIComponent(`Olá! Registei o restaurante "${restName}" no TheYep PRO e quero agendar os 15 min de formação.`);
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 

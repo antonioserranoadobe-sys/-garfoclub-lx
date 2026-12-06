@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { Store, Smartphone, LogIn, QrCode, ArrowLeft } from 'lucide-react';
 import { SetupRestaurant } from './SetupRest';
-import { supabase } from './db';
 
 export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
   const [tab, setTab] = useState('register');
@@ -15,26 +14,15 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data, error } = await supabase.from('restaurants').select('*').order('name', { ascending: true });
+      const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact, pin }) });
+      const { data: found, error } = await res.json();
       setLoading(false);
       if (error) return alert('Erro DB: ' + error.message);
-      const inputClean = contact.trim().toLowerCase();
-      const inputDigits = contact.replace(/[^0-9]/g, '').slice(-8);
-      const found = (data || []).find(r => {
-        if ((r.staff_pin || '').trim() !== pin.trim()) return false;
-        const dbContact = (r.owner_contact || '').toLowerCase();
-        const dbName = (r.name || '').toLowerCase();
-        const dbDigits = dbContact.replace(/[^0-9]/g, '').slice(-8);
-        return (inputDigits.length >= 6 && dbDigits === inputDigits) || dbContact.includes(inputClean) || dbName.includes(inputClean);
-      });
       if (!found) return alert(en ? 'Restaurant not found or wrong PIN.' : 'Restaurante não encontrado ou PIN incorreto.');
       localStorage.setItem('garfo_rest_id', found.id);
       localStorage.setItem('garfo_rest_name', found.name);
       onLoginSuccess(found.id, found.name);
-    } catch (err) {
-      setLoading(false);
-      alert('Erro: ' + err.message);
-    }
+    } catch (err) { setLoading(false); alert('Erro: ' + err.message); }
   };
 
   return (
@@ -44,7 +32,7 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
       </button>
       <div className="card-box" style={{ background: '#1C2420', color: '#fff' }}>
         <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Store size={20} color="#E3CBB3"/> {en ? 'GarfoClub LX — For Restaurants' : 'GarfoClub LX — Para Restaurantes'}
+          <Store size={20} color="#E3CBB3"/> {en ? 'TheYep PRO — For Restaurants' : 'TheYep PRO — Para Restaurantes'}
         </strong>
         <p style={{ fontSize: 12, color: '#D0D7D4', marginTop: 6 }}>
           {en ? 'Digital VIP Card, QR Code for tables, daily menus and automatic loyalty.' : 'Cartão VIP digital, QR Code para mesas, menus diários e fidelização automática.'}
@@ -57,9 +45,7 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
         <button type="button" onClick={() => setTab('register')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'register' ? '#355245' : '#E6ECE8', color: tab === 'register' ? '#fff' : '#1C2420' }}>{en ? 'New Restaurant' : 'Novo Restaurante'}</button>
         <button type="button" onClick={() => setTab('login')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'login' ? '#355245' : '#E6ECE8', color: tab === 'login' ? '#fff' : '#1C2420' }}>{en ? 'I have an account' : 'Já tenho conta'}</button>
       </div>
-      {tab === 'register' ? (
-        <SetupRestaurant lang={lang} onComplete={onLoginSuccess} />
-      ) : (
+      {tab === 'register' ? <SetupRestaurant lang={lang} onComplete={onLoginSuccess} /> : (
         <form onSubmit={handleLogin} className="card-box stack">
           <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {en ? 'Restaurant Login' : 'Entrar no Painel'}</h2>
           <input type="text" placeholder={en ? 'WhatsApp or Restaurant Name' : 'WhatsApp ou Nome do Restaurante'} value={contact} onChange={e => setContact(e.target.value)} required />
@@ -76,10 +62,8 @@ export function ClientNoQrGate({ lang = 'pt', onLoginClient, onGoPartner }) {
   const en = lang === 'en';
   const handleCheck = async (e) => {
     e.preventDefault();
-    const digits = phone.replace(/[^0-9]/g, '').slice(-8);
-    if (digits.length < 6) return;
-    const { data, error } = await supabase.from('clients').select('*').order('full_name', { ascending: true });
-    const found = (data || []).find(c => (c.phone || '').replace(/[^0-9]/g, '').slice(-8) === digits);
+    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'client_login', phone }) });
+    const { data: found, error } = await res.json();
     if (error || !found) return alert(en ? 'No VIP Card found. Scan a restaurant QR Code!' : 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!');
     onLoginClient(found);
   };

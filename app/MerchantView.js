@@ -9,12 +9,12 @@ import { MerchantForms, ChatBox } from './MerchantExtra';
 export { ChatBox };
 const SUPPORT_WA = '351920304228';
 
-const formatWaLink = (rawPhone, text) => {
+const openWa = (rawPhone, text) => {
   let num = (rawPhone || '').replace(/[^0-9]/g, '');
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
   const proto = typeof window !== 'undefined' ? window.location.protocol : 'https:';
-  return `${proto}https://whatsapp.com{num}&text=${encodeURIComponent(text)}`;
+  window.open(`${proto}https://wa.me{num}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 };
 
 export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
@@ -72,7 +72,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
       </div>
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>Formação 15 min:</strong> Ajuda na configuração?</span>
-        <a href={formatWaLink(SUPPORT_WA, supportMsg)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>WhatsApp</a>
+        <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>
       {showTableQr && (
         <div className="stack">
@@ -117,7 +117,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
         {filtered.map(c => (
           <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
             <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-            <a href={formatWaLink(c.phone, waText)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>WhatsApp</a>
+            <button type="button" onClick={() => openWa(c.phone, waText)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>WhatsApp</button>
           </div>
         ))}
       </div>

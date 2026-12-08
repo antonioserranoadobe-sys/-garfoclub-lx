@@ -3,8 +3,19 @@ import React, { useState } from 'react';
 import { Store, CheckCircle2, Sparkles, ExternalLink } from 'lucide-react';
 import { supabase } from './db';
 
+const PARTNER_PREFIXES = [
+  { code: '351', label: '🇵🇹 +351' },
+  { code: '39', label: '🇮🇹 +39' },
+  { code: '34', label: '🇪🇸 +34' },
+  { code: '33', label: '🇫🇷 +33' },
+  { code: '49', label: '🇩🇪 +49' },
+  { code: '48', label: '🇵🇱 +48' },
+  { code: '44', label: '🇬🇧 +44' },
+];
+
 export function SetupRestaurant({ onComplete }) {
   const [name, setName] = useState('');
+  const [prefix, setPrefix] = useState('351');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
   const [plan, setPlan] = useState('pro');
@@ -17,8 +28,9 @@ export function SetupRestaurant({ onComplete }) {
     setLoading(true);
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
     const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
+    const cleanPhone = '+' + prefix + contact.replace(/[^0-9]/g, '').replace(/^0+/, '');
     const { error } = await supabase.from('restaurants').insert([{
-      id, name: name.trim(), owner_contact: contact.trim(), staff_pin: pin.trim()
+      id, name: name.trim(), owner_contact: cleanPhone, staff_pin: pin.trim()
     }]);
     setLoading(false);
     if (error) return alert('Erro: ' + error.message);
@@ -66,7 +78,12 @@ export function SetupRestaurant({ onComplete }) {
         </button>
       </div>
       <input type="text" placeholder="Nome do Restaurante (ex. Tasca da Alfama)" value={name} onChange={e => setName(e.target.value)} required />
-      <input type="tel" placeholder="WhatsApp do Proprietário (ex. +351 912345678)" value={contact} onChange={e => setContact(e.target.value)} required />
+      <div style={{ display: 'flex', gap: 6 }}>
+        <select value={prefix} onChange={e => setPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
+          {PARTNER_PREFIXES.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}
+        </select>
+        <input type="tel" placeholder="WhatsApp (ex. 912345678)" value={contact} onChange={e => setContact(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
+      </div>
       <input type="text" placeholder="Cria o teu PIN de Acesso (mín. 4 dígitos)" value={pin} onChange={e => setPin(e.target.value)} required />
       <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>
         <CheckCircle2 size={16}/> {loading ? 'A ativar...' : 'Começar Teste Grátis'}

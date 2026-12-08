@@ -45,7 +45,7 @@ export function MerchantForms({ restId, reloadItems }) {
       <form onSubmit={saveLunchMenu} className="card-box stack">
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52"/> 1. Menu Executivo (Almoço)</strong>
         <input type="number" step="0.01" placeholder="Preço €" value={lPrice} onChange={e => setLPrice(e.target.value)} />
-        <input type="text" placeholder="Entradas" value={lStart} onChange={e => setLStart(e.target.value)} />
+        <input type="text" placeholder="Antipasti / Starters" value={lStart} onChange={e => setLStart(e.target.value)} />
         <input type="text" placeholder="Pratos principais" value={lMain} onChange={e => setLMain(e.target.value)} />
         <input type="text" placeholder="Bebida & Café" value={lDrink} onChange={e => setLDrink(e.target.value)} />
         <button type="submit" className="btn-dark">Guardar & Publicar Almoço</button>

@@ -9,6 +9,13 @@ import { MerchantForms, ChatBox } from './MerchantExtra';
 export { ChatBox };
 const SUPPORT_WA = '351920304228';
 
+const formatWaLink = (rawPhone, text) => {
+  let num = (rawPhone || '').replace(/[^0-9]/g, '');
+  if (num.startsWith('00')) num = num.slice(2);
+  if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
+  return ['https:', '', 'https://whatsapp.com', 'send'].join('/') + `?phone=${num}&text=${encodeURIComponent(text)}`;
+};
+
 export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
   const [clients, setClients] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
@@ -52,7 +59,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
   const isWL = (restId || '').startsWith('wl-');
   const tableUrl = isWL ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}` : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
   const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
-  const supportMsg = encodeURIComponent(`Olá! Registei o restaurante "${restName}" no TheYep PRO e quero agendar os 15 min de formação.`);
+  const supportMsg = `Olá! Registei o restaurante "${restName}" no TheYep PRO e quero agendar os 15 min de formação.`;
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
@@ -64,7 +71,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
       </div>
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>Formação 15 min:</strong> Ajuda na configuração?</span>
-        <a href={`https://wa.me{SUPPORT_WA}?text=${supportMsg}`} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>WhatsApp</a>
+        <a href={formatWaLink(SUPPORT_WA, supportMsg)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}>WhatsApp</a>
       </div>
       {showTableQr && (
         <div className="stack">
@@ -109,7 +116,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
         {filtered.map(c => (
           <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
             <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-            <a href={`https://wa.me{c.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>WhatsApp</a>
+            <a href={formatWaLink(c.phone, waText)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, textDecoration: 'none' }}>WhatsApp</a>
           </div>
         ))}
       </div>

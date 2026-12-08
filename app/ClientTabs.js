@@ -39,7 +39,7 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
     loadAll(client.qr_code); setTab('orders');
   };
   const menuCats = [
-    { key: 'entradas', label: '🥗 Entradas' }, { key: 'primi', label: '🍝 Primeiros Pratos' },
+    { key: 'entradas', label: '🥗 Antipasti / Starters' }, { key: 'primi', label: '🍝 Primeiros Pratos' },
     { key: 'secondi', label: '🥩 Pratos Principais' }, { key: 'contorni', label: '🥔 Acompanhamentos' },
     { key: 'dessert', label: '🍰 Sobremesas' }, { key: 'aperitivo', label: '🍸 Cocktails & Aperitivos' },
     { key: 'vino_bianco', label: '🥂 Vinho Branco' }, { key: 'vino_rosso', label: '🍷 Vinho Tinto' },

@@ -53,7 +53,14 @@ export default function GarfoClubApp() {
     const sys = (navigator.language || 'pt').toLowerCase();
     setLang(sys.startsWith('en') ? 'en' : 'pt');
     const params = new URLSearchParams(window.location.search);
-    if (params.get('partner') === '1' || params.get('mode') === 'partner') { setRole('partner'); return; }
+    if (params.get('partner') === '1' || params.get('mode') === 'partner') {
+      const savedR = localStorage.getItem('garfo_rest_id');
+      if (localStorage.getItem('garfo_is_merchant') === '1' && savedR) {
+        setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep');
+        setRole('merchant'); loadAll(null, savedR); return;
+      }
+      setRole('partner'); return;
+    }
     const paramR = params.get('r');
     if (paramR) {
       setHasValidQr(true); setRestId(paramR);
@@ -102,12 +109,12 @@ export default function GarfoClubApp() {
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
-          {role === 'merchant' && <button onClick={() => { setRole('partner'); setTab('home'); }} className="btn-role"><User size={14}/> Sair</button>}
+          {role === 'merchant' && <button onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('partner'); setTab('home'); }} className="btn-role"><User size={14}/> Sair</button>}
         </div>
       </header>
       <InstallBanner lang={lang} />
       <main>
-        {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
+        {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { localStorage.setItem('garfo_is_merchant', '1'); setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
         {role === 'client' && !client && hasValidQr && (
           <form onSubmit={registerClient} className="card-box stack">
             <h2 style={{ fontSize: 18 }}>Bem-vindo — {restName}</h2>

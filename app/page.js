@@ -9,6 +9,7 @@ import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
 import { supabase } from './db';
 import { T } from './lang';
+import { CLIENT_PREFIXES } from './prefixes';
 
 export default function GarfoClubApp() {
   const [lang, setLang] = useState('pt');
@@ -17,14 +18,15 @@ export default function GarfoClubApp() {
   const [taps, setTaps] = useState(0);
   const [tab, setTab] = useState('home');
   const [restId, setRestId] = useState('');
-  const [restName, setRestName] = useState('GarfoClub LX');
+  const [restName, setRestName] = useState('TheYep');
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
   const [regName, setRegName] = useState('');
-  const [regPhone, setRegPhone] = useState('+351 ');
+  const [regPrefix, setRegPrefix] = useState('351');
+  const [regPhone, setRegPhone] = useState('');
   const [regBday, setRegBday] = useState('');
-  const [regSegs, setRegSegs] = useState(['Almoco', 'Jantar']);
+  const [regSegs, setRegSegs] = useState(['Almoco']);
 
   const loadAll = async (qr, rId) => {
     const activeRest = rId || restId;
@@ -38,7 +40,7 @@ export default function GarfoClubApp() {
         setClient(cl);
         if (!activeRest && cl.restaurant_id) {
           setRestId(cl.restaurant_id);
-          const { data: rData } = await supabase.from('restaurants').select('name').eq('id', cl.restaurant_id).single();
+          const { data: rData } = await supabase.from('restaurants').select('*').eq('id', cl.restaurant_id).single();
           if (rData) setRestName(rData.name);
         }
       }
@@ -51,19 +53,19 @@ export default function GarfoClubApp() {
     const sys = (navigator.language || 'pt').toLowerCase();
     setLang(sys.startsWith('en') ? 'en' : 'pt');
     const params = new URLSearchParams(window.location.search);
-    if (params.get('partner') === '1' || params.get('setup') === '1') { setRole('partner'); return; }
+    if (params.get('partner') === '1' || params.get('mode') === 'partner') { setRole('partner'); return; }
     const paramR = params.get('r');
     if (paramR) {
       setHasValidQr(true); setRestId(paramR);
-      const n = params.get('name') || 'Restaurante Parceiro'; setRestName(n);
+      const n = params.get('name') || 'Restaurante'; setRestName(n);
       localStorage.setItem('garfo_rest_id', paramR); localStorage.setItem('garfo_rest_name', n);
       loadAll(localStorage.getItem('garfo_qr'), paramR);
       if (params.get('staff') === '1') askPin(paramR);
       return;
     }
     const savedQr = localStorage.getItem('garfo_qr');
-    const savedR = localStorage.getItem('garfo_rest_id') || '';
-    setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'GarfoClub LX');
+    const savedR = localStorage.getItem('garfo_rest_id');
+    if (savedR) { setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep'); }
     if (savedQr) loadAll(savedQr, savedR);
     if (params.get('staff') === '1' && savedR) askPin(savedR);
   }, []);
@@ -72,8 +74,9 @@ export default function GarfoClubApp() {
     const p = prompt('Password / PIN Restaurante:');
     if (!p) return;
     if (p === '2026') { setRole('merchant'); setTab('home'); return; }
-    const { data } = await supabase.from('restaurants').select('*').eq('id', targetRest || restId).single();
-    if (data && data.staff_pin === p.trim()) { setRole('merchant'); setTab('home'); }
+    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
+    const { data } = await res.json();
+    if (data && data.id === targetRest) { setRole('merchant'); setTab('home'); }
     else alert('Password errada!');
   };
 
@@ -81,8 +84,9 @@ export default function GarfoClubApp() {
     e.preventDefault();
     if (!hasValidQr || !restId) return alert('É necessário ler o QR Code do restaurante.');
     const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
-    const segs = regPhone.startsWith('+351') ? regSegs : [...regSegs, 'Turista'];
-    const { data, error } = await supabase.from('clients').insert([{ restaurant_id: restId, qr_code: qr, full_name: regName, phone: regPhone, birth_date: regBday || null, segments: segs }]).select().single();
+    const fullPhone = '+' + regPrefix + regPhone.replace(/[^0-9]/g, '').replace(/^0+/, '');
+    const segs = regPrefix === '351' ? regSegs : [...regSegs, 'Turista'];
+    const { data, error } = await supabase.from('clients').insert([{ restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone, birth_date: regBday || null, segments: segs }]).select().single();
     if (error) return alert('Erro DB: ' + error.message);
     if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
   };
@@ -94,7 +98,7 @@ export default function GarfoClubApp() {
     <div className="app-shell">
       <header className="top-bar">
         <div onClick={() => { setTab('home'); if (role === 'client' && restId) { if (taps + 1 >= 5) { setTaps(0); askPin(restId); } else setTaps(taps + 1); } }} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-          <span className="badge-lx">LX</span><strong style={{ fontSize: 16 }}>{role === 'partner' ? 'GarfoClub Partner' : restName}</strong>
+          <span className="badge-lx">Y!</span><strong style={{ fontSize: 16 }}>{role === 'partner' ? 'TheYep PRO' : restName}</strong>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')} className="btn-role" style={{ textTransform: 'uppercase' }}>{lang}</button>
@@ -109,7 +113,12 @@ export default function GarfoClubApp() {
             <h2 style={{ fontSize: 18 }}>Bem-vindo — {restName}</h2>
             <p style={{ fontSize: 13, color: '#4A5550' }}>Cria o teu cartão VIP gratuito (10 pontos de oferta!)</p>
             <input type="text" placeholder="Nome completo" value={regName} onChange={e => setRegName(e.target.value)} required />
-            <input type="tel" placeholder="WhatsApp (ex. +351 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} required />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
+                {CLIENT_PREFIXES.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}
+              </select>
+              <input type="tel" placeholder="WhatsApp (ex. 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
+            </div>
             <label style={{ fontSize: 12, fontWeight: 700 }}>Data de Nascimento:<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
             <div style={{ display: 'flex', gap: 6 }}>{['Almoco', 'Aperitivo', 'Jantar'].map(s => <button type="button" key={s} onClick={() => toggleSeg(s)} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, background: regSegs.includes(s) ? '#355245' : '#E6ECE8', color: regSegs.includes(s) ? '#fff' : '#1C2420' }}>{s}</button>)}</div>
             <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>Ativar Cartão VIP</button>
@@ -125,10 +134,10 @@ export default function GarfoClubApp() {
             <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | Almoços: {client.lunch_stamps}/5</strong>
           </div>
         )}
-        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} items={items} orders={orders} loadAll={(q) => loadAll(q, restId)} t={t} />}
+        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} restId={restId} items={items} orders={orders} loadAll={loadAll} t={t} />}
         {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} />}
-        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(client?.qr_code, restId)} setTab={setTab} />}
-        {role === 'merchant' && tab === 'chat' && <ChatBox clientQr={client?.qr_code} restId={restId} isMerchant={true} onBack={() => setTab('home')} />}
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} />}
+        {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} isMerchant={true} onBack={() => setTab('home')} />}
       </main>
     </div>
   );

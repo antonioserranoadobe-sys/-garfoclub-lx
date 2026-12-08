@@ -13,7 +13,8 @@ const formatWaLink = (rawPhone, text) => {
   let num = (rawPhone || '').replace(/[^0-9]/g, '');
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
-  return 'https:' + '/' + '/api.' + 'https://whatsapp.com' + num + '&text=' + encodeURIComponent(text);
+  const proto = typeof window !== 'undefined' ? window.location.protocol : 'https:';
+  return `${proto}https://whatsapp.com{num}&text=${encodeURIComponent(text)}`;
 };
 
 export function MerchantPanel({ restId, restName, reloadItems, setTab }) {

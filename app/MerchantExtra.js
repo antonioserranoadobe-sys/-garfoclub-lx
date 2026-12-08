@@ -53,7 +53,7 @@ export function MerchantForms({ restId, reloadItems }) {
       <form onSubmit={saveItem} className="card-box stack">
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? 'Editar Item' : '2. Adicionar Prato / Bebida / Oferta'}</strong>
         <select value={cat} onChange={e => setCat(e.target.value)}>
-          <option value="entradas">🥗 Entradas</option><option value="primi">🍝 Primeiros Pratos</option><option value="secondi">🥩 Pratos Principais</option>
+          <option value="entradas">🥗 Antipasti / Starters</option><option value="primi">🍝 Primeiros Pratos</option><option value="secondi">🥩 Pratos Principais</option>
           <option value="contorni">🥔 Acompanhamentos</option><option value="dessert">🍰 Sobremesas</option><option value="aperitivo">🍸 Cocktails & Aperitivos</option>
           <option value="vino_bianco">🥂 Vinho Branco</option><option value="vino_rosso">🍷 Vinho Tinto</option><option value="dinner">🌙 Menu Jantar</option>
           <option value="offer">🏷️ Oferta Especial</option><option value="bonus">🎁 Vale / Prémio Pontos</option>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-const KEY = 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
+const KEY = process.env.SUPABASE_SECRET_KEY || 'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
 const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
 async function runSb(table, method, query, body) {
@@ -53,4 +53,3 @@ export async function POST(req) {
     return NextResponse.json({ data: null, error: { message: (e.cause?.message || e.message) } });
   }
 }
-

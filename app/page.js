@@ -1,488 +1,335 @@
 'use client';
+
 import React, { useState, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import { QRCodeSVG } from 'qrcode.react';
-import { User, ArrowLeft, Eye, EyeOff, LogOut } from 'lucide-react';
-import { MerchantPanel } from './MerchantView';
-import { ChatBox } from './MerchantExtra';
-import { ClientHome, SubTabs } from './ClientTabs';
-import { PartnerPortal, ClientNoQrGate } from './PartnerView';
-import { InstallBanner } from './InstallBanner';
-import { supabase } from './db';
-import { T } from './lang';
-import { CLIENT_PREFIXES } from './prefixes';
 
-const LANG_OPTIONS = [
-  { code: 'en', label: '🇬🇧 EN' },
-  { code: 'pt', label: '🇵🇹 PT' },
-  { code: 'it', label: '🇮🇹 IT' },
-  { code: 'es', label: '🇪🇸 ES' },
-  { code: 'fr', label: '🇫🇷 FR' },
-  { code: 'de', label: '🇩🇪 DE' },
-  { code: 'pl', label: '🇵🇱 PL' },
-];
+// Inizializzazione client Supabase
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-const PWD_UI = {
-  en: { ph: 'Create Password (min. 10 chars: A-Z, a-z, 0-9, !@#)', err: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!', pinPrompt: 'Restaurant Password:', pinWrong: 'Wrong password!', exitBtn: 'Exit', loginTab: 'Sign In', regTab: 'New Card', blockedRole: 'This session is locked to Restaurant mode.' },
-  pt: { ph: 'Criar Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)', err: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!', pinPrompt: 'Password do Restaurante:', pinWrong: 'Password incorreta!', exitBtn: 'Sair', loginTab: 'Entrar', regTab: 'Novo Cartão', blockedRole: 'Esta sessão está bloqueada no modo Restaurante.' },
-  it: { ph: 'Crea Password (min. 10 car.: A-Z, a-z, 0-9, !@#)', err: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!', pinPrompt: 'Password Ristorante:', pinWrong: 'Password errata!', exitBtn: 'Esci', loginTab: 'Accedi', regTab: 'Nuova Tessera', blockedRole: 'Questa sessione è bloccata in modalità Ristorante.' },
-  es: { ph: 'Crear Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)', err: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!', pinPrompt: 'Contraseña del Restaurante:', pinWrong: '¡Contraseña incorrecta!', exitBtn: 'Salir', loginTab: 'Entrar', regTab: 'Nueva Tarjeta', blockedRole: 'Esta sesión está bloqueada en modo Restaurante.' },
-  fr: { ph: 'Créer Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)', err: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !', pinPrompt: 'Mot de passe Restaurant :', pinWrong: 'Mot de passe incorrect !', exitBtn: 'Quitter', loginTab: 'Connexion', regTab: 'Nouvelle Carte', blockedRole: 'Cette session est verrouillée en mode Restaurant.' },
-  de: { ph: 'Passwort erstellen (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)', err: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!', pinPrompt: 'Restaurant-Passwort:', pinWrong: 'Falsches Passwort!', exitBtn: 'Beenden', loginTab: 'Anmelden', regTab: 'Neue Karte', blockedRole: 'Diese Sitzung ist für den Restaurant-Modus gesperrt.' },
-  pl: { ph: 'Utwórz Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)', err: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!', pinPrompt: 'Hasło Restauracji:', pinWrong: 'Błędne hasło!', exitBtn: 'Wyjdź', loginTab: 'Zaloguj', regTab: 'Nowa Karta', blockedRole: 'Ta sesja jest zablokowana w trybie Restauracji.' }
-};
+// Chiavi per memoria permanente ristoratore (sopravvive al logout)
+const MERCHANT_STORAGE_KEY = 'garfoclub_merchant_persistent_profile';
 
-const isStrongPassword = (pwd) => {
-  const s = (pwd || '').trim();
-  return s.length >= 10 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s);
-};
 export default function GarfoClubApp() {
-  const [lang, setLang] = useState('en');
-  const [role, setRole] = useState('client');
-  const [hasValidQr, setHasValidQr] = useState(false);
-  const [tab, setTab] = useState('home');
-  const [restId, setRestId] = useState('');
-  const [restName, setRestName] = useState('');
-  const [restLogo, setRestLogo] = useState('');
-  const [client, setClient] = useState(null);
-  const [items, setItems] = useState([]);
-  const [orders, setOrders] = useState([]);
+  // Stati Autenticazione e Ruolo
+  const [session, setSession] = useState(null);
+  const [userRole, setUserRole] = useState('client'); // 'client' | 'merchant' | 'partner'
+  const [loading, setLoading] = useState(true);
 
-  const [authTab, setAuthTab] = useState('register');
-  const [loginPhone, setLoginPhone] = useState('');
-  const [loginPwd, setLoginPwd] = useState('');
-  const [regName, setRegName] = useState('');
-  const [regPrefix, setRegPrefix] = useState('351');
-  const [regPhone, setRegPhone] = useState('');
-  const [regPwd, setRegPwd] = useState('');
-  const [showRegPwd, setShowRegPwd] = useState(false);
-  const [regBday, setRegBday] = useState('');
-  const [regSegs, setRegSegs] = useState(['Almoco']);
+  // Stati Navigazione e QR
+  const [activeSubTab, setActiveSubTab] = useState('home');
+  const [scannedTableId, setScannedTableId] = useState(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(true);
 
-  const changeLang = (newLang) => {
-    setLang(newLang);
-    localStorage.setItem('garfo_lang', newLang);
-  };
+  // Stato Ristoratore con Memoria Permanente al Logout
+  const [merchantProfile, setMerchantProfile] = useState({
+    restaurantId: '',
+    restaurantName: '',
+    lastActiveTable: '1',
+    savedSettings: {},
+  });
 
-  const loadAll = async (qr, rId) => {
-    const activeRest = rId || restId;
-    if (activeRest) {
-      const { data: it } = await supabase.from('items').select('*').eq('restaurant_id', activeRest).order('created_at', { ascending: false });
-      if (it) setItems(it);
-      const { data: rData } = await supabase.from('restaurants').select('*').eq('id', activeRest).maybeSingle();
-      if (rData) {
-        if (rData.name) {
-          setRestName(rData.name);
-          localStorage.setItem('garfo_rest_name', rData.name);
-        }
-        if (rData.logo_url) setRestLogo(rData.logo_url);
-      }
-    }
-    if (qr) {
-      const { data: cl } = await supabase.from('clients').select('*').eq('qr_code', qr).single();
-      if (cl) {
-        setClient(cl);
-        if (!activeRest && cl.restaurant_id) {
-          setRestId(cl.restaurant_id);
-          localStorage.setItem('garfo_rest_id', cl.restaurant_id);
-          const { data: rData } = await supabase.from('restaurants').select('*').eq('id', cl.restaurant_id).maybeSingle();
-          if (rData) {
-            if (rData.name) setRestName(rData.name);
-            if (rData.logo_url) setRestLogo(rData.logo_url);
-          }
-        }
-      }
-      const { data: od } = await supabase.from('orders').select('*').eq('client_qr', qr).order('created_at', { ascending: false });
-      if (od) setOrders(od);
-    }
-  };
-
+  // 1. Recupero memoria permanente del ristoratore al mount
   useEffect(() => {
-    const savedLang = localStorage.getItem('garfo_lang');
-    if (savedLang && T[savedLang]) setLang(savedLang);
-    else setLang('en');
+    try {
+      const savedMerchant = localStorage.getItem(MERCHANT_STORAGE_KEY);
+      if (savedMerchant) {
+        setMerchantProfile(JSON.parse(savedMerchant));
+      }
+    } catch (err) {
+      console.error('Errore lettura localStorage ristoratore:', err);
+    }
 
+    // Controllo parametri URL per eventuale QR scansionato (es. ?table=5)
     const params = new URLSearchParams(window.location.search);
-    const isMerchantSession = localStorage.getItem('garfo_is_merchant') === '1';
-    const savedR = localStorage.getItem('garfo_rest_id');
-    const savedQr = localStorage.getItem('garfo_qr');
-
-    if (isMerchantSession && savedR) {
-      setRestId(savedR);
-      setRestName(localStorage.getItem('garfo_rest_name') || '');
-      setRole('merchant');
-      loadAll(null, savedR);
-      return;
+    const tableParam = params.get('table');
+    if (tableParam) {
+      setScannedTableId(tableParam);
     }
 
-    if (params.get('partner') === '1' || params.get('mode') === 'partner') {
-      if (savedQr) return;
-      setRole('partner');
-      return;
-    }
+    // Controllo sessione attiva Supabase
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session?.user?.user_metadata?.role) {
+        setUserRole(session.user.user_metadata.role);
+      }
+      setLoading(false);
+    });
 
-    const paramR = params.get('r');
-    if (paramR) {
-      setHasValidQr(true);
-      setRestId(paramR);
-      const n = params.get('name') || '';
-      if (n) setRestName(n);
-      localStorage.setItem('garfo_rest_id', paramR);
-      if (n) localStorage.setItem('garfo_rest_name', n);
-      loadAll(savedQr, paramR);
-      if (params.get('staff') === '1' && !savedQr) askPin(paramR);
-      return;
-    }
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      setSession(currentSession);
+      if (currentSession?.user?.user_metadata?.role) {
+        setUserRole(currentSession.user.user_metadata.role);
+      }
+    });
 
-    if (savedR) {
-      setRestId(savedR);
-      setRestName(localStorage.getItem('garfo_rest_name') || '');
-    }
-    if (savedQr) loadAll(savedQr, savedR);
-    if (params.get('staff') === '1' && savedR && !savedQr) askPin(savedR);
+    return () => {
+      authListener?.subscription?.unsubscribe();
+    };
   }, []);
 
-  const askPin = async (targetRest) => {
-    const ui = PWD_UI[lang] || PWD_UI.en;
-    if (localStorage.getItem('garfo_qr')) return alert(ui.blockedRole);
-    const p = prompt(ui.pinPrompt);
-    if (!p) return;
-    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
-    const { data } = await res.json();
-    if (data && data.id === targetRest) {
-      localStorage.setItem('garfo_is_merchant', '1');
-      if (data.name) {
-        setRestName(data.name);
-        localStorage.setItem('garfo_rest_name', data.name);
+  // 2. Aggiornamento sincronizzato memoria permanente ristoratore
+  const updateMerchantMemory = (newData) => {
+    setMerchantProfile((prev) => {
+      const updated = { ...prev, ...newData };
+      try {
+        localStorage.setItem(MERCHANT_STORAGE_KEY, JSON.stringify(updated));
+      } catch (err) {
+        console.error('Errore salvataggio localStorage ristoratore:', err);
       }
-      if (data.logo_url) setRestLogo(data.logo_url);
-      setRole('merchant');
-      setTab('home');
-    } else alert(ui.pinWrong);
-  };
-
-  const registerClient = async (e) => {
-    e.preventDefault();
-    const ui = PWD_UI[lang] || PWD_UI.en;
-    if (localStorage.getItem('garfo_is_merchant') === '1') return alert(ui.blockedRole);
-    if (!hasValidQr || !restId) return alert('Scan restaurant QR Code first.');
-    if (!isStrongPassword(regPwd)) return alert(ui.err);
-    const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
-    const fullPhone = '+' + regPrefix + regPhone.replace(/[^0-9]/g, '').replace(/^0+/, '');
-    const segs = regPrefix === '351' ? regSegs : [...regSegs, 'Turista'];
-    const { data, error } = await supabase.from('clients').insert([{
-      restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone,
-      password: regPwd.trim(), birth_date: regBday || null, segments: segs
-    }]).select().single();
-    if (error) return alert('Error DB: ' + error.message);
-    if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
-  };
-
-  const handleClientLogged = (cl) => {
-    const ui = PWD_UI[lang] || PWD_UI.en;
-    if (localStorage.getItem('garfo_is_merchant') === '1') return alert(ui.blockedRole);
-    localStorage.setItem('garfo_qr', cl.qr_code);
-    if (cl.restaurant_id) {
-      setRestId(cl.restaurant_id);
-      localStorage.setItem('garfo_rest_id', cl.restaurant_id);
-    }
-    setClient(cl);
-    setTab('home');
-    loadAll(cl.qr_code, cl.restaurant_id || restId);
-  };
-
-  const handlePartnerLogged = (rId, rName) => {
-    const ui = PWD_UI[lang] || PWD_UI.en;
-    if (localStorage.getItem('garfo_qr')) return alert(ui.blockedRole);
-    setRestId(rId);
-    setRestName(rName || '');
-    localStorage.setItem('garfo_rest_id', rId);
-    if (rName) localStorage.setItem('garfo_rest_name', rName);
-    localStorage.setItem('garfo_is_merchant', '1');
-    setRole('merchant');
-    setTab('home');
-    loadAll(null, rId);
-  };
-
-  const loginClientApi = async (e) => {
-    e.preventDefault();
-    const ui = PWD_UI[lang] || PWD_UI.en;
-    if (localStorage.getItem('garfo_is_merchant') === '1') return alert(ui.blockedRole);
-    const res = await fetch('/api/db', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'client_login', phone: loginPhone, password: loginPwd }),
+      return updated;
     });
-    const { data: found, error } = await res.json();
-    if (error || !found) return alert(ui.pinWrong);
-    handleClientLogged(found);
+  };
+  // Logout che preserva la memoria permanente del ristoratore
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    // Nota: NON rimuoviamo MERCHANT_STORAGE_KEY da localStorage
+    // Così al prossimo accesso il ristoratore ritrova configurazioni e ID locale
   };
 
-  const logoutAll = () => {
-    localStorage.removeItem('garfo_is_merchant');
-    localStorage.removeItem('garfo_qr');
-    localStorage.removeItem('garfo_rest_id');
-    localStorage.removeItem('garfo_rest_name');
-    setClient(null);
-    setHasValidQr(false);
-    setRestId('');
-    setRestName('');
-    setRestLogo('');
-    setTab('home');
-    setRole('client');
+  // --- COMPONENTI MODULARI GARFOCLUB ---
+
+  const InstallBanner = ({ onClose }) => (
+    <div className="bg-amber-600 text-white px-4 py-2 flex justify-between items-center text-sm shadow">
+      <span>📲 Installa <strong>GarfoClub</strong> sulla schermata Home per accesso rapido!</span>
+      <button onClick={onClose} className="ml-4 font-bold underline">Chiudi</button>
+    </div>
+  );
+
+  const SubTabs = ({ currentTab, onSelectTab, role }) => {
+    const tabs = role === 'merchant'
+      ? ['dashboard', 'qr-generator', 'chat']
+      : ['home', 'chat', 'partner'];
+
+    return (
+      <div className="flex border-b border-gray-200 bg-white sticky top-0 z-10">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            onClick={() => onSelectTab(tab)}
+            className={`flex-1 py-3 text-center font-medium uppercase text-xs tracking-wider ${
+              currentTab === tab
+                ? 'border-b-2 border-amber-600 text-amber-600'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {tab.replace('-', ' ')}
+          </button>
+        ))}
+      </div>
+    );
   };
 
-  const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
-  const t = T[lang] || T.en;
-  const ui = PWD_UI[lang] || PWD_UI.en;
-  const isWL = (restId || '').startsWith('wl-');
-  const wlInitials = (restName || 'VIP').slice(0, 2).toUpperCase();
-  const showBackTriangle =
-    (role === 'client' && client && tab !== 'home') ||
-    (role === 'client' && !client && (hasValidQr || restId)) ||
-    (role === 'partner') ||
-    (role === 'merchant' && tab !== 'home');
+  const ClientNoQrGate = ({ onSimulateScan }) => (
+    <div className="flex flex-col items-center justify-center p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 my-6">
+      <h2 className="text-xl font-bold text-gray-800 mb-2">Nessun Tavolo Rilevato</h2>
+      <p className="text-gray-600 text-sm mb-4">
+        Inquadra il QR Code GarfoClub sul tavolo del ristorante per sbloccare il menu e la chat.
+      </p>
+      <button
+        onClick={() => onSimulateScan('TAVOLO-01')}
+        className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-amber-700"
+      >
+        Simula Scansione QR (Demo)
+      </button>
+    </div>
+  );
 
-  const handleTopBack = () => {
-    if (role === 'client' && client && tab !== 'home') {
-      setTab('home');
-      return;
-    }
-    if (role === 'client' && !client && (hasValidQr || restId)) {
-      setHasValidQr(false);
-      setRestId('');
-      setRestName('');
-      return;
-    }
-    if (role === 'partner') {
-      setRole('client');
-      setTab('home');
-      return;
-    }
-    if (role === 'merchant' && tab !== 'home') {
-      setTab('home');
-    }
-  };
+  const ClientHome = ({ tableId }) => (
+    <div className="p-4 space-y-4">
+      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg">
+        <span className="text-xs font-bold uppercase text-amber-700">Connesso al tavolo</span>
+        <h2 className="text-2xl font-extrabold text-gray-900">{tableId}</h2>
+        <p className="text-sm text-gray-600 mt-1">Benvenuto su GarfoClub! Esplora le offerte o scrivi allo staff.</p>
+      </div>
+    </div>
+  );
 
-  const isLoggedIn = Boolean(client) || role === 'merchant';
+  const ChatBox = ({ tableId, role }) => {
+    const [messages, setMessages] = useState([
+      { id: 1, sender: 'staff', text: 'Ciao! Come possiamo aiutarti al tavolo?' },
+    ]);
+    const [input, setInput] = useState('');
 
-  return (
-    <div className="app-shell">
-      <header className="top-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          {showBackTriangle && (
-            <button
-              type="button"
-              onClick={handleTopBack}
-              aria-label="Back"
-              style={{
-                background: 'rgba(246,247,244,0.18)',
-                color: '#F6F7F4',
-                borderRadius: 8,
-                padding: '4px 8px',
-                fontSize: 13,
-                fontWeight: 900,
-                lineHeight: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+    const sendMessage = (e) => {
+      e.preventDefault();
+      if (!input.trim()) return;
+      setMessages([...messages, { id: Date.now(), sender: role, text: input }]);
+      setInput('');
+    };
+
+    return (
+      <div className="p-4 flex flex-col h-80 bg-white rounded-lg border border-gray-200">
+        <div className="text-xs text-gray-400 mb-2">Chat live — Tavolo: {tableId || 'Generale'}</div>
+        <div className="flex-1 overflow-y-auto space-y-2 mb-3">
+          {messages.map((m) => (
+            <div
+              key={m.id}
+              className={`p-2 rounded-lg text-sm max-w-[80%] ${
+                m.sender === role ? 'bg-amber-600 text-white ml-auto' : 'bg-gray-100 text-gray-800'
+              }`}
             >
-              ◀
-            </button>
-          )}
+              {m.text}
+            </div>
+          ))}
+        </div>
+        <form onSubmit={sendMessage} className="flex gap-2">
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Scrivi un messaggio..."
+            className="flex-1 border rounded-lg px-3 py-2 text-sm"
+          />
+          <button type="submit" className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+            Invia
+          </button>
+        </form>
+      </div>
+    );
+  };
 
-          {isWL ? (
-            restLogo ? (
-              <img src={restLogo} alt={restName} style={{ width: 28, height: 28, borderRadius: 7, objectFit: 'cover', background: '#fff' }} />
-            ) : (
-              <span className="badge-lx" style={{ background: '#1C2420' }}>{wlInitials}</span>
-            )
-          ) : role === 'merchant' ? (
-            <span className="badge-lx">YEP PRO</span>
-          ) : (
-            <span className="badge-lx">YEP</span>
-          )}
+  const MerchantPanel = ({ profile, onSaveMemory, onLogout }) => {
+    const [tableNumber, setTableNumber] = useState(profile.lastActiveTable || '1');
+    const qrUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/?table=${tableNumber}`
+      : `https://garfoclub.app{tableNumber}`;
 
-          {isLoggedIn && restName && (
-            <strong
-              onClick={() => setTab('home')}
-              style={{ fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-            >
-              {restName}
-            </strong>
-          )}
+    return (
+      <div className="p-4 space-y-6">
+        <div className="flex justify-between items-center bg-gray-900 text-white p-4 rounded-xl">
+          <div>
+            <p className="text-xs text-gray-400">Area Ristoratore (Memoria Attiva)</p>
+            <h2 className="text-lg font-bold">{profile.restaurantName || 'Il Mio Ristorante'}</h2>
+          </div>
+          <button
+            onClick={onLogout}
+            className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-semibold"
+          >
+            Logout (Mantieni Dati)
+          </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <select
-            value={lang}
-            onChange={(e) => changeLang(e.target.value)}
-            style={{ width: 'auto', marginTop: 0, background: '#2F483D', color: '#F6F7F4', border: '1px solid #5C7F70', borderRadius: 99, padding: '5px 8px', fontSize: 12, fontWeight: 700 }}
-          >
-            {LANG_OPTIONS.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
-          </select>
+        <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-4">
+          <label className="block text-sm font-medium text-gray-700">
+            Nome Locale (Salvato in memoria permanente):
+            <input
+              type="text"
+              value={profile.restaurantName}
+              onChange={(e) => onSaveMemory({ restaurantName: e.target.value })}
+              placeholder="Es. Trattoria Da Mario"
+              className="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </label>
 
-          {isLoggedIn && (
-            <button type="button" className="btn-role" onClick={logoutAll}>
-              <LogOut size={13} /> {ui.exitBtn}
+          <label className="block text-sm font-medium text-gray-700">
+            Genera QR Code per Tavolo N°:
+            <input
+              type="text"
+              value={tableNumber}
+              onChange={(e) => {
+                setTableNumber(e.target.value);
+                onSaveMemory({ lastActiveTable: e.target.value });
+              }}
+              className="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </label>
+
+          <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
+            <QRCodeSVG value={qrUrl} size={160} level="H" includeMargin />
+            <span className="text-xs text-gray-500 mt-2 break-all">{qrUrl}</span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const PartnerPortal = () => (
+    <div className="p-4 bg-white rounded-xl border border-gray-200 space-y-3">
+      <h2 className="text-lg font-bold text-gray-900">Partner Portal GarfoClub</h2>
+      <p className="text-sm text-gray-600">
+        Gestisci affiliazioni, fornitori convenzionati e campagne promozionali sul network GarfoClub.
+      </p>
+    </div>
+  );
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-gray-500 font-medium">Caricamento GarfoClub...</p>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-100 text-gray-900 flex flex-col max-w-md mx-auto shadow-xl">
+      {/* Banner Installazione PWA */}
+      {showInstallBanner && <InstallBanner onClose={() => setShowInstallBanner(false)} />}
+
+      {/* Header + Selettore Rapido Ruolo */}
+      <header className="bg-white px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+        <h1 className="text-xl font-black tracking-tight text-amber-600">GarfoClub</h1>
+        <div className="flex gap-1">
+          {['client', 'merchant', 'partner'].map((roleOption) => (
+            <button
+              key={roleOption}
+              onClick={() => {
+                setUserRole(roleOption);
+                setActiveSubTab(roleOption === 'merchant' ? 'dashboard' : roleOption === 'partner' ? 'partner' : 'home');
+              }}
+              className={`px-2 py-1 rounded text-xs font-semibold capitalize ${
+                userRole === roleOption ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-700'
+              }`}
+            >
+              {roleOption}
             </button>
-          )}
+          ))}
         </div>
       </header>
 
-      <InstallBanner lang={lang} />
+      {/* Navigazione SubTabs */}
+      <SubTabs currentTab={activeSubTab} onSelectTab={setActiveSubTab} role={userRole} />
 
-      <main>
-        {role === 'partner' && (
-          <PartnerPortal
-            lang={lang}
-            onLoginSuccess={handlePartnerLogged}
-            onSuccess={handlePartnerLogged}
-          />
-        )}
-
-        {role === 'merchant' && (
-          <MerchantPanel
-            restId={restId}
-            restName={restName}
-            reloadItems={() => loadAll(null, restId)}
-            setTab={setTab}
-            lang={lang}
-          />
-        )}
-
-        {role === 'client' && !client && !hasValidQr && !restId && (
-          <ClientNoQrGate
-            lang={lang}
-            onLoginClient={handleClientLogged}
-            onGoPartner={() => setRole('partner')}
-          />
-        )}
-
-        {role === 'client' && !client && (hasValidQr || restId) && (
-          <div className="card-box stack">
-            {restName && <h3 style={{ margin: 0, textAlign: 'center', color: '#355245' }}>{restName}</h3>}
-            <div className="grid-2">
-              <button
-                type="button"
-                onClick={() => setAuthTab('register')}
-                className={authTab === 'register' ? 'btn-dark' : 'bar-btn c-sage-light'}
-              >
-                {ui.regTab}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthTab('login')}
-                className={authTab === 'login' ? 'btn-dark' : 'bar-btn c-sage-light'}
-              >
-                {ui.loginTab}
-              </button>
-            </div>
-
-            {authTab === 'login' ? (
-              <form onSubmit={loginClientApi} className="stack">
-                <input type="tel" placeholder="WhatsApp (e.g. +351 912345678)" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} required />
-                <input type="password" placeholder="Password" value={loginPwd} onChange={(e) => setLoginPwd(e.target.value)} required />
-                <button type="submit" className="btn-dark" style={{ width: '100%', padding: 12 }}>{ui.loginTab}</button>
-              </form>
+      {/* Corpo Centrale Dinamico */}
+      <div className="flex-1 overflow-y-auto">
+        {userRole === 'merchant' && (
+          <>
+            {activeSubTab === 'chat' ? (
+              <div className="p-4">
+                <ChatBox tableId={merchantProfile.lastActiveTable} role="merchant" />
+              </div>
             ) : (
-              <form onSubmit={registerClient} className="stack">
-                <input placeholder={t.namePh || 'Full Name'} value={regName} onChange={(e) => setRegName(e.target.value)} required />
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <select style={{ width: 110 }} value={regPrefix} onChange={(e) => setRegPrefix(e.target.value)}>
-                    {CLIENT_PREFIXES.map((p) => <option key={p.code} value={p.code}>+{p.code} {p.country}</option>)}
-                  </select>
-                  <input type="tel" placeholder={t.phonePh || 'Phone'} value={regPhone} onChange={(e) => setRegPhone(e.target.value)} required />
-                </div>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type={showRegPwd ? 'text' : 'password'}
-                    placeholder={ui.ph}
-                    value={regPwd}
-                    onChange={(e) => setRegPwd(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowRegPwd(!showRegPwd)}
-                    style={{ position: 'absolute', right: 12, top: 16, background: 'none', color: '#5C7F70' }}
-                  >
-                    {showRegPwd ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                <input type="date" value={regBday} onChange={(e) => setRegBday(e.target.value)} />
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {['Almoco', 'Jantar', 'Drinks'].map((s) => (
-                    <button
-                      type="button"
-                      key={s}
-                      onClick={() => toggleSeg(s)}
-                      className={regSegs.includes(s) ? 'btn-qr' : 'bar-btn c-sage-light'}
-                      style={{ padding: '6px 12px', fontSize: 12 }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <button type="submit" className="btn-dark" style={{ width: '100%', padding: 12 }}>
-                  <User size={15} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-                  {t.regBtn || 'Create VIP Card'}
-                </button>
-              </form>
+              <MerchantPanel
+                profile={merchantProfile}
+                onSaveMemory={updateMerchantMemory}
+                onLogout={handleLogout}
+              />
+            )}
+          </>
+        )}
+
+        {userRole === 'partner' && (
+          <div className="p-4">
+            <PartnerPortal />
+          </div>
+        )}
+
+        {userRole === 'client' && (
+          <div className="p-4">
+            {!scannedTableId ? (
+              <ClientNoQrGate onSimulateScan={(id) => setScannedTableId(id)} />
+            ) : (
+              <>
+                {activeSubTab === 'home' && <ClientHome tableId={scannedTableId} />}
+                {activeSubTab === 'chat' && <ChatBox tableId={scannedTableId} role="client" />}
+                {activeSubTab === 'partner' && <PartnerPortal />}
+              </>
             )}
           </div>
         )}
-
-        {role === 'client' && client && tab === 'home' && (
-          <ClientHome
-            client={client}
-            restName={restName}
-            restId={restId}
-            items={items}
-            setTab={setTab}
-            loadAll={() => loadAll(client.qr_code, restId)}
-            t={t}
-            lang={lang}
-          />
-        )}
-
-        {role === 'client' && client && tab === 'card' && (
-          <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <button className="bar-btn c-sage-light" onClick={() => setTab('home')} style={{ alignSelf: 'flex-start' }}>
-              <ArrowLeft size={15} /> {t.back || 'Back'}
-            </button>
-            <h3>{client.full_name}</h3>
-            <div style={{ background: '#fff', padding: 14, borderRadius: 16, border: '2px solid #355245' }}>
-              <QRCodeSVG value={client.qr_code} size={180} fgColor="#1C2420" />
-            </div>
-            <strong style={{ letterSpacing: 2 }}>{client.qr_code}</strong>
-            <span className="pill-pts">{client.points || 0} {t.pts || 'PTS'}</span>
-          </div>
-        )}
-
-        {role === 'client' && client && tab === 'chat' && (
-          <ChatBox
-            clientQr={client.qr_code}
-            restId={restId}
-            isMerchant={false}
-            onBack={() => setTab('home')}
-            lang={lang}
-          />
-        )}
-
-        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && (
-          <SubTabs
-            tab={tab}
-            setTab={setTab}
-            client={client}
-            items={items}
-            orders={orders}
-            loadAll={() => loadAll(client.qr_code, restId)}
-            t={t}
-            lang={lang}
-          />
-        )}
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

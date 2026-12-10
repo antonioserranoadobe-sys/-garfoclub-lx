@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { User, ArrowLeft } from 'lucide-react';
+import { User, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { MerchantPanel } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
@@ -21,6 +21,56 @@ const LANG_OPTIONS = [
   { code: 'pl', label: '🇵🇱 PL' },
 ];
 
+const PWD_UI = {
+  en: {
+    ph: 'Create Password (min. 10 chars: A-Z, a-z, 0-9, !@#)',
+    err: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!',
+    pinPrompt: 'Restaurant Password:',
+    pinWrong: 'Wrong password!'
+  },
+  pt: {
+    ph: 'Criar Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!',
+    pinPrompt: 'Password do Restaurante:',
+    pinWrong: 'Password incorreta!'
+  },
+  it: {
+    ph: 'Crea Password (min. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!',
+    pinPrompt: 'Password Ristorante:',
+    pinWrong: 'Password errata!'
+  },
+  es: {
+    ph: 'Crear Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!',
+    pinPrompt: 'Contraseña del Restaurante:',
+    pinWrong: '¡Contraseña incorrecta!'
+  },
+  fr: {
+    ph: 'Créer Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)',
+    err: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !',
+    pinPrompt: 'Mot de passe Restaurant :',
+    pinWrong: 'Mot de passe incorrect !'
+  },
+  de: {
+    ph: 'Passwort erstellen (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)',
+    err: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!',
+    pinPrompt: 'Restaurant-Passwort:',
+    pinWrong: 'Falsches Passwort!'
+  },
+  pl: {
+    ph: 'Utwórz Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)',
+    err: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!',
+    pinPrompt: 'Hasło Restauracji:',
+    pinWrong: 'Błędne hasło!'
+  }
+};
+
+const isStrongPassword = (pwd) => {
+  const s = (pwd || '').trim();
+  return s.length >= 10 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s);
+};
+
 export default function GarfoClubApp() {
   const [lang, setLang] = useState('en');
   const [role, setRole] = useState('client');
@@ -35,6 +85,8 @@ export default function GarfoClubApp() {
   const [regName, setRegName] = useState('');
   const [regPrefix, setRegPrefix] = useState('351');
   const [regPhone, setRegPhone] = useState('');
+  const [regPwd, setRegPwd] = useState('');
+  const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
   const [regSegs, setRegSegs] = useState(['Almoco']);
 
@@ -95,28 +147,37 @@ export default function GarfoClubApp() {
   }, []);
 
   const askPin = async (targetRest) => {
-    const p = prompt('Password / PIN Restaurante:');
+    const ui = PWD_UI[lang] || PWD_UI.en;
+    const p = prompt(ui.pinPrompt);
     if (!p) return;
-    if (p === '2026') { setRole('merchant'); setTab('home'); return; }
     const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
     const { data } = await res.json();
-    if (data && data.id === targetRest) { setRole('merchant'); setTab('home'); }
-    else alert('Password errada!');
+    if (data && data.id === targetRest) {
+      localStorage.setItem('garfo_is_merchant', '1');
+      setRole('merchant');
+      setTab('home');
+    } else alert(ui.pinWrong);
   };
 
   const registerClient = async (e) => {
     e.preventDefault();
-    if (!hasValidQr || !restId) return alert('É necessário ler o QR Code do restaurante.');
+    const ui = PWD_UI[lang] || PWD_UI.en;
+    if (!hasValidQr || !restId) return alert('Scan restaurant QR Code first.');
+    if (!isStrongPassword(regPwd)) return alert(ui.err);
     const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
     const fullPhone = '+' + regPrefix + regPhone.replace(/[^0-9]/g, '').replace(/^0+/, '');
     const segs = regPrefix === '351' ? regSegs : [...regSegs, 'Turista'];
-    const { data, error } = await supabase.from('clients').insert([{ restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone, birth_date: regBday || null, segments: segs }]).select().single();
-    if (error) return alert('Erro DB: ' + error.message);
+    const { data, error } = await supabase.from('clients').insert([{
+      restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone,
+      password: regPwd.trim(), birth_date: regBday || null, segments: segs
+    }]).select().single();
+    if (error) return alert('Error DB: ' + error.message);
     if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
   };
 
   const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
   const t = T[lang] || T.en;
+  const ui = PWD_UI[lang] || PWD_UI.en;
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -157,6 +218,12 @@ export default function GarfoClubApp() {
               </select>
               <input type="tel" placeholder="WhatsApp (e.g. 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
             </div>
+            <div style={{ position: 'relative' }}>
+              <input type={showRegPwd ? 'text' : 'password'} placeholder={ui.ph} value={regPwd} onChange={e => setRegPwd(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
+              <button type="button" onClick={() => setShowRegPwd(!showRegPwd)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
+                {showRegPwd ? <EyeOff size={16}/> : <Eye size={16}/>}
+              </button>
+            </div>
             <label style={{ fontSize: 12, fontWeight: 700 }}>{t.dob}<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
             <div style={{ display: 'flex', gap: 6 }}>
               {[
@@ -171,7 +238,7 @@ export default function GarfoClubApp() {
           </form>
         )}
         {role === 'client' && !client && !hasValidQr && <ClientNoQrGate lang={lang} onLoginClient={(cl) => { localStorage.setItem('garfo_qr', cl.qr_code); if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id); setClient(cl); loadAll(cl.qr_code, cl.restaurant_id); }} onGoPartner={() => setRole('partner')} />}
-        {role === 'client' && client && tab === 'home' && <ClientHome client={client} restName={restName} restId={restId} items={items} setTab={setTab} loadAll={loadAll} t={t} />}
+        {role === 'client' && client && tab === 'home' && <ClientHome client={client} restName={restName} restId={restId} items={items} setTab={setTab} loadAll={loadAll} t={t} lang={lang} />}
         {role === 'client' && client && tab === 'card' && (
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}><button onClick={() => setTab('home')} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2>{t.cardTitle}</h2></div>
@@ -188,4 +255,3 @@ export default function GarfoClubApp() {
     </div>
   );
 }
-

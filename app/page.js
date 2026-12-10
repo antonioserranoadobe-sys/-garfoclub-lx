@@ -124,10 +124,32 @@ export default function GarfoClubApp() {
           <span className="badge-lx">Y!</span><strong style={{ fontSize: 16 }}>{role === 'partner' ? 'TheYep PRO' : restName}</strong>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <select value={lang} onChange={e => changeLang(e.target.value)} className="btn-role" style={{ marginTop: 0, padding: '4px 6px', fontWeight: 700, cursor: 'pointer' }}>
-            {LANG_OPTIONS.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
+          <select
+            aria-label="Language"
+            value={lang}
+            onChange={e => changeLang(e.target.value)}
+            style={{
+              background: '#E6ECE8',
+              color: '#1C2420',
+              border: '1px solid #C5D1CA',
+              borderRadius: 8,
+              padding: '5px 8px',
+              fontSize: 12,
+              fontWeight: 700,
+              marginTop: 0,
+              width: 'auto',
+              cursor: 'pointer'
+            }}
+          >
+            {LANG_OPTIONS.map(l => (
+              <option key={l.code} value={l.code}>{l.label}</option>
+            ))}
           </select>
-          {role === 'merchant' && <button onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('partner'); setTab('home'); }} className="btn-role"><User size={14}/> Sair</button>}
+          {role === 'merchant' && (
+            <button onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('partner'); setTab('home'); }} className="btn-role">
+              <User size={14}/> Sair
+            </button>
+          )}
         </div>
       </header>
       <InstallBanner lang={lang} />

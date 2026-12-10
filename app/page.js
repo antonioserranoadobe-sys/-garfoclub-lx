@@ -1,413 +1,257 @@
 'use client';
-
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { supabase } from './db';
+import { User, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { MerchantPanel } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
+import { supabase } from './db';
 import { T } from './lang';
 import { CLIENT_PREFIXES } from './prefixes';
 
-export default function GarfoClubPage() {
-  // Ruolo attivo: 'client' | 'merchant' | 'partner'
-  const [role, setRole] = useState('client');
-  const [lang, setLang] = useState('pt');
-  const [tab, setTab] = useState('home');
-  const [loading, setLoading] = useState(true);
+const LANG_OPTIONS = [
+  { code: 'en', label: '🇬🇧 EN' },
+  { code: 'pt', label: '🇵🇹 PT' },
+  { code: 'it', label: '🇮🇹 IT' },
+  { code: 'es', label: '🇪🇸 ES' },
+  { code: 'fr', label: '🇫🇷 FR' },
+  { code: 'de', label: '🇩🇪 DE' },
+  { code: 'pl', label: '🇵🇱 PL' },
+];
 
-  // Dati Ristorante e Cliente
+const PWD_UI = {
+  en: {
+    ph: 'Create Password (min. 10 chars: A-Z, a-z, 0-9, !@#)',
+    err: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!',
+    pinPrompt: 'Restaurant Password:',
+    pinWrong: 'Wrong password!'
+  },
+  pt: {
+    ph: 'Criar Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!',
+    pinPrompt: 'Password do Restaurante:',
+    pinWrong: 'Password incorreta!'
+  },
+  it: {
+    ph: 'Crea Password (min. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!',
+    pinPrompt: 'Password Ristorante:',
+    pinWrong: 'Password errata!'
+  },
+  es: {
+    ph: 'Crear Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    err: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!',
+    pinPrompt: 'Contraseña del Restaurante:',
+    pinWrong: '¡Contraseña incorrecta!'
+  },
+  fr: {
+    ph: 'Créer Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)',
+    err: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !',
+    pinPrompt: 'Mot de passe Restaurant :',
+    pinWrong: 'Mot de passe incorrect !'
+  },
+  de: {
+    ph: 'Passwort erstellen (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)',
+    err: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!',
+    pinPrompt: 'Restaurant-Passwort:',
+    pinWrong: 'Falsches Passwort!'
+  },
+  pl: {
+    ph: 'Utwórz Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)',
+    err: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!',
+    pinPrompt: 'Hasło Restauracji:',
+    pinWrong: 'Błędne hasło!'
+  }
+};
+
+const isStrongPassword = (pwd) => {
+  const s = (pwd || '').trim();
+  return s.length >= 10 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s);
+};
+
+export default function GarfoClubApp() {
+  const [lang, setLang] = useState('en');
+  const [role, setRole] = useState('client');
+  const [hasValidQr, setHasValidQr] = useState(false);
+  const [taps, setTaps] = useState(0);
+  const [tab, setTab] = useState('home');
   const [restId, setRestId] = useState('');
-  const [restName, setRestName] = useState('');
+  const [restName, setRestName] = useState('TheYep');
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [regName, setRegName] = useState('');
+  const [regPrefix, setRegPrefix] = useState('351');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPwd, setRegPwd] = useState('');
+  const [showRegPwd, setShowRegPwd] = useState(false);
+  const [regBday, setRegBday] = useState('');
+  const [regSegs, setRegSegs] = useState(['Almoco']);
 
-  // Stato QR & Chat Ristoratore
-  const [showQrModal, setShowQrModal] = useState(false);
-  const [merchantChatClientQr, setMerchantChatClientQr] = useState('');
-
-  const t = T?.[lang] || T?.pt || T?.it || {};
-
-  // Caricamento dati principali (ristorante, cliente, menu/items, ordini) tramite wrapper ./db
-  const loadAll = useCallback(async (customClient = null, customRestId = null) => {
-    const activeClient = customClient || client;
-    const activeRestId = customRestId || restId || activeClient?.restaurant_id;
-
-    try {
-      let currentRestId = activeRestId;
-
-      // Se abbiamo un cliente con qr_code ma non ancora i suoi dati completi o restId
-      if (activeClient?.qr_code && !currentRestId) {
-        const { data: clData } = await supabase
-          .from('clients')
-          .select()
-          .eq('qr_code', activeClient.qr_code)
-          .maybeSingle();
-
-        if (clData) {
-          setClient(clData);
-          currentRestId = clData.restaurant_id;
-          setRestId(clData.restaurant_id);
-        }
-      }
-
-      if (currentRestId) {
-        // 1. Dati ristorante
-        const { data: rData } = await supabase
-          .from('restaurants')
-          .select()
-          .eq('id', currentRestId)
-          .maybeSingle();
-
-        if (rData) {
-          setRestId(rData.id);
-          setRestName(rData.name || '');
-          localStorage.setItem('garfo_rest_id', String(rData.id));
-          if (rData.name) localStorage.setItem('garfo_rest_name', rData.name);
-        }
-
-        // 2. Articoli / Premi / Menu del ristorante
-        const { data: itemsData } = await supabase
-          .from('items')
-          .select()
-          .eq('restaurant_id', currentRestId)
-          .order('created_at', { ascending: false });
-
-        if (itemsData) setItems(itemsData);
-
-        // 3. Ordini / Movimenti del cliente o del ristorante
-        if (activeClient?.id) {
-          const { data: ordersData } = await supabase
-            .from('orders')
-            .select()
-            .eq('client_id', activeClient.id)
-            .order('created_at', { ascending: false });
-
-          if (ordersData) setOrders(ordersData);
-        } else {
-          const { data: restOrdersData } = await supabase
-            .from('orders')
-            .select()
-            .eq('restaurant_id', currentRestId)
-            .order('created_at', { ascending: false });
-
-          if (restOrdersData) setOrders(restOrdersData);
-        }
-      }
-    } catch (err) {
-      console.error('Errore loadAll GarfoClub:', err);
-    }
-  }, [client, restId]);
-  useEffect(() => {
-    async function init() {
-      try {
-        const savedLang = localStorage.getItem('garfo_lang');
-        if (savedLang && T?.[savedLang]) setLang(savedLang);
-
-        const deviceRole = localStorage.getItem('garfo_device_role');
-        const isMerchant = localStorage.getItem('garfo_is_merchant');
-        const savedRestId = localStorage.getItem('garfo_rest_id') || '';
-        const savedRestName = localStorage.getItem('garfo_rest_name') || '';
-        const savedQr = localStorage.getItem('garfo_qr') || '';
-
-        // 1. Sessione Ristoratore già attiva
-        if (isMerchant === '1' && savedRestId) {
-          setRestId(savedRestId);
-          setRestName(savedRestName);
-          setRole('merchant');
-          setTab('merchant');
-          await loadAll(null, savedRestId);
-          setLoading(false);
-          return;
-        }
-
-        // 2. Dispositivo registrato come ristorante ma sloggato ("Esci" premuto in precedenza)
-        // Resta fisso sulla schermata ristoratore (PartnerPortal) anche chiudendo/riaprendo l'app
-        if (deviceRole === 'restaurant') {
-          setRole('partner');
-          setLoading(false);
-          return;
-        }
-
-        // 3. Controllo parametro URL (?qr=... o ?c=...) o QR salvato in localStorage
-        const params = new URLSearchParams(window.location.search);
-        const urlQr = params.get('qr') || params.get('c') || savedQr;
-
-        if (urlQr) {
-          const isValidPrefix =
-            !CLIENT_PREFIXES?.length ||
-            CLIENT_PREFIXES.some((prefix) => urlQr.startsWith(prefix)) ||
-            urlQr.length > 0;
-
-          if (isValidPrefix) {
-            const { data: clData } = await supabase
-              .from('clients')
-              .select()
-              .eq('qr_code', urlQr)
-              .maybeSingle();
-
-            if (clData) {
-              localStorage.setItem('garfo_qr', clData.qr_code);
-              setClient(clData);
-              setRestId(clData.restaurant_id);
-              setRole('client');
-              setTab('home');
-              await loadAll(clData, clData.restaurant_id);
-              setLoading(false);
-              return;
-            }
-          }
-        }
-
-        // Nessuna sessione: mostra vista cliente (che aprirà ClientNoQrGate)
-        setRole('client');
-      } catch (err) {
-        console.error('Errore init GarfoClub:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    init();
-  }, [loadAll]);
-
-  // Callback accesso ristoratore riuscito (da PartnerPortal / /api/db partner_login)
-  const handleMerchantLoginSuccess = async (id, name) => {
-    const cleanId = String(id || '');
-    const cleanName = name || '';
-
-    // Segna permanentemente questo dispositivo come ristorante + attiva sessione merchant
-    localStorage.setItem('garfo_device_role', 'restaurant');
-    localStorage.setItem('garfo_is_merchant', '1');
-    localStorage.setItem('garfo_rest_id', cleanId);
-    localStorage.setItem('garfo_rest_name', cleanName);
-
-    setRestId(cleanId);
-    setRestName(cleanName);
-    setRole('merchant');
-    setTab('merchant');
-    await loadAll(null, cleanId);
-  };
-
-  // Callback logout ristoratore ("Esci")
-  const handleMerchantLogout = () => {
-    localStorage.removeItem('garfo_is_merchant');
-    localStorage.removeItem('garfo_qr');
-    localStorage.removeItem('garfo_rest_id');
-    localStorage.removeItem('garfo_rest_name');
-
-    setRestId('');
-    setRestName('');
-    setItems([]);
-    setOrders([]);
-    setMerchantChatClientQr('');
-
-    // Se garfo_device_role === 'restaurant' NON torna alla vista cliente ma resta su PartnerPortal
-    if (localStorage.getItem('garfo_device_role') === 'restaurant') {
-      setRole('partner');
-    } else {
-      setRole('client');
-    }
-  };
-
-  // Callback login cliente da ClientNoQrGate
-  const handleClientLogin = async (cl) => {
-    if (!cl) return;
-    if (cl.qr_code) localStorage.setItem('garfo_qr', cl.qr_code);
-    setClient(cl);
-    if (cl.restaurant_id) setRestId(cl.restaurant_id);
-    setRole('client');
-    setTab('home');
-    await loadAll(cl, cl.restaurant_id);
-  };
-
-  // Cambio lingua
-  const handleSelectLang = (newLang) => {
+  const changeLang = (newLang) => {
     setLang(newLang);
     localStorage.setItem('garfo_lang', newLang);
   };
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
-        <span className="text-sm font-semibold tracking-widest uppercase animate-pulse">
-          GarfoClub...
-        </span>
-      </div>
-    );
-  }
 
-  const clientQrLink =
-    typeof window !== 'undefined' && client?.qr_code
-      ? `${window.location.origin}/?qr=${encodeURIComponent(client.qr_code)}`
-      : client?.qr_code || '';
+  const loadAll = async (qr, rId) => {
+    const activeRest = rId || restId;
+    if (activeRest) {
+      const { data: it } = await supabase.from('items').select('*').eq('restaurant_id', activeRest).order('created_at', { ascending: false });
+      if (it) setItems(it);
+    }
+    if (qr) {
+      const { data: cl } = await supabase.from('clients').select('*').eq('qr_code', qr).single();
+      if (cl) {
+        setClient(cl);
+        if (!activeRest && cl.restaurant_id) {
+          setRestId(cl.restaurant_id);
+          const { data: rData } = await supabase.from('restaurants').select('*').eq('id', cl.restaurant_id).single();
+          if (rData) setRestName(rData.name);
+        }
+      }
+      const { data: od } = await supabase.from('orders').select('*').eq('client_qr', qr).order('created_at', { ascending: false });
+      if (od) setOrders(od);
+    }
+  };
 
+  useEffect(() => {
+    const savedLang = localStorage.getItem('garfo_lang');
+    if (savedLang && T[savedLang]) setLang(savedLang);
+    else setLang('en');
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('partner') === '1' || params.get('mode') === 'partner') {
+      const savedR = localStorage.getItem('garfo_rest_id');
+      if (localStorage.getItem('garfo_is_merchant') === '1' && savedR) {
+        setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep');
+        setRole('merchant'); loadAll(null, savedR); return;
+      }
+      setRole('partner'); return;
+    }
+    const paramR = params.get('r');
+    if (paramR) {
+      setHasValidQr(true); setRestId(paramR);
+      const n = params.get('name') || 'Restaurante'; setRestName(n);
+      localStorage.setItem('garfo_rest_id', paramR); localStorage.setItem('garfo_rest_name', n);
+      loadAll(localStorage.getItem('garfo_qr'), paramR);
+      if (params.get('staff') === '1') askPin(paramR);
+      return;
+    }
+    const savedQr = localStorage.getItem('garfo_qr');
+    const savedR = localStorage.getItem('garfo_rest_id');
+    if (savedR) { setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep'); }
+    if (savedQr) loadAll(savedQr, savedR);
+    if (params.get('staff') === '1' && savedR) askPin(savedR);
+  }, []);
+
+  const askPin = async (targetRest) => {
+    const ui = PWD_UI[lang] || PWD_UI.en;
+    const p = prompt(ui.pinPrompt);
+    if (!p) return;
+    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
+    const { data } = await res.json();
+    if (data && data.id === targetRest) {
+      localStorage.setItem('garfo_is_merchant', '1');
+      setRole('merchant');
+      setTab('home');
+    } else alert(ui.pinWrong);
+  };
+
+  const registerClient = async (e) => {
+    e.preventDefault();
+    const ui = PWD_UI[lang] || PWD_UI.en;
+    if (!hasValidQr || !restId) return alert('Scan restaurant QR Code first.');
+    if (!isStrongPassword(regPwd)) return alert(ui.err);
+    const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
+    const fullPhone = '+' + regPrefix + regPhone.replace(/[^0-9]/g, '').replace(/^0+/, '');
+    const segs = regPrefix === '351' ? regSegs : [...regSegs, 'Turista'];
+    const { data, error } = await supabase.from('clients').insert([{
+      restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone,
+      password: regPwd.trim(), birth_date: regBday || null, segments: segs
+    }]).select().single();
+    if (error) return alert('Error DB: ' + error.message);
+    if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
+  };
+
+  const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
+  const t = T[lang] || T.en;
+  const ui = PWD_UI[lang] || PWD_UI.en;
   return (
-    <div className="min-h-screen bg-neutral-950 text-white flex flex-col max-w-md mx-auto relative shadow-2xl">
-      {/* Banner PWA */}
-      <InstallBanner lang={lang} t={t} />
-
-      {/* Header Rapido Lingua + Azioni Contestuali */}
-      <header className="px-4 py-2.5 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="font-black text-amber-500 tracking-tight text-lg">GarfoClub</span>
-          {restName && role !== 'partner' && (
-            <span className="text-xs text-neutral-400 truncate max-w-[130px]">• {restName}</span>
-          )}
+    <div className="app-shell">
+      <header className="top-bar">
+        <div onClick={() => { setTab('home'); if (role === 'client' && restId) { if (taps + 1 >= 5) { setTaps(0); askPin(restId); } else setTaps(taps + 1); } }} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+          <span className="badge-lx">Y!</span><strong style={{ fontSize: 16 }}>{role === 'partner' ? 'TheYep PRO' : restName}</strong>
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Selettore lingua */}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <select
+            aria-label="Language"
             value={lang}
-            onChange={(e) => handleSelectLang(e.target.value)}
-            className="bg-neutral-800 text-xs text-white rounded-lg px-2 py-1 border border-neutral-700"
+            onChange={e => changeLang(e.target.value)}
+            style={{
+              background: '#E6ECE8', color: '#1C2420', border: '1px solid #C5D1CA',
+              borderRadius: 8, padding: '5px 8px', fontSize: 12, fontWeight: 700,
+              marginTop: 0, width: 'auto', cursor: 'pointer'
+            }}
           >
-            {Object.keys(T || { pt: {}, it: {}, en: {} }).map((code) => (
-              <option key={code} value={code}>
-                {code.toUpperCase()}
-              </option>
-            ))}
+            {LANG_OPTIONS.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
-
-          {/* Pulsante QR rapido per cliente loggato */}
-          {role === 'client' && client?.qr_code && (
-            <button
-              onClick={() => setShowQrModal(true)}
-              className="bg-amber-500 text-neutral-950 text-xs font-bold px-2.5 py-1 rounded-lg"
-            >
-              QR
-            </button>
-          )}
-
-          {/* Pulsante Esci per ristoratore */}
           {role === 'merchant' && (
-            <button
-              onClick={handleMerchantLogout}
-              className="bg-red-600/90 hover:bg-red-600 text-white text-xs font-semibold px-2.5 py-1 rounded-lg"
-            >
-              {t?.logout || 'Esci'}
+            <button onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('partner'); setTab('home'); }} className="btn-role">
+              <User size={14}/> {t.mExit}
             </button>
           )}
         </div>
       </header>
-
-      {/* 1. SCHERMATA ACCESSO RISTORATORE (PartnerPortal) */}
-      {role === 'partner' && (
-        <div className="flex-1 flex flex-col">
-          <PartnerPortal
-            lang={lang}
-            onGoClient={() => {
-              // Se il dispositivo è locked su 'restaurant', impedisce ritorno accidentale;
-              // rimuovere la riga sotto solo se si vuole consentire lo sblocco manuale
-              if (localStorage.getItem('garfo_device_role') === 'restaurant') {
-                localStorage.removeItem('garfo_device_role');
-              }
-              setRole('client');
-            }}
-            onLoginSuccess={(id, name) => handleMerchantLoginSuccess(id, name)}
-          />
-        </div>
-      )}
-
-      {/* 2. PANNELLO RISTORATORE AUTENTICATO (MerchantPanel + ChatBox) */}
-      {role === 'merchant' && (
-        <div className="flex-1 flex flex-col">
-          {tab === 'chat' ? (
-            <ChatBox
-              clientQr={merchantChatClientQr || client?.qr_code || ''}
-              restId={restId}
-              isMerchant={true}
-              onBack={() => setTab('merchant')}
-              lang={lang}
-            />
-          ) : (
-            <MerchantPanel
-              restId={restId}
-              restName={restName}
-              reloadItems={() => loadAll(null, restId)}
-              setTab={(nextTab, targetClientQr) => {
-                if (targetClientQr) setMerchantChatClientQr(targetClientQr);
-                setTab(nextTab);
-              }}
-              lang={lang}
-            />
-          )}
-        </div>
-      )}
-
-      {/* 3. AREA CLIENTE (ClientNoQrGate oppure ClientHome + SubTabs + ChatBox) */}
-      {role === 'client' && (
-        <div className="flex-1 flex flex-col">
-          {!client ? (
-            <ClientNoQrGate
-              lang={lang}
-              onLoginClient={(cl) => handleClientLogin(cl)}
-              onGoPartner={() => setRole('partner')}
-            />
-          ) : (
-            <>
-              {tab === 'chat' ? (
-                <ChatBox
-                  clientQr={client.qr_code}
-                  restId={restId}
-                  isMerchant={false}
-                  onBack={() => setTab('home')}
-                  lang={lang}
-                />
-              ) : (
-                <>
-                  {tab === 'home' && (
-                    <ClientHome
-                      client={client}
-                      restName={restName}
-                      restId={restId}
-                      items={items}
-                      setTab={setTab}
-                      loadAll={loadAll}
-                      t={t}
-                      lang={lang}
-                    />
-                  )}
-
-                  <SubTabs
-                    tab={tab}
-                    setTab={setTab}
-                    client={client}
-                    restId={restId}
-                    items={items}
-                    orders={orders}
-                    loadAll={loadAll}
-                    t={t}
-                    lang={lang}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Modale QR Code Cliente */}
-      {showQrModal && client?.qr_code && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-white text-neutral-900 rounded-2xl p-6 max-w-xs w-full flex flex-col items-center space-y-4">
-            <h3 className="font-bold text-lg text-center">{client.name || client.qr_code}</h3>
-            <QRCodeSVG value={clientQrLink} size={200} level="H" includeMargin />
-            <p className="text-xs font-mono text-neutral-600">{client.qr_code}</p>
-            <button
-              onClick={() => setShowQrModal(false)}
-              className="w-full py-2.5 rounded-xl bg-neutral-900 text-white font-semibold text-sm"
-            >
-              {t?.close || 'Chiudi'}
-            </button>
+      <InstallBanner lang={lang} />
+      <main>
+        {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { localStorage.setItem('garfo_is_merchant', '1'); setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
+        {role === 'client' && !client && hasValidQr && (
+          <form onSubmit={registerClient} className="card-box stack">
+            <h2 style={{ fontSize: 18 }}>{t.welcome} — {restName}</h2>
+            <p style={{ fontSize: 13, color: '#4A5550' }}>{t.createVipSub}</p>
+            <input type="text" placeholder={t.fullName} value={regName} onChange={e => setRegName(e.target.value)} required />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
+                {CLIENT_PREFIXES.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}
+              </select>
+              <input type="tel" placeholder="WhatsApp (e.g. 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
+            </div>
+            <div style={{ position: 'relative' }}>
+              <input type={showRegPwd ? 'text' : 'password'} placeholder={ui.ph} value={regPwd} onChange={e => setRegPwd(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
+              <button type="button" onClick={() => setShowRegPwd(!showRegPwd)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
+                {showRegPwd ? <EyeOff size={16}/> : <Eye size={16}/>}
+              </button>
+            </div>
+            <label style={{ fontSize: 12, fontWeight: 700 }}>{t.dob}<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[
+                { id: 'Almoco', label: t.segLunch },
+                { id: 'Aperitivo', label: t.segAperitivo },
+                { id: 'Jantar', label: t.segDinner }
+              ].map(s => (
+                <button type="button" key={s.id} onClick={() => toggleSeg(s.id)} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, background: regSegs.includes(s.id) ? '#355245' : '#E6ECE8', color: regSegs.includes(s.id) ? '#fff' : '#1C2420' }}>{s.label}</button>
+              ))}
+            </div>
+            <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{t.activateVip}</button>
+          </form>
+        )}
+        {role === 'client' && !client && !hasValidQr && <ClientNoQrGate lang={lang} onLoginClient={(cl) => { localStorage.setItem('garfo_qr', cl.qr_code); if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id); setClient(cl); loadAll(cl.qr_code, cl.restaurant_id); }} onGoPartner={() => setRole('partner')} />}
+        {role === 'client' && client && tab === 'home' && <ClientHome client={client} restName={restName} restId={restId} items={items} setTab={setTab} loadAll={loadAll} t={t} lang={lang} />}
+        {role === 'client' && client && tab === 'card' && (
+          <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}><button onClick={() => setTab('home')} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2>{t.cardTitle}</h2></div>
+            <div style={{ padding: 18, background: '#F6F7F4', borderRadius: 18, border: '2px dashed #5C7F70' }}><QRCodeSVG value={client.qr_code} size={190} fgColor="#1C2420" /></div>
+            <strong style={{ fontFamily: 'monospace', fontSize: 18 }}>{client.qr_code}</strong>
+            <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | {t.segLunch}: {client.lunch_stamps}/5</strong>
           </div>
-        </div>
-      )}
+        )}
+        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} restId={restId} items={items} orders={orders} loadAll={loadAll} t={t} />}
+        {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} lang={lang} />}
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} lang={lang} />}
+        {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} isMerchant={true} onBack={() => setTab('home')} lang={lang} />}
+      </main>
     </div>
   );
 }
-
-

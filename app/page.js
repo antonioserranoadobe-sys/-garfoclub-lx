@@ -129,25 +129,16 @@ export default function GarfoClubApp() {
             value={lang}
             onChange={e => changeLang(e.target.value)}
             style={{
-              background: '#E6ECE8',
-              color: '#1C2420',
-              border: '1px solid #C5D1CA',
-              borderRadius: 8,
-              padding: '5px 8px',
-              fontSize: 12,
-              fontWeight: 700,
-              marginTop: 0,
-              width: 'auto',
-              cursor: 'pointer'
+              background: '#E6ECE8', color: '#1C2420', border: '1px solid #C5D1CA',
+              borderRadius: 8, padding: '5px 8px', fontSize: 12, fontWeight: 700,
+              marginTop: 0, width: 'auto', cursor: 'pointer'
             }}
           >
-            {LANG_OPTIONS.map(l => (
-              <option key={l.code} value={l.code}>{l.label}</option>
-            ))}
+            {LANG_OPTIONS.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
           {role === 'merchant' && (
             <button onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('partner'); setTab('home'); }} className="btn-role">
-              <User size={14}/> Sair
+              <User size={14}/> {t.mExit}
             </button>
           )}
         </div>
@@ -157,18 +148,26 @@ export default function GarfoClubApp() {
         {role === 'partner' && <PartnerPortal lang={lang} onGoClient={() => setRole('client')} onLoginSuccess={(id, name) => { localStorage.setItem('garfo_is_merchant', '1'); setRestId(id); setRestName(name); setRole('merchant'); setTab('home'); loadAll(null, id); }} />}
         {role === 'client' && !client && hasValidQr && (
           <form onSubmit={registerClient} className="card-box stack">
-            <h2 style={{ fontSize: 18 }}>Welcome — {restName}</h2>
-            <p style={{ fontSize: 13, color: '#4A5550' }}>Create your free VIP card (10 bonus points!)</p>
-            <input type="text" placeholder="Full name" value={regName} onChange={e => setRegName(e.target.value)} required />
+            <h2 style={{ fontSize: 18 }}>{t.welcome} — {restName}</h2>
+            <p style={{ fontSize: 13, color: '#4A5550' }}>{t.createVipSub}</p>
+            <input type="text" placeholder={t.fullName} value={regName} onChange={e => setRegName(e.target.value)} required />
             <div style={{ display: 'flex', gap: 6 }}>
               <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
                 {CLIENT_PREFIXES.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}
               </select>
               <input type="tel" placeholder="WhatsApp (e.g. 912345678)" value={regPhone} onChange={e => setRegPhone(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
             </div>
-            <label style={{ fontSize: 12, fontWeight: 700 }}>Date of Birth:<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
-            <div style={{ display: 'flex', gap: 6 }}>{['Almoco', 'Aperitivo', 'Jantar'].map(s => <button type="button" key={s} onClick={() => toggleSeg(s)} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, background: regSegs.includes(s) ? '#355245' : '#E6ECE8', color: regSegs.includes(s) ? '#fff' : '#1C2420' }}>{s}</button>)}</div>
-            <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>Activate VIP Card</button>
+            <label style={{ fontSize: 12, fontWeight: 700 }}>{t.dob}<input type="date" value={regBday} onChange={e => setRegBday(e.target.value)} /></label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[
+                { id: 'Almoco', label: t.segLunch },
+                { id: 'Aperitivo', label: t.segAperitivo },
+                { id: 'Jantar', label: t.segDinner }
+              ].map(s => (
+                <button type="button" key={s.id} onClick={() => toggleSeg(s.id)} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, background: regSegs.includes(s.id) ? '#355245' : '#E6ECE8', color: regSegs.includes(s.id) ? '#fff' : '#1C2420' }}>{s.label}</button>
+              ))}
+            </div>
+            <button type="submit" className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{t.activateVip}</button>
           </form>
         )}
         {role === 'client' && !client && !hasValidQr && <ClientNoQrGate lang={lang} onLoginClient={(cl) => { localStorage.setItem('garfo_qr', cl.qr_code); if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id); setClient(cl); loadAll(cl.qr_code, cl.restaurant_id); }} onGoPartner={() => setRole('partner')} />}
@@ -178,12 +177,12 @@ export default function GarfoClubApp() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}><button onClick={() => setTab('home')} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2>{t.cardTitle}</h2></div>
             <div style={{ padding: 18, background: '#F6F7F4', borderRadius: 18, border: '2px dashed #5C7F70' }}><QRCodeSVG value={client.qr_code} size={190} fgColor="#1C2420" /></div>
             <strong style={{ fontFamily: 'monospace', fontSize: 18 }}>{client.qr_code}</strong>
-            <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | Lunch: {client.lunch_stamps}/5</strong>
+            <strong style={{ color: '#A6563E', fontSize: 20 }}>{t.bal}: {client.points} {t.pts} | {t.segLunch}: {client.lunch_stamps}/5</strong>
           </div>
         )}
         {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} restId={restId} items={items} orders={orders} loadAll={loadAll} t={t} />}
         {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} />}
-        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} />}
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} t={t} />}
         {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} isMerchant={true} onBack={() => setTab('home')} />}
       </main>
     </div>

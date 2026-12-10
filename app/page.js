@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { User, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { User, ArrowLeft, Eye, EyeOff, Store } from 'lucide-react';
 import { MerchantPanel } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
@@ -22,48 +22,13 @@ const LANG_OPTIONS = [
 ];
 
 const PWD_UI = {
-  en: {
-    ph: 'Create Password (min. 10 chars: A-Z, a-z, 0-9, !@#)',
-    err: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!',
-    pinPrompt: 'Restaurant Password:',
-    pinWrong: 'Wrong password!'
-  },
-  pt: {
-    ph: 'Criar Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
-    err: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!',
-    pinPrompt: 'Password do Restaurante:',
-    pinWrong: 'Password incorreta!'
-  },
-  it: {
-    ph: 'Crea Password (min. 10 car.: A-Z, a-z, 0-9, !@#)',
-    err: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!',
-    pinPrompt: 'Password Ristorante:',
-    pinWrong: 'Password errata!'
-  },
-  es: {
-    ph: 'Crear Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
-    err: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!',
-    pinPrompt: 'Contraseña del Restaurante:',
-    pinWrong: '¡Contraseña incorrecta!'
-  },
-  fr: {
-    ph: 'Créer Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)',
-    err: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !',
-    pinPrompt: 'Mot de passe Restaurant :',
-    pinWrong: 'Mot de passe incorrect !'
-  },
-  de: {
-    ph: 'Passwort erstellen (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)',
-    err: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!',
-    pinPrompt: 'Restaurant-Passwort:',
-    pinWrong: 'Falsches Passwort!'
-  },
-  pl: {
-    ph: 'Utwórz Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)',
-    err: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!',
-    pinPrompt: 'Hasło Restauracji:',
-    pinWrong: 'Błędne hasło!'
-  }
+  en: { ph: 'Create Password (min. 10 chars: A-Z, a-z, 0-9, !@#)', err: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!', pinPrompt: 'Restaurant Password:', pinWrong: 'Wrong password!', staffBtn: 'Staff / Cashier', clientBtn: 'Client View', loginTab: 'Sign In', regTab: 'New Card' },
+  pt: { ph: 'Criar Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)', err: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!', pinPrompt: 'Password do Restaurante:', pinWrong: 'Password incorreta!', staffBtn: 'Caixa / Equipa', clientBtn: 'Modo Cliente', loginTab: 'Entrar', regTab: 'Novo Cartão' },
+  it: { ph: 'Crea Password (min. 10 car.: A-Z, a-z, 0-9, !@#)', err: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!', pinPrompt: 'Password Ristorante:', pinWrong: 'Password errata!', staffBtn: 'Cassa / Staff', clientBtn: 'Vista Cliente', loginTab: 'Accedi', regTab: 'Nuova Tessera' },
+  es: { ph: 'Crear Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)', err: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!', pinPrompt: 'Contraseña del Restaurante:', pinWrong: '¡Contraseña incorrecta!', staffBtn: 'Caja / Staff', clientBtn: 'Vista Cliente', loginTab: 'Entrar', regTab: 'Nueva Tarjeta' },
+  fr: { ph: 'Créer Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)', err: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !', pinPrompt: 'Mot de passe Restaurant :', pinWrong: 'Mot de passe incorrect !', staffBtn: 'Caisse / Staff', clientBtn: 'Vue Client', loginTab: 'Connexion', regTab: 'Nouvelle Carte' },
+  de: { ph: 'Passwort erstellen (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)', err: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!', pinPrompt: 'Restaurant-Passwort:', pinWrong: 'Falsches Passwort!', staffBtn: 'Kasse / Personal', clientBtn: 'Kundenansicht', loginTab: 'Anmelden', regTab: 'Neue Karte' },
+  pl: { ph: 'Utwórz Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)', err: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!', pinPrompt: 'Hasło Restauracji:', pinWrong: 'Błędne hasło!', staffBtn: 'Kasa / Personel', clientBtn: 'Widok Klienta', loginTab: 'Zaloguj', regTab: 'Nowa Karta' }
 };
 
 const isStrongPassword = (pwd) => {
@@ -74,13 +39,16 @@ export default function GarfoClubApp() {
   const [lang, setLang] = useState('en');
   const [role, setRole] = useState('client');
   const [hasValidQr, setHasValidQr] = useState(false);
-  const [taps, setTaps] = useState(0);
   const [tab, setTab] = useState('home');
   const [restId, setRestId] = useState('');
   const [restName, setRestName] = useState('TheYep');
   const [client, setClient] = useState(null);
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
+
+  const [authTab, setAuthTab] = useState('register');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [loginPwd, setLoginPwd] = useState('');
   const [regName, setRegName] = useState('');
   const [regPrefix, setRegPrefix] = useState('351');
   const [regPhone, setRegPhone] = useState('');
@@ -147,6 +115,11 @@ export default function GarfoClubApp() {
 
   const askPin = async (targetRest) => {
     const ui = PWD_UI[lang] || PWD_UI.en;
+    if (localStorage.getItem('garfo_is_merchant') === '1' && targetRest) {
+      setRole('merchant');
+      setTab('home');
+      return;
+    }
     const p = prompt(ui.pinPrompt);
     if (!p) return;
     const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
@@ -156,6 +129,23 @@ export default function GarfoClubApp() {
       setRole('merchant');
       setTab('home');
     } else alert(ui.pinWrong);
+  };
+
+  const loginClient = async (e) => {
+    e.preventDefault();
+    const ui = PWD_UI[lang] || PWD_UI.en;
+    const cleanPhone = loginPhone.replace(/[^0-9+]/g, '');
+    const { data } = await supabase
+      .from('clients')
+      .select('*')
+      .eq('restaurant_id', restId)
+      .ilike('phone', `%${cleanPhone}`)
+      .eq('password', loginPwd.trim())
+      .maybeSingle();
+    if (!data) return alert(ui.pinWrong);
+    localStorage.setItem('garfo_qr', data.qr_code);
+    setClient(data);
+    loadAll(data.qr_code, restId);
   };
 
   const registerClient = async (e) => {
@@ -180,18 +170,7 @@ export default function GarfoClubApp() {
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div
-          onClick={() => {
-            setTab('home');
-            if (role === 'client' && restId) {
-              if (taps + 1 >= 5) {
-                setTaps(0);
-                askPin(restId);
-              } else setTaps(taps + 1);
-            }
-          }}
-          style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
-        >
+        <div onClick={() => setTab('home')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
           <span className="badge-lx">Y!</span>
           <strong style={{ fontSize: 16 }}>{restName}</strong>
         </div>
@@ -199,177 +178,184 @@ export default function GarfoClubApp() {
           <select
             value={lang}
             onChange={(e) => changeLang(e.target.value)}
-            style={{ background: '#18181b', color: '#fff', border: '1px solid #3f3f46', borderRadius: 8, padding: '4px 6px', fontSize: 12, fontWeight: 700 }}
+            style={{ width: 'auto', marginTop: 0, background: '#2F483D', color: '#F6F7F4', border: '1px solid #5C7F70', borderRadius: 99, padding: '5px 8px', fontSize: 12, fontWeight: 700 }}
           >
-            {LANG_OPTIONS.map((o) => (
-              <option key={o.code} value={o.code}>{o.label}</option>
-            ))}
+            {LANG_OPTIONS.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
           </select>
-          {role === 'merchant' && (
+
+          {role === 'merchant' ? (
             <button
-              className="btn-ghost"
-              onClick={() => { localStorage.removeItem('garfo_is_merchant'); setRole('client'); setTab('home'); }}
-              style={{ fontSize: 11, padding: '4px 8px' }}
+              type="button"
+              className="btn-role"
+              onClick={() => { setRole('client'); setTab('home'); }}
             >
-              Exit
+              <User size={13} /> {ui.clientBtn}
             </button>
-          )}
+          ) : restId ? (
+            <button
+              type="button"
+              className="btn-role"
+              onClick={() => askPin(restId)}
+            >
+              <Store size={13} /> {ui.staffBtn}
+            </button>
+          ) : null}
         </div>
       </header>
 
       <InstallBanner lang={lang} />
 
-      {role === 'partner' && (
-        <PartnerPortal
-          lang={lang}
-          onSuccess={(rId, rName) => {
-            setRestId(rId);
-            setRestName(rName);
-            localStorage.setItem('garfo_rest_id', rId);
-            localStorage.setItem('garfo_rest_name', rName);
-            localStorage.setItem('garfo_is_merchant', '1');
-            setRole('merchant');
-            loadAll(null, rId);
-          }}
-        />
-      )}
-
-      {role === 'merchant' && (
-        <MerchantPanel
-          restId={restId}
-          restName={restName}
-          items={items}
-          reloadAll={() => loadAll(null, restId)}
-          lang={lang}
-        />
-      )}
-
-      {role === 'client' && !client && !hasValidQr && !restId && (
-        <ClientNoQrGate lang={lang} />
-      )}
-
-      {role === 'client' && !client && (hasValidQr || restId) && (
-        <form onSubmit={registerClient} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 18 }}>{t.regTitle || 'VIP Card'}</h2>
-          <input
-            className="input-dark"
-            placeholder={t.namePh || 'Full Name'}
-            value={regName}
-            onChange={(e) => setRegName(e.target.value)}
-            required
+      <main>
+        {role === 'partner' && (
+          <PartnerPortal
+            lang={lang}
+            onSuccess={(rId, rName) => {
+              setRestId(rId); setRestName(rName);
+              localStorage.setItem('garfo_rest_id', rId);
+              localStorage.setItem('garfo_rest_name', rName);
+              localStorage.setItem('garfo_is_merchant', '1');
+              setRole('merchant'); loadAll(null, rId);
+            }}
           />
-          <div style={{ display: 'flex', gap: 8 }}>
-            <select
-              className="input-dark"
-              style={{ width: 105 }}
-              value={regPrefix}
-              onChange={(e) => setRegPrefix(e.target.value)}
-            >
-              {CLIENT_PREFIXES.map((p) => (
-                <option key={p.code} value={p.code}>+{p.code} {p.country}</option>
-              ))}
-            </select>
-            <input
-              className="input-dark"
-              type="tel"
-              placeholder={t.phonePh || 'Phone'}
-              value={regPhone}
-              onChange={(e) => setRegPhone(e.target.value)}
-              required
-            />
-          </div>
-          <div style={{ position: 'relative' }}>
-            <input
-              className="input-dark"
-              type={showRegPwd ? 'text' : 'password'}
-              placeholder={ui.ph}
-              value={regPwd}
-              onChange={(e) => setRegPwd(e.target.value)}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowRegPwd(!showRegPwd)}
-              style={{ position: 'absolute', right: 10, top: 10, background: 'none', border: 'none', color: '#a1a1aa' }}
-            >
-              {showRegPwd ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-          <input
-            className="input-dark"
-            type="date"
-            value={regBday}
-            onChange={(e) => setRegBday(e.target.value)}
+        )}
+
+        {role === 'merchant' && (
+          <MerchantPanel
+            restId={restId}
+            restName={restName}
+            items={items}
+            reloadAll={() => loadAll(null, restId)}
+            lang={lang}
           />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {['Almoco', 'Jantar', 'Drinks'].map((s) => (
+        )}
+
+        {role === 'client' && !client && !hasValidQr && !restId && (
+          <ClientNoQrGate lang={lang} />
+        )}
+
+        {role === 'client' && !client && (hasValidQr || restId) && (
+          <div className="card-box stack">
+            <div className="grid-2">
               <button
                 type="button"
-                key={s}
-                onClick={() => toggleSeg(s)}
-                className={regSegs.includes(s) ? 'btn-gold' : 'btn-ghost'}
-                style={{ fontSize: 12, padding: '6px 12px' }}
+                onClick={() => setAuthTab('register')}
+                className={authTab === 'register' ? 'btn-dark' : 'bar-btn c-sage-light'}
               >
-                {s}
+                {ui.regTab}
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setAuthTab('login')}
+                className={authTab === 'login' ? 'btn-dark' : 'bar-btn c-sage-light'}
+              >
+                {ui.loginTab}
+              </button>
+            </div>
+
+            {authTab === 'login' ? (
+              <form onSubmit={loginClient} className="stack">
+                <input type="tel" placeholder={t.phonePh || 'Phone'} value={loginPhone} onChange={(e) => setLoginPhone(e.target.value)} required />
+                <input type="password" placeholder="Password" value={loginPwd} onChange={(e) => setLoginPwd(e.target.value)} required />
+                <button type="submit" className="btn-dark" style={{ width: '100%', padding: 12 }}>{ui.loginTab}</button>
+              </form>
+            ) : (
+              <form onSubmit={registerClient} className="stack">
+                <input placeholder={t.namePh || 'Full Name'} value={regName} onChange={(e) => setRegName(e.target.value)} required />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <select style={{ width: 110 }} value={regPrefix} onChange={(e) => setRegPrefix(e.target.value)}>
+                    {CLIENT_PREFIXES.map((p) => <option key={p.code} value={p.code}>+{p.code} {p.country}</option>)}
+                  </select>
+                  <input type="tel" placeholder={t.phonePh || 'Phone'} value={regPhone} onChange={(e) => setRegPhone(e.target.value)} required />
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showRegPwd ? 'text' : 'password'}
+                    placeholder={ui.ph}
+                    value={regPwd}
+                    onChange={(e) => setRegPwd(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPwd(!showRegPwd)}
+                    style={{ position: 'absolute', right: 12, top: 16, background: 'none', color: '#5C7F70' }}
+                  >
+                    {showRegPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                <input type="date" value={regBday} onChange={(e) => setRegBday(e.target.value)} />
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {['Almoco', 'Jantar', 'Drinks'].map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      onClick={() => toggleSeg(s)}
+                      className={regSegs.includes(s) ? 'btn-qr' : 'bar-btn c-sage-light'}
+                      style={{ padding: '6px 12px', fontSize: 12 }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" className="btn-dark" style={{ width: '100%', padding: 12 }}>
+                  <User size={15} style={{ marginRight: 6, verticalAlign: 'middle' }} />
+                  {t.regBtn || 'Create VIP Card'}
+                </button>
+              </form>
+            )}
           </div>
-          <button type="submit" className="btn-gold">
-            <User size={16} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-            {t.regBtn || 'Create VIP Card'}
-          </button>
-        </form>
-      )}
+        )}
 
-      {role === 'client' && client && tab === 'home' && (
-        <ClientHome
-          client={client}
-          restName={restName}
-          restId={restId}
-          items={items}
-          setTab={setTab}
-          loadAll={() => loadAll(client.qr_code, restId)}
-          t={t}
-          lang={lang}
-        />
-      )}
+        {role === 'client' && client && tab === 'home' && (
+          <ClientHome
+            client={client}
+            restName={restName}
+            restId={restId}
+            items={items}
+            setTab={setTab}
+            loadAll={() => loadAll(client.qr_code, restId)}
+            t={t}
+            lang={lang}
+          />
+        )}
 
-      {role === 'client' && client && tab === 'card' && (
-        <div className="card" style={{ textAlign: 'center' }}>
-          <button className="btn-ghost" onClick={() => setTab('home')} style={{ marginBottom: 12 }}>
-            <ArrowLeft size={16} /> {t.back || 'Back'}
-          </button>
-          <h3>{client.full_name}</h3>
-          <div style={{ background: '#fff', padding: 16, borderRadius: 16, display: 'inline-block', margin: '12px 0' }}>
-            <QRCodeSVG value={client.qr_code} size={180} />
+        {role === 'client' && client && tab === 'card' && (
+          <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
+            <button className="bar-btn c-sage-light" onClick={() => setTab('home')} style={{ alignSelf: 'flex-start' }}>
+              <ArrowLeft size={15} /> {t.back || 'Back'}
+            </button>
+            <h3>{client.full_name}</h3>
+            <div style={{ background: '#fff', padding: 14, borderRadius: 16, border: '2px solid #355245' }}>
+              <QRCodeSVG value={client.qr_code} size={180} fgColor="#1C2420" />
+            </div>
+            <strong style={{ letterSpacing: 2 }}>{client.qr_code}</strong>
+            <span className="pill-pts">{client.points || 0} {t.pts || 'PTS'}</span>
           </div>
-          <p style={{ fontWeight: 800, letterSpacing: 2 }}>{client.qr_code}</p>
-          <p style={{ color: '#f59e0b', fontWeight: 700 }}>{client.points || 0} {t.pts || 'PTS'}</p>
-        </div>
-      )}
+        )}
 
-      {role === 'client' && client && tab === 'chat' && (
-        <ChatBox
-          clientQr={client.qr_code}
-          restId={restId}
-          isMerchant={false}
-          onBack={() => setTab('home')}
-          lang={lang}
-        />
-      )}
+        {role === 'client' && client && tab === 'chat' && (
+          <ChatBox
+            clientQr={client.qr_code}
+            restId={restId}
+            isMerchant={false}
+            onBack={() => setTab('home')}
+            lang={lang}
+          />
+        )}
 
-      {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && (
-        <SubTabs
-          tab={tab}
-          setTab={setTab}
-          client={client}
-          items={items}
-          orders={orders}
-          loadAll={() => loadAll(client.qr_code, restId)}
-          t={t}
-          lang={lang}
-        />
-      )}
+        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && (
+          <SubTabs
+            tab={tab}
+            setTab={setTab}
+            client={client}
+            items={items}
+            orders={orders}
+            loadAll={() => loadAll(client.qr_code, restId)}
+            t={t}
+            lang={lang}
+          />
+        )}
+      </main>
     </div>
   );
 }

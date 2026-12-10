@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { Store, CheckCircle2, Sparkles, ExternalLink } from 'lucide-react';
+import { Store, CheckCircle2, Sparkles, ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { supabase } from './db';
 
 const PARTNER_PREFIXES = [
@@ -20,8 +20,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Own Logo)',
     namePh: 'Restaurant Name (e.g. Tasca da Alfama)',
     waPh: 'WhatsApp (e.g. 912345678)',
-    pinPh: 'Create your Access PIN (min. 4 digits)',
-    pinErr: 'Choose a PIN with at least 4 characters!',
+    pinPh: 'Password (min. 10 chars: A-Z, a-z, 0-9, !@#)',
+    pinErr: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!',
     loadingBtn: 'Activating...', startBtn: 'Start Free Trial',
     successTitle: 'Account Created Successfully!',
     wlReady: 'Your White Label App is ready. Open your exclusive link and install your custom icon:',
@@ -34,8 +34,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Próprio)',
     namePh: 'Nome do Restaurante (ex. Tasca da Alfama)',
     waPh: 'WhatsApp (ex. 912345678)',
-    pinPh: 'Cria o teu PIN de Acesso (mín. 4 dígitos)',
-    pinErr: 'Escolhe um PIN com pelo menos 4 caracteres!',
+    pinPh: 'Password (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    pinErr: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!',
     loadingBtn: 'A ativar...', startBtn: 'Começar Teste Grátis',
     successTitle: 'Conta Criada com Sucesso!',
     wlReady: 'A tua App White Label está pronta. Abre o teu link exclusivo e instala o ícone personalizado:',
@@ -48,8 +48,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Proprio)',
     namePh: 'Nome Ristorante (es. Trattoria da Mario)',
     waPh: 'WhatsApp (es. 3331234567)',
-    pinPh: 'Crea il tuo PIN di Accesso (min. 4 cifre)',
-    pinErr: 'Scegli un PIN con almeno 4 caratteri!',
+    pinPh: 'Password (min. 10 car.: A-Z, a-z, 0-9, !@#)',
+    pinErr: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!',
     loadingBtn: 'Attivazione...', startBtn: 'Inizia Prova Gratuita',
     successTitle: 'Account Creato con Successo!',
     wlReady: 'La tua App White Label è pronta. Apri il tuo link esclusivo e installa l’icona personalizzata:',
@@ -62,8 +62,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Propio)',
     namePh: 'Nombre del Restaurante (ej. Tasca da Alfama)',
     waPh: 'WhatsApp (ej. 612345678)',
-    pinPh: 'Crea tu PIN de Acceso (mín. 4 dígitos)',
-    pinErr: '¡Elige un PIN con al menos 4 caracteres!',
+    pinPh: 'Contraseña (mín. 10 car.: A-Z, a-z, 0-9, !@#)',
+    pinErr: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!',
     loadingBtn: 'Activando...', startBtn: 'Empezar Prueba Gratis',
     successTitle: '¡Cuenta Creada con Éxito!',
     wlReady: 'Tu App White Label está lista. Abre tu enlace exclusivo e instala el icono personalizado:',
@@ -76,8 +76,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Votre Logo)',
     namePh: 'Nom du Restaurant (ex. Le Petit Bistrot)',
     waPh: 'WhatsApp (ex. 612345678)',
-    pinPh: "Créez votre code PIN d'accès (min. 4 chiffres)",
-    pinErr: 'Choisissez un PIN avec au moins 4 caractères !',
+    pinPh: 'Mot de passe (min. 10 car. : A-Z, a-z, 0-9, !@#)',
+    pinErr: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !',
     loadingBtn: 'Activation...', startBtn: "Commencer l'Essai Gratuit",
     successTitle: 'Compte Créé avec Succès !',
     wlReady: 'Votre App White Label est prête. Ouvrez votre lien exclusif et installez votre icône :',
@@ -90,8 +90,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Eigenes Logo)',
     namePh: 'Restaurantname (z. B. Gasthaus Adler)',
     waPh: 'WhatsApp (z. B. 1711234567)',
-    pinPh: 'Zugangs-PIN erstellen (mind. 4 Zeichen)',
-    pinErr: 'Wähle eine PIN mit mindestens 4 Zeichen!',
+    pinPh: 'Passwort (mind. 10 Zeichen: A-Z, a-z, 0-9, !@#)',
+    pinErr: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!',
     loadingBtn: 'Wird aktiviert...', startBtn: 'Kostenlos testen',
     successTitle: 'Konto erfolgreich erstellt!',
     wlReady: 'Deine White-Label-App ist bereit. Öffne deinen Link und installiere dein eigenes Icon:',
@@ -104,8 +104,8 @@ const SETUP_TEXT = {
     planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Własne Logo)',
     namePh: 'Nazwa Restauracji (np. Bistro Warszawa)',
     waPh: 'WhatsApp (np. 501234567)',
-    pinPh: 'Utwórz swój PIN dostępu (min. 4 znaki)',
-    pinErr: 'Wybierz PIN składający się z co najmniej 4 znaków!',
+    pinPh: 'Hasło (min. 10 znaków: A-Z, a-z, 0-9, !@#)',
+    pinErr: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!',
     loadingBtn: 'Aktywacja...', startBtn: 'Rozpocznij Darmowy Okres Próbny',
     successTitle: 'Konto Utworzone Pomyślnie!',
     wlReady: 'Twoja aplikacja White Label jest gotowa. Otwórz swój link i zainstaluj własną ikonę:',
@@ -113,11 +113,23 @@ const SETUP_TEXT = {
     openWl: 'Otwórz Aplikację White Label', goDash: 'Przejdź do Panelu Zarządzania'
   }
 };
+
+const isStrongPassword = (pwd) => {
+  const s = (pwd || '').trim();
+  return (
+    s.length >= 10 &&
+    /[A-Z]/.test(s) &&
+    /[a-z]/.test(s) &&
+    /[0-9]/.test(s) &&
+    /[^A-Za-z0-9]/.test(s)
+  );
+};
 export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [name, setName] = useState('');
   const [prefix, setPrefix] = useState('351');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [plan, setPlan] = useState('pro');
   const [createdId, setCreatedId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -125,7 +137,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (pin.trim().length < 4) return alert(t.pinErr);
+    if (!isStrongPassword(pin)) return alert(t.pinErr);
     setLoading(true);
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
     const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
@@ -185,7 +197,12 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
         </select>
         <input type="tel" placeholder={t.waPh} value={contact} onChange={e => setContact(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
       </div>
-      <input type="text" placeholder={t.pinPh} value={pin} onChange={e => setPin(e.target.value)} required />
+      <div style={{ position: 'relative' }}>
+        <input type={showPin ? 'text' : 'password'} placeholder={t.pinPh} value={pin} onChange={e => setPin(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
+        <button type="button" onClick={() => setShowPin(!showPin)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
+          {showPin ? <EyeOff size={16}/> : <Eye size={16}/>}
+        </button>
+      </div>
       <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>
         <CheckCircle2 size={16}/> {loading ? t.loadingBtn : t.startBtn}
       </button>

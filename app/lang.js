@@ -1,24 +1,4 @@
 export const T = {
-  pt: {
-    roleMerchant: 'Restaurante', roleClient: 'Cliente', vip: 'CARTÃO VIP',
-    pts: 'Pontos', showQr: 'Mostrar QR', chat: 'Chat', orders: 'Pedidos',
-    offers: 'Ofertas', myCard: 'Meu Cartão', myBonus: 'Meus Bónus',
-    menu: 'Ementa', instaWin: 'InstaWin', cardTitle: 'O teu Cartão VIP',
-    bal: 'Saldo', offersTitle: 'Ofertas Ativas', bonusTitle: 'Meus Bónus',
-    redeem: 'Resgatar', menuTitle: 'Ementa & Pedir', orderBtn: 'Pedir',
-    ordersTitle: 'Os teus Pedidos & Vales', instaTitle: 'InstaWin Diário',
-    instaSub: 'Ganha Pontos Extra!', playBtn: 'JOGAR AGORA GRÁTIS',
-    wonMsg: 'Ganhaste', prep: 'Em preparação', ready: 'Pronto a levantar',
-    activeCash: 'Ativo na caixa', noPts: 'Pontos insuficientes',
-    allCats: 'Todos', viewDetails: 'Ver detalhes',
-    defaultDesc: 'Preparado na hora com ingredientes frescos selecionados pelo chef.',
-    catAperitivo: '🍸 Aperitivos & Cocktails', catEntradas: '🥗 Entradas / Starters',
-    catPrimi: '🍝 Primeiros Pratos', catSecondi: '🥩 Pratos Principais',
-    catContorni: '🥔 Acompanhamentos', catDessert: '🍰 Sobremesas',
-    catVinoBianco: '🥂 Vinhos Brancos', catVinoRosso: '🍷 Vinhos Tintos',
-    catBibite: '🥤 Bebidas & Água', catDinner: '🌙 Menu Jantar',
-    catMenu: '📖 Outros Pratos'
-  },
   en: {
     roleMerchant: 'Restaurant', roleClient: 'Customer', vip: 'VIP CARD',
     pts: 'Points', showQr: 'Show QR', chat: 'Chat', orders: 'Orders',
@@ -30,6 +10,9 @@ export const T = {
     instaSub: 'Win Extra Points!', playBtn: 'PLAY NOW FREE',
     wonMsg: 'You won', prep: 'Preparing', ready: 'Ready for pickup',
     activeCash: 'Active at counter', noPts: 'Not enough points',
+    welcome: 'Welcome', createVipSub: 'Create your free VIP card (10 bonus points!)',
+    fullName: 'Full name', dob: 'Date of Birth:', activateVip: 'Activate VIP Card',
+    segLunch: 'Lunch', segAperitivo: 'Aperitivo', segDinner: 'Dinner',
     allCats: 'All', viewDetails: 'View details',
     defaultDesc: 'Freshly prepared with ingredients selected by our chef.',
     catAperitivo: '🍸 Aperitifs & Cocktails', catEntradas: '🥗 Starters',
@@ -37,7 +20,38 @@ export const T = {
     catContorni: '🥔 Side Dishes', catDessert: '🍰 Desserts',
     catVinoBianco: '🥂 White Wines', catVinoRosso: '🍷 Red Wines',
     catBibite: '🥤 Soft Drinks & Water', catDinner: '🌙 Dinner Menu',
-    catMenu: '📖 Other Dishes'
+    catMenu: '📖 Other Dishes',
+    mExit: 'Exit', mLunchTitle: '1. Executive Lunch Menu', mSaveLunch: 'Save & Publish Lunch',
+    mAddTitle: '2. Add Dish / Drink / Offer', mEditTitle: 'Edit Item',
+    mName: 'Name', mDesc: 'Description', mPricePts: 'Price € or Points',
+    mSavePub: 'Save & Publish', mSaveChanges: 'Save Changes', mPublished: 'Published'
+  },
+  pt: {
+    roleMerchant: 'Restaurante', roleClient: 'Cliente', vip: 'CARTÃO VIP',
+    pts: 'Pontos', showQr: 'Mostrar QR', chat: 'Chat', orders: 'Pedidos',
+    offers: 'Ofertas', myCard: 'Meu Cartão', myBonus: 'Meus Bónus',
+    menu: 'Ementa', instaWin: 'InstaWin', cardTitle: 'O teu Cartão VIP',
+    bal: 'Saldo', offersTitle: 'Ofertas Ativas', bonusTitle: 'Meus Bónus',
+    redeem: 'Resgatar', menuTitle: 'Ementa & Pedir', orderBtn: 'Pedir',
+    ordersTitle: 'Os teus Pedidos & Vales', instaTitle: 'InstaWin Diário',
+    instaSub: 'Ganha Pontos Extra!', playBtn: 'JOGAR AGORA GRÁTIS',
+    wonMsg: 'Ganhaste', prep: 'Em preparação', ready: 'Pronto a levantar',
+    activeCash: 'Ativo na caixa', noPts: 'Pontos insuficientes',
+    welcome: 'Bem-vindo', createVipSub: 'Cria o teu cartão VIP gratuito (10 pontos de oferta!)',
+    fullName: 'Nome completo', dob: 'Data de Nascimento:', activateVip: 'Ativar Cartão VIP',
+    segLunch: 'Almoço', segAperitivo: 'Aperitivo', segDinner: 'Jantar',
+    allCats: 'Todos', viewDetails: 'Ver detalhes',
+    defaultDesc: 'Preparado na hora com ingredientes frescos selecionados pelo chef.',
+    catAperitivo: '🍸 Aperitivos & Cocktails', catEntradas: '🥗 Entradas / Starters',
+    catPrimi: '🍝 Primeiros Pratos', catSecondi: '🥩 Pratos Principais',
+    catContorni: '🥔 Acompanhamentos', catDessert: '🍰 Sobremesas',
+    catVinoBianco: '🥂 Vinhos Brancos', catVinoRosso: '🍷 Vinhos Tintos',
+    catBibite: '🥤 Bebidas & Água', catDinner: '🌙 Menu Jantar',
+    catMenu: '📖 Outros Pratos',
+    mExit: 'Sair', mLunchTitle: '1. Menu Executivo (Almoço)', mSaveLunch: 'Guardar & Publicar Almoço',
+    mAddTitle: '2. Adicionar Prato / Bebida / Oferta', mEditTitle: 'Editar Item',
+    mName: 'Nome', mDesc: 'Descrição', mPricePts: 'Preço € ou Pontos',
+    mSavePub: 'Guardar & Publicar', mSaveChanges: 'Guardar Alterações', mPublished: 'Publicados'
   },
   it: {
     roleMerchant: 'Ristorante', roleClient: 'Cliente', vip: 'CARTA VIP',
@@ -50,6 +64,9 @@ export const T = {
     instaSub: 'Vinci Punti Extra!', playBtn: 'GIOCA ORA GRATIS',
     wonMsg: 'Hai vinto', prep: 'In preparazione', ready: 'Pronto al ritiro',
     activeCash: 'Attivo in cassa', noPts: 'Punti insufficienti',
+    welcome: 'Benvenuto', createVipSub: 'Crea la tua carta VIP gratuita (10 punti omaggio!)',
+    fullName: 'Nome e cognome', dob: 'Data di Nascita:', activateVip: 'Attiva Carta VIP',
+    segLunch: 'Pranzo', segAperitivo: 'Aperitivo', segDinner: 'Cena',
     allCats: 'Tutti', viewDetails: 'Vedi dettagli',
     defaultDesc: 'Preparato al momento con ingredienti freschi selezionati dallo chef.',
     catAperitivo: '🍸 Aperitivi & Cocktail', catEntradas: '🥗 Antipasti',
@@ -57,7 +74,11 @@ export const T = {
     catContorni: '🥔 Contorni', catDessert: '🍰 Dessert',
     catVinoBianco: '🥂 Vini Bianchi', catVinoRosso: '🍷 Vini Rossi',
     catBibite: '🥤 Bibite & Acqua', catDinner: '🌙 Menu Cena',
-    catMenu: '📖 Altri Piatti'
+    catMenu: '📖 Altri Piatti',
+    mExit: 'Esci', mLunchTitle: '1. Menu Pranzo (Executive)', mSaveLunch: 'Salva & Pubblica Pranzo',
+    mAddTitle: '2. Aggiungi Piatto / Bevanda / Offerta', mEditTitle: 'Modifica Articolo',
+    mName: 'Nome', mDesc: 'Descrizione', mPricePts: 'Prezzo € o Punti',
+    mSavePub: 'Salva & Pubblica', mSaveChanges: 'Salva Modifiche', mPublished: 'Pubblicati'
   },
   es: {
     roleMerchant: 'Restaurante', roleClient: 'Cliente', vip: 'TARJETA VIP',
@@ -70,6 +91,9 @@ export const T = {
     instaSub: '¡Gana Puntos Extra!', playBtn: 'JUGAR AHORA GRATIS',
     wonMsg: 'Has ganado', prep: 'En preparación', ready: 'Listo para recoger',
     activeCash: 'Activo en caja', noPts: 'Puntos insuficientes',
+    welcome: 'Bienvenido', createVipSub: '¡Crea tu tarjeta VIP gratis (10 puntos de regalo!)',
+    fullName: 'Nombre completo', dob: 'Fecha de Nacimiento:', activateVip: 'Activar Tarjeta VIP',
+    segLunch: 'Almuerzo', segAperitivo: 'Aperitivo', segDinner: 'Cena',
     allCats: 'Todos', viewDetails: 'Ver detalles',
     defaultDesc: 'Preparado al momento con ingredientes frescos seleccionados por el chef.',
     catAperitivo: '🍸 Aperitivos y Cócteles', catEntradas: '🥗 Entrantes',
@@ -77,7 +101,11 @@ export const T = {
     catContorni: '🥔 Guarniciones', catDessert: '🍰 Postres',
     catVinoBianco: '🥂 Vinos Blancos', catVinoRosso: '🍷 Vinos Tintos',
     catBibite: '🥤 Refrescos y Agua', catDinner: '🌙 Menú Cena',
-    catMenu: '📖 Otros Platos'
+    catMenu: '📖 Otros Platos',
+    mExit: 'Salir', mLunchTitle: '1. Menú Ejecutivo (Almuerzo)', mSaveLunch: 'Guardar y Publicar Almuerzo',
+    mAddTitle: '2. Añadir Plato / Bebida / Oferta', mEditTitle: 'Editar Artículo',
+    mName: 'Nombre', mDesc: 'Descripción', mPricePts: 'Precio € o Puntos',
+    mSavePub: 'Guardar y Publicar', mSaveChanges: 'Guardar Cambios', mPublished: 'Publicados'
   },
   fr: {
     roleMerchant: 'Restaurant', roleClient: 'Client', vip: 'CARTE VIP',
@@ -90,6 +118,9 @@ export const T = {
     instaSub: 'Gagnez des Points Extra !', playBtn: 'JOUER GRATUITEMENT',
     wonMsg: 'Vous avez gagné', prep: 'En préparation', ready: 'Prêt à retirer',
     activeCash: 'Actif en caisse', noPts: 'Points insuffisants',
+    welcome: 'Bienvenue', createVipSub: 'Créez votre carte VIP gratuite (10 points offerts !)',
+    fullName: 'Nom complet', dob: 'Date de naissance :', activateVip: 'Activer la Carte VIP',
+    segLunch: 'Déjeuner', segAperitivo: 'Apéritif', segDinner: 'Dîner',
     allCats: 'Tous', viewDetails: 'Voir détails',
     defaultDesc: 'Préparé sur place avec des ingrédients frais sélectionnés par le chef.',
     catAperitivo: '🍸 Apéritifs & Cocktails', catEntradas: '🥗 Entrées',
@@ -97,7 +128,11 @@ export const T = {
     catContorni: '🥔 Accompagnements', catDessert: '🍰 Desserts',
     catVinoBianco: '🥂 Vins Blancs', catVinoRosso: '🍷 Vins Rouges',
     catBibite: '🥤 Boissons & Eau', catDinner: '🌙 Menu Dîner',
-    catMenu: '📖 Autres Plats'
+    catMenu: '📖 Autres Plats',
+    mExit: 'Quitter', mLunchTitle: '1. Menu Déjeuner (Exécutif)', mSaveLunch: 'Enregistrer & Publier',
+    mAddTitle: '2. Ajouter Plat / Boisson / Offre', mEditTitle: 'Modifier Article',
+    mName: 'Nom', mDesc: 'Description', mPricePts: 'Prix € ou Points',
+    mSavePub: 'Enregistrer & Publier', mSaveChanges: 'Enregistrer', mPublished: 'Publiés'
   },
   de: {
     roleMerchant: 'Restaurant', roleClient: 'Kunde', vip: 'VIP-KARTE',
@@ -110,6 +145,9 @@ export const T = {
     instaSub: 'Extra-Punkte gewinnen!', playBtn: 'JETZT GRATIS SPIELEN',
     wonMsg: 'Du hast gewonnen', prep: 'In Zubereitung', ready: 'Abholbereit',
     activeCash: 'An der Kasse aktiv', noPts: 'Nicht genug Punkte',
+    welcome: 'Willkommen', createVipSub: 'Erstelle deine kostenlose VIP-Karte (10 Bonuspunkte!)',
+    fullName: 'Vollständiger Name', dob: 'Geburtsdatum:', activateVip: 'VIP-Karte aktivieren',
+    segLunch: 'Mittagessen', segAperitivo: 'Aperitif', segDinner: 'Abendessen',
     allCats: 'Alle', viewDetails: 'Details ansehen',
     defaultDesc: 'Frisch zubereitet mit ausgewählten Zutaten unseres Küchenchefs.',
     catAperitivo: '🍸 Aperitifs & Cocktails', catEntradas: '🥗 Vorspeisen',
@@ -117,7 +155,11 @@ export const T = {
     catContorni: '🥔 Beilagen', catDessert: '🍰 Desserts',
     catVinoBianco: '🥂 Weißweine', catVinoRosso: '🍷 Rotweine',
     catBibite: '🥤 Getränke & Wasser', catDinner: '🌙 Abendmenü',
-    catMenu: '📖 Weitere Gerichte'
+    catMenu: '📖 Weitere Gerichte',
+    mExit: 'Beenden', mLunchTitle: '1. Mittagsmenü (Executive)', mSaveLunch: 'Speichern & Veröffentlichen',
+    mAddTitle: '2. Gericht / Getränk / Angebot hinzufügen', mEditTitle: 'Artikel bearbeiten',
+    mName: 'Name', mDesc: 'Beschreibung', mPricePts: 'Preis € oder Punkte',
+    mSavePub: 'Speichern & Veröffentlichen', mSaveChanges: 'Änderungen speichern', mPublished: 'Veröffentlicht'
   },
   pl: {
     roleMerchant: 'Restauracja', roleClient: 'Klient', vip: 'KARTA VIP',
@@ -130,6 +172,9 @@ export const T = {
     instaSub: 'Wygraj Dodatkowe Punkty!', playBtn: 'ZAGRAJ TERAZ ZA DARMO',
     wonMsg: 'Wygrałeś', prep: 'W przygotowaniu', ready: 'Gotowe do odbioru',
     activeCash: 'Aktywne przy kasie', noPts: 'Niewystarczająca liczba punktów',
+    welcome: 'Witamy', createVipSub: 'Utwórz darmową kartę VIP (10 punktów gratis!)',
+    fullName: 'Imię i nazwisko', dob: 'Data urodzenia:', activateVip: 'Aktywuj Kartę VIP',
+    segLunch: 'Obiad', segAperitivo: 'Aperitif', segDinner: 'Kolacja',
     allCats: 'Wszystkie', viewDetails: 'Zobacz szczegóły',
     defaultDesc: 'Świeżo przygotowane ze składników wybranych przez szefa kuchni.',
     catAperitivo: '🍸 Aperitify i Koktajle', catEntradas: '🥗 Przystawki',
@@ -137,6 +182,10 @@ export const T = {
     catContorni: '🥔 Dodatki', catDessert: '🍰 Desery',
     catVinoBianco: '🥂 Wina Białe', catVinoRosso: '🍷 Wina Czerwone',
     catBibite: '🥤 Napoje i Woda', catDinner: '🌙 Menu Kolacyjne',
-    catMenu: '📖 Inne Dania'
+    catMenu: '📖 Inne Dania',
+    mExit: 'Wyjdź', mLunchTitle: '1. Menu Obiadowe (Executive)', mSaveLunch: 'Zapisz i Opublikuj',
+    mAddTitle: '2. Dodaj Danie / Napój / Ofertę', mEditTitle: 'Edytuj Pozycję',
+    mName: 'Nazwa', mDesc: 'Opis', mPricePts: 'Cena € lub Punkty',
+    mSavePub: 'Zapisz i Opublikuj', mSaveChanges: 'Zapisz Zmiany', mPublished: 'Opublikowane'
   }
 };

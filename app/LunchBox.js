@@ -1,8 +1,67 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Utensils, CheckCircle2, X } from 'lucide-react';
 
-export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
+const LB_TEXT = {
+  en: {
+    cardTitle: 'Lunch Card 5+1 Free', lunches: 'Lunches', free: 'FREE',
+    step1: '1. Starter (tap to view):', step2: '2. Main Course (tap to view):', step3: '3. Drink & Coffee:',
+    orderFree: 'Order 6th Lunch FREE!', orderExec: 'Order Executive Menu',
+    catStart: 'Executive Menu Starter', catMain: 'Executive Menu Main Course',
+    modalDesc: 'Included in today’s Executive Menu (Starter, Main Course, Water & Coffee for €',
+    confirmBtn: 'Confirm Choice'
+  },
+  pt: {
+    cardTitle: 'Cartão Almoço 5+1 Grátis', lunches: 'Almoços', free: 'GRÁTIS',
+    step1: '1. Entrada (toca para ver):', step2: '2. Prato Principal (toca para ver):', step3: '3. Bebida & Café:',
+    orderFree: 'Pedir 6º Almoço GRÁTIS!', orderExec: 'Pedir Menu Executivo',
+    catStart: 'Entrada do Menu Executivo', catMain: 'Prato Principal do Menu Executivo',
+    modalDesc: 'Opção incluída no Menu Executivo do dia (com Entrada, Prato Principal, Água e Café por €',
+    confirmBtn: 'Confirmar Escolha'
+  },
+  it: {
+    cardTitle: 'Tessera Pranzo 5+1 Gratis', lunches: 'Pranzi', free: 'GRATIS',
+    step1: '1. Antipasto (tocca per vedere):', step2: '2. Piatto Principale (tocca per vedere):', step3: '3. Bevanda & Caffè:',
+    orderFree: 'Ordina 6° Pranzo GRATIS!', orderExec: 'Ordina Menu Pranzo',
+    catStart: 'Antipasto del Menu Pranzo', catMain: 'Piatto Principale del Menu Pranzo',
+    modalDesc: 'Opzione inclusa nel Menu Pranzo del giorno (Antipasto, Piatto Principale, Acqua e Caffè a €',
+    confirmBtn: 'Conferma Scelta'
+  },
+  es: {
+    cardTitle: 'Tarjeta Almuerzo 5+1 Gratis', lunches: 'Almuerzos', free: 'GRATIS',
+    step1: '1. Entrante (toca para ver):', step2: '2. Plato Principal (toca para ver):', step3: '3. Bebida y Café:',
+    orderFree: '¡Pedir 6º Almuerzo GRATIS!', orderExec: 'Pedir Menú Ejecutivo',
+    catStart: 'Entrante del Menú Ejecutivo', catMain: 'Plato Principal del Menú Ejecutivo',
+    modalDesc: 'Opción incluida en el Menú Ejecutivo del día (Entrante, Plato Principal, Agua y Café por €',
+    confirmBtn: 'Confirmar Elección'
+  },
+  fr: {
+    cardTitle: 'Carte Déjeuner 5+1 Gratuit', lunches: 'Déjeuners', free: 'GRATUIT',
+    step1: '1. Entrée (appuyez pour voir) :', step2: '2. Plat Principal (appuyez pour voir) :', step3: '3. Boisson & Café :',
+    orderFree: 'Commander 6e Déjeuner GRATUIT !', orderExec: 'Commander Menu Déjeuner',
+    catStart: 'Entrée du Menu Déjeuner', catMain: 'Plat Principal du Menu Déjeuner',
+    modalDesc: 'Option incluse dans le Menu Déjeuner du jour (Entrée, Plat Principal, Eau et Café pour €',
+    confirmBtn: 'Confirmer le Choix'
+  },
+  de: {
+    cardTitle: 'Mittagskarte 5+1 Gratis', lunches: 'Mittagessen', free: 'GRATIS',
+    step1: '1. Vorspeise (tippen zum Ansehen):', step2: '2. Hauptgericht (tippen zum Ansehen):', step3: '3. Getränk & Kaffee:',
+    orderFree: '6. Mittagessen GRATIS bestellen!', orderExec: 'Mittagsmenü bestellen',
+    catStart: 'Vorspeise im Mittagsmenü', catMain: 'Hauptgericht im Mittagsmenü',
+    modalDesc: 'Im heutigen Mittagsmenü enthalten (Vorspeise, Hauptgericht, Wasser & Kaffee für €',
+    confirmBtn: 'Auswahl bestätigen'
+  },
+  pl: {
+    cardTitle: 'Karta Obiadowa 5+1 Gratis', lunches: 'Obiady', free: 'GRATIS',
+    step1: '1. Przystawka (dotknij, aby zobaczyć):', step2: '2. Danie Główne (dotknij, aby zobaczyć):', step3: '3. Napój i Kawa:',
+    orderFree: 'Zamów 6. Obiad GRATIS!', orderExec: 'Zamów Menu Obiadowe',
+    catStart: 'Przystawka w Menu Obiadowym', catMain: 'Danie Główne w Menu Obiadowym',
+    modalDesc: 'Wliczone w dzisiejsze Menu Obiadowe (Przystawka, Danie Główne, Woda i Kawa za €',
+    confirmBtn: 'Potwierdź Wybór'
+  }
+};
+export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
+  const t = LB_TEXT[lang] || LB_TEXT.en;
   const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
   const starters = (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
   const mains = (parts[1] || 'Prato do dia').split(',').map(s => s.trim());
@@ -13,15 +72,21 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
   const [selD, setSelD] = useState(drinks[0]);
   const [dishInfo, setDishInfo] = useState(null);
 
-  const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: 'Entrada do Menu Executivo' }); };
-  const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: 'Prato Principal do Menu Executivo' }); };
+  useEffect(() => {
+    setSelS(starters[0]);
+    setSelM(mains[0]);
+    setSelD(drinks[0]);
+  }, [lunchItem?.description]);
+
+  const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: t.catStart }); };
+  const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: t.catMain }); };
 
   return (
     <div className="stack">
       <div className="card-box" style={{ borderLeft: '4px solid #5C7F70' }}>
         <div className="row-between" style={{ marginBottom: 8 }}>
-          <strong style={{ fontSize: 14, color: '#2F483D' }}>Cartão Almoço 5+1 Grátis</strong>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#C06C52' }}>{stamps}/5 Almoços</span>
+          <strong style={{ fontSize: 14, color: '#2F483D' }}>{t.cardTitle}</strong>
+          <span style={{ fontSize: 12, fontWeight: 800, color: '#C06C52' }}>{stamps}/5 {t.lunches}</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
           {[1, 2, 3, 4, 5, 6].map(n => (
@@ -29,7 +94,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
               padding: '8px 0', borderRadius: 10, textAlign: 'center', fontSize: 11, fontWeight: 800,
               background: n === 6 ? (stamps >= 5 ? '#C06C52' : '#EFE6DD') : (n <= stamps ? '#5C7F70' : '#E6ECE8'),
               color: (n <= stamps || (n === 6 && stamps >= 5)) ? '#fff' : '#1C2420'
-            }}>{n === 6 ? 'GRÁTIS' : `${n}º`}</div>
+            }}>{n === 6 ? t.free : `${n}º`}</div>
           ))}
         </div>
       </div>
@@ -41,25 +106,25 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
             <strong style={{ color: '#A6563E', fontSize: 16 }}>€ {Number(lunchItem.price).toFixed(2)}</strong>
           </div>
           <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>1. Entrada (toca para ver):</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step1}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {starters.map(s => <button key={s} onClick={() => pickStarter(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button>)}
             </div>
           </div>
           <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>2. Prato Principal (toca para ver):</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step2}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {mains.map(m => <button key={m} onClick={() => pickMain(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button>)}
             </div>
           </div>
           <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>3. Bebida & Café:</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step3}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
               {drinks.map(d => <button key={d} onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button>)}
             </div>
           </div>
           <button onClick={() => onOrderLunch(`Executivo: ${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
-            <CheckCircle2 size={16}/> {stamps >= 5 ? 'Pedir 6º Almoço GRÁTIS!' : 'Pedir Menu Executivo'}
+            <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
           </button>
         </div>
       )}
@@ -69,8 +134,8 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch }) {
           <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 360, background: '#fff', padding: 20 }}>
             <div className="row-between"><span style={{ fontSize: 11, fontWeight: 700, color: '#C06C52' }}>{dishInfo.cat}</span><button onClick={() => setDishInfo(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
             <h3 style={{ fontSize: 18 }}>{dishInfo.name}</h3>
-            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>Opção incluída no Menu Executivo do dia (com Entrada, Prato Principal, Água e Café por € {Number(lunchItem.price).toFixed(2)}).</p>
-            <button onClick={() => setDishInfo(null)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>Confirmar Escolha</button>
+            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{t.modalDesc} {Number(lunchItem.price).toFixed(2)}).</p>
+            <button onClick={() => setDishInfo(null)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.confirmBtn}</button>
           </div>
         </div>
       )}

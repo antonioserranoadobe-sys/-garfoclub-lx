@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { Store, Smartphone, LogIn, QrCode, ArrowLeft } from 'lucide-react';
+import { Store, Smartphone, LogIn, QrCode, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { SetupRestaurant } from './SetupRest';
 
 const PT_TEXT = {
@@ -10,11 +10,11 @@ const PT_TEXT = {
     heroTip: 'Save to Home Screen to manage with 1 tap.', tabNew: 'New Restaurant',
     tabLogin: 'I have an account', loginTitle: 'Restaurant Login',
     loginPlaceholder: 'WhatsApp or Restaurant Name', entering: 'Entering...',
-    enterBtn: 'Enter Dashboard', errNotFound: 'Restaurant not found or wrong PIN.',
+    enterBtn: 'Enter Dashboard', errNotFound: 'Restaurant not found or wrong password.',
     gateTitle: 'Exclusive VIP Card',
     gateSub: 'To activate your free VIP Card, scan the QR Code inside a partner restaurant.',
-    gateHaveCard: 'Already have a VIP Card? Enter your number:', gateBtn: 'Access My Card',
-    gateErr: 'No VIP Card found. Scan a restaurant QR Code!', gateOwner: 'Restaurant owner? Access here'
+    gateHaveCard: 'Already have a VIP Card? Sign in:', gateBtn: 'Access My Card',
+    gateErr: 'Wrong WhatsApp number or password!', gateOwner: 'Restaurant owner? Access here'
   },
   pt: {
     backClient: 'Voltar ao Cartão Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
@@ -22,11 +22,11 @@ const PT_TEXT = {
     heroTip: 'Guarda no ecrã inicial para gerir tudo com 1 toque.', tabNew: 'Novo Restaurante',
     tabLogin: 'Já tenho conta', loginTitle: 'Entrar no Painel',
     loginPlaceholder: 'WhatsApp ou Nome do Restaurante', entering: 'A entrar...',
-    enterBtn: 'Entrar no Painel', errNotFound: 'Restaurante não encontrado ou PIN incorreto.',
+    enterBtn: 'Entrar no Painel', errNotFound: 'Restaurante não encontrado ou password incorreta.',
     gateTitle: 'Cartão VIP Exclusivo',
     gateSub: 'Para ativar o teu Cartão VIP gratuito, lê com a câmara o QR Code num restaurante parceiro.',
-    gateHaveCard: 'Já tens Cartão VIP? Entra com o teu número:', gateBtn: 'Aceder ao Meu Cartão',
-    gateErr: 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!', gateOwner: 'És proprietário de um restaurante? Acede aqui'
+    gateHaveCard: 'Já tens Cartão VIP? Entra com os teus dados:', gateBtn: 'Aceder ao Meu Cartão',
+    gateErr: 'Número WhatsApp ou password incorretos!', gateOwner: 'És proprietário de um restaurante? Acede aqui'
   },
   it: {
     backClient: 'Torna alla Carta Cliente', heroTitle: 'TheYep PRO — Per Ristoranti',
@@ -34,11 +34,11 @@ const PT_TEXT = {
     heroTip: 'Salva sulla schermata Home per gestire tutto con 1 tocco.', tabNew: 'Nuovo Ristorante',
     tabLogin: 'Ho già un account', loginTitle: 'Accedi al Pannello',
     loginPlaceholder: 'WhatsApp o Nome Ristorante', entering: 'Accesso...',
-    enterBtn: 'Entra nel Pannello', errNotFound: 'Ristorante non trovato o PIN errato.',
+    enterBtn: 'Entra nel Pannello', errNotFound: 'Ristorante non trovato o password errata.',
     gateTitle: 'Carta VIP Esclusiva',
     gateSub: 'Per attivare la tua Carta VIP gratuita, scansiona il QR Code in un ristorante partner.',
-    gateHaveCard: 'Hai già una Carta VIP? Inserisci il tuo numero:', gateBtn: 'Accedi alla Mia Carta',
-    gateErr: 'Nessuna carta trovata. Scansiona il QR Code di un ristorante!', gateOwner: 'Sei il titolare di un ristorante? Accedi qui'
+    gateHaveCard: 'Hai già una Carta VIP? Accedi:', gateBtn: 'Accedi alla Mia Carta',
+    gateErr: 'Numero WhatsApp o password errati!', gateOwner: 'Sei il titolare di un ristorante? Accedi qui'
   },
   es: {
     backClient: 'Volver a Tarjeta Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
@@ -46,11 +46,11 @@ const PT_TEXT = {
     heroTip: 'Guarda en la pantalla de inicio para gestionar con 1 toque.', tabNew: 'Nuevo Restaurante',
     tabLogin: 'Ya tengo cuenta', loginTitle: 'Entrar al Panel',
     loginPlaceholder: 'WhatsApp o Nombre del Restaurante', entering: 'Entrando...',
-    enterBtn: 'Entrar al Panel', errNotFound: 'Restaurante no encontrado o PIN incorrecto.',
+    enterBtn: 'Entrar al Panel', errNotFound: 'Restaurante no encontrado o contraseña incorrecta.',
     gateTitle: 'Tarjeta VIP Exclusiva',
     gateSub: 'Para activar tu Tarjeta VIP gratis, escanea el código QR en un restaurante asociado.',
-    gateHaveCard: '¿Ya tienes Tarjeta VIP? Introduce tu número:', gateBtn: 'Acceder a Mi Tarjeta',
-    gateErr: 'Tarjeta no encontrada. ¡Escanea el QR de un restaurante!', gateOwner: '¿Eres dueño de un restaurante? Accede aquí'
+    gateHaveCard: '¿Ya tienes Tarjeta VIP? Inicia sesión:', gateBtn: 'Acceder a Mi Tarjeta',
+    gateErr: '¡Número WhatsApp o contraseña incorrectos!', gateOwner: '¿Eres dueño de un restaurante? Accede aquí'
   },
   fr: {
     backClient: 'Retour à la Carte Client', heroTitle: 'TheYep PRO — Pour Restaurants',
@@ -58,11 +58,11 @@ const PT_TEXT = {
     heroTip: "Enregistrez sur l'écran d'accueil pour gérer en 1 clic.", tabNew: 'Nouveau Restaurant',
     tabLogin: "J'ai déjà un compte", loginTitle: 'Connexion Restaurant',
     loginPlaceholder: 'WhatsApp ou Nom du Restaurant', entering: 'Connexion...',
-    enterBtn: 'Accéder au Tableau de Bord', errNotFound: 'Restaurant introuvable ou code PIN incorrect.',
+    enterBtn: 'Accéder au Tableau de Bord', errNotFound: 'Restaurant introuvable ou mot de passe incorrect.',
     gateTitle: 'Carte VIP Exclusive',
     gateSub: 'Pour activer votre Carte VIP gratuite, scannez le QR Code dans un restaurant partenaire.',
-    gateHaveCard: 'Déjà une Carte VIP ? Entrez votre numéro :', gateBtn: 'Accéder à Ma Carte',
-    gateErr: 'Aucune carte trouvée. Scannez le QR Code du restaurant !', gateOwner: "Propriétaire d'un restaurant ? Accédez ici"
+    gateHaveCard: 'Déjà une Carte VIP ? Connectez-vous :', gateBtn: 'Accéder à Ma Carte',
+    gateErr: 'Numéro WhatsApp ou mot de passe incorrect !', gateOwner: "Propriétaire d'un restaurant ? Accédez ici"
   },
   de: {
     backClient: 'Zurück zur Kundenkarte', heroTitle: 'TheYep PRO — Für Restaurants',
@@ -70,11 +70,11 @@ const PT_TEXT = {
     heroTip: 'Zum Startbildschirm hinzufügen für 1-Klick-Verwaltung.', tabNew: 'Neues Restaurant',
     tabLogin: 'Ich habe ein Konto', loginTitle: 'Restaurant-Login',
     loginPlaceholder: 'WhatsApp oder Restaurantname', entering: 'Anmeldung...',
-    enterBtn: 'Zum Dashboard', errNotFound: 'Restaurant nicht gefunden oder falsche PIN.',
+    enterBtn: 'Zum Dashboard', errNotFound: 'Restaurant nicht gefunden oder falsches Passwort.',
     gateTitle: 'Exklusive VIP-Karte',
     gateSub: 'Scanne den QR-Code in einem Partnerrestaurant, um deine kostenlose VIP-Karte zu aktivieren.',
-    gateHaveCard: 'Schon eine VIP-Karte? Nummer eingeben:', gateBtn: 'Meine Karte öffnen',
-    gateErr: 'Keine Karte gefunden. Scanne einen Restaurant-QR-Code!', gateOwner: 'Restaurantbesitzer? Hier anmelden'
+    gateHaveCard: 'Schon eine VIP-Karte? Anmelden:', gateBtn: 'Meine Karte öffnen',
+    gateErr: 'WhatsApp-Nummer oder Passwort falsch!', gateOwner: 'Restaurantbesitzer? Hier anmelden'
   },
   pl: {
     backClient: 'Powrót do Karty Klienta', heroTitle: 'TheYep PRO — Dla Restauracji',
@@ -82,17 +82,18 @@ const PT_TEXT = {
     heroTip: 'Dodaj do ekranu głównego, aby zarządzać jednym dotknięciem.', tabNew: 'Nowa Restauracja',
     tabLogin: 'Mam już konto', loginTitle: 'Logowanie Restauracji',
     loginPlaceholder: 'WhatsApp lub Nazwa Restauracji', entering: 'Logowanie...',
-    enterBtn: 'Wejdź do Panelu', errNotFound: 'Nie znaleziono restauracji lub błędny PIN.',
+    enterBtn: 'Wejdź do Panelu', errNotFound: 'Nie znaleziono restauracji lub błędne hasło.',
     gateTitle: 'Ekskluzywna Karta VIP',
     gateSub: 'Aby aktywować darmową Kartę VIP, zeskanuj kod QR w restauracji partnerskiej.',
-    gateHaveCard: 'Masz już Kartę VIP? Wpisz swój numer:', gateBtn: 'Otwórz Moją Kartę',
-    gateErr: 'Nie znaleziono karty. Zeskanuj kod QR restauracji!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
+    gateHaveCard: 'Masz już Kartę VIP? Zaloguj się:', gateBtn: 'Otwórz Moją Kartę',
+    gateErr: 'Nieprawidłowy numer WhatsApp lub hasło!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
   }
 };
 export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
   const [tab, setTab] = useState('register');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const t = PT_TEXT[lang] || PT_TEXT.en;
 
@@ -133,7 +134,12 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
         <form onSubmit={handleLogin} className="card-box stack">
           <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {t.loginTitle}</h2>
           <input type="text" placeholder={t.loginPlaceholder} value={contact} onChange={e => setContact(e.target.value)} required />
-          <input type="password" placeholder="PIN / Password" value={pin} onChange={e => setPin(e.target.value)} required />
+          <div style={{ position: 'relative' }}>
+            <input type={showPin ? 'text' : 'password'} placeholder="Password" value={pin} onChange={e => setPin(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
+            <button type="button" onClick={() => setShowPin(!showPin)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
+              {showPin ? <EyeOff size={16}/> : <Eye size={16}/>}
+            </button>
+          </div>
           <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{loading ? t.entering : t.enterBtn}</button>
         </form>
       )}
@@ -143,10 +149,12 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
 
 export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
   const t = PT_TEXT[lang] || PT_TEXT.en;
   const handleCheck = async (e) => {
     e.preventDefault();
-    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'client_login', phone }) });
+    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'client_login', phone, password }) });
     const { data: found, error } = await res.json();
     if (error || !found) return alert(t.gateErr);
     onLoginClient(found);
@@ -161,6 +169,12 @@ export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
       <form onSubmit={handleCheck} className="card-box stack">
         <strong style={{ fontSize: 14 }}>{t.gateHaveCard}</strong>
         <input type="tel" placeholder="WhatsApp (e.g. +351 912345678)" value={phone} onChange={e => setPhone(e.target.value)} required />
+        <div style={{ position: 'relative' }}>
+          <input type={showPwd ? 'text' : 'password'} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
+          <button type="button" onClick={() => setShowPwd(!showPwd)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
+            {showPwd ? <EyeOff size={16}/> : <Eye size={16}/>}
+          </button>
+        </div>
         <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.gateBtn}</button>
       </form>
       <button type="button" onClick={onGoPartner} style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}>{t.gateOwner}</button>

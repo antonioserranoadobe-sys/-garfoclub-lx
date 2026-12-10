@@ -3,12 +3,98 @@ import React, { useState } from 'react';
 import { Store, Smartphone, LogIn, QrCode, ArrowLeft } from 'lucide-react';
 import { SetupRestaurant } from './SetupRest';
 
-export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
+const PT_TEXT = {
+  en: {
+    backClient: 'Back to Client Card', heroTitle: 'TheYep PRO — For Restaurants',
+    heroSub: 'Digital VIP Card, QR Code for tables, daily menus and automatic loyalty.',
+    heroTip: 'Save to Home Screen to manage with 1 tap.', tabNew: 'New Restaurant',
+    tabLogin: 'I have an account', loginTitle: 'Restaurant Login',
+    loginPlaceholder: 'WhatsApp or Restaurant Name', entering: 'Entering...',
+    enterBtn: 'Enter Dashboard', errNotFound: 'Restaurant not found or wrong PIN.',
+    gateTitle: 'Exclusive VIP Card',
+    gateSub: 'To activate your free VIP Card, scan the QR Code inside a partner restaurant.',
+    gateHaveCard: 'Already have a VIP Card? Enter your number:', gateBtn: 'Access My Card',
+    gateErr: 'No VIP Card found. Scan a restaurant QR Code!', gateOwner: 'Restaurant owner? Access here'
+  },
+  pt: {
+    backClient: 'Voltar ao Cartão Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
+    heroSub: 'Cartão VIP digital, QR Code para mesas, menus diários e fidelização automática.',
+    heroTip: 'Guarda no ecrã inicial para gerir tudo com 1 toque.', tabNew: 'Novo Restaurante',
+    tabLogin: 'Já tenho conta', loginTitle: 'Entrar no Painel',
+    loginPlaceholder: 'WhatsApp ou Nome do Restaurante', entering: 'A entrar...',
+    enterBtn: 'Entrar no Painel', errNotFound: 'Restaurante não encontrado ou PIN incorreto.',
+    gateTitle: 'Cartão VIP Exclusivo',
+    gateSub: 'Para ativar o teu Cartão VIP gratuito, lê com a câmara o QR Code num restaurante parceiro.',
+    gateHaveCard: 'Já tens Cartão VIP? Entra com o teu número:', gateBtn: 'Aceder ao Meu Cartão',
+    gateErr: 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!', gateOwner: 'És proprietário de um restaurante? Acede aqui'
+  },
+  it: {
+    backClient: 'Torna alla Carta Cliente', heroTitle: 'TheYep PRO — Per Ristoranti',
+    heroSub: 'Carta VIP digitale, QR Code per tavoli, menu del giorno e fidelizzazione automatica.',
+    heroTip: 'Salva sulla schermata Home per gestire tutto con 1 tocco.', tabNew: 'Nuovo Ristorante',
+    tabLogin: 'Ho già un account', loginTitle: 'Accedi al Pannello',
+    loginPlaceholder: 'WhatsApp o Nome Ristorante', entering: 'Accesso...',
+    enterBtn: 'Entra nel Pannello', errNotFound: 'Ristorante non trovato o PIN errato.',
+    gateTitle: 'Carta VIP Esclusiva',
+    gateSub: 'Per attivare la tua Carta VIP gratuita, scansiona il QR Code in un ristorante partner.',
+    gateHaveCard: 'Hai già una Carta VIP? Inserisci il tuo numero:', gateBtn: 'Accedi alla Mia Carta',
+    gateErr: 'Nessuna carta trovata. Scansiona il QR Code di un ristorante!', gateOwner: 'Sei il titolare di un ristorante? Accedi qui'
+  },
+  es: {
+    backClient: 'Volver a Tarjeta Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
+    heroSub: 'Tarjeta VIP digital, QR Code para mesas, menús diarios y fidelización automática.',
+    heroTip: 'Guarda en la pantalla de inicio para gestionar con 1 toque.', tabNew: 'Nuevo Restaurante',
+    tabLogin: 'Ya tengo cuenta', loginTitle: 'Entrar al Panel',
+    loginPlaceholder: 'WhatsApp o Nombre del Restaurante', entering: 'Entrando...',
+    enterBtn: 'Entrar al Panel', errNotFound: 'Restaurante no encontrado o PIN incorrecto.',
+    gateTitle: 'Tarjeta VIP Exclusiva',
+    gateSub: 'Para activar tu Tarjeta VIP gratis, escanea el código QR en un restaurante asociado.',
+    gateHaveCard: '¿Ya tienes Tarjeta VIP? Introduce tu número:', gateBtn: 'Acceder a Mi Tarjeta',
+    gateErr: 'Tarjeta no encontrada. ¡Escanea el QR de un restaurante!', gateOwner: '¿Eres dueño de un restaurante? Accede aquí'
+  },
+  fr: {
+    backClient: 'Retour à la Carte Client', heroTitle: 'TheYep PRO — Pour Restaurants',
+    heroSub: 'Carte VIP digitale, QR Code pour tables, menus du jour et fidélisation automatique.',
+    heroTip: "Enregistrez sur l'écran d'accueil pour gérer en 1 clic.", tabNew: 'Nouveau Restaurant',
+    tabLogin: "J'ai déjà un compte", loginTitle: 'Connexion Restaurant',
+    loginPlaceholder: 'WhatsApp ou Nom du Restaurant', entering: 'Connexion...',
+    enterBtn: 'Accéder au Tableau de Bord', errNotFound: 'Restaurant introuvable ou code PIN incorrect.',
+    gateTitle: 'Carte VIP Exclusive',
+    gateSub: 'Pour activer votre Carte VIP gratuite, scannez le QR Code dans un restaurant partenaire.',
+    gateHaveCard: 'Déjà une Carte VIP ? Entrez votre numéro :', gateBtn: 'Accéder à Ma Carte',
+    gateErr: 'Aucune carte trouvée. Scannez le QR Code du restaurant !', gateOwner: "Propriétaire d'un restaurant ? Accédez ici"
+  },
+  de: {
+    backClient: 'Zurück zur Kundenkarte', heroTitle: 'TheYep PRO — Für Restaurants',
+    heroSub: 'Digitale VIP-Karte, Tisch-QR-Code, Tagesmenüs und automatische Kundenbindung.',
+    heroTip: 'Zum Startbildschirm hinzufügen für 1-Klick-Verwaltung.', tabNew: 'Neues Restaurant',
+    tabLogin: 'Ich habe ein Konto', loginTitle: 'Restaurant-Login',
+    loginPlaceholder: 'WhatsApp oder Restaurantname', entering: 'Anmeldung...',
+    enterBtn: 'Zum Dashboard', errNotFound: 'Restaurant nicht gefunden oder falsche PIN.',
+    gateTitle: 'Exklusive VIP-Karte',
+    gateSub: 'Scanne den QR-Code in einem Partnerrestaurant, um deine kostenlose VIP-Karte zu aktivieren.',
+    gateHaveCard: 'Schon eine VIP-Karte? Nummer eingeben:', gateBtn: 'Meine Karte öffnen',
+    gateErr: 'Keine Karte gefunden. Scanne einen Restaurant-QR-Code!', gateOwner: 'Restaurantbesitzer? Hier anmelden'
+  },
+  pl: {
+    backClient: 'Powrót do Karty Klienta', heroTitle: 'TheYep PRO — Dla Restauracji',
+    heroSub: 'Cyfrowa Karta VIP, kod QR na stoliki, menu dnia i automatyczna lojalność.',
+    heroTip: 'Dodaj do ekranu głównego, aby zarządzać jednym dotknięciem.', tabNew: 'Nowa Restauracja',
+    tabLogin: 'Mam już konto', loginTitle: 'Logowanie Restauracji',
+    loginPlaceholder: 'WhatsApp lub Nazwa Restauracji', entering: 'Logowanie...',
+    enterBtn: 'Wejdź do Panelu', errNotFound: 'Nie znaleziono restauracji lub błędny PIN.',
+    gateTitle: 'Ekskluzywna Karta VIP',
+    gateSub: 'Aby aktywować darmową Kartę VIP, zeskanuj kod QR w restauracji partnerskiej.',
+    gateHaveCard: 'Masz już Kartę VIP? Wpisz swój numer:', gateBtn: 'Otwórz Moją Kartę',
+    gateErr: 'Nie znaleziono karty. Zeskanuj kod QR restauracji!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
+  }
+};
+export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
   const [tab, setTab] = useState('register');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
-  const en = lang === 'en';
+  const t = PT_TEXT[lang] || PT_TEXT.en;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -17,69 +103,67 @@ export function PartnerPortal({ lang = 'pt', onLoginSuccess, onGoClient }) {
       const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact, pin }) });
       const { data: found, error } = await res.json();
       setLoading(false);
-      if (error) return alert('Erro DB: ' + error.message);
-      if (!found) return alert(en ? 'Restaurant not found or wrong PIN.' : 'Restaurante não encontrado ou PIN incorreto.');
+      if (error) return alert('Error DB: ' + error.message);
+      if (!found) return alert(t.errNotFound);
       localStorage.setItem('garfo_rest_id', found.id);
       localStorage.setItem('garfo_rest_name', found.name);
       onLoginSuccess(found.id, found.name);
-    } catch (err) { setLoading(false); alert('Erro: ' + err.message); }
+    } catch (err) { setLoading(false); alert('Error: ' + err.message); }
   };
 
   return (
     <div className="stack">
       <button type="button" onClick={onGoClient} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#355245', background: 'transparent', padding: 0 }}>
-        <ArrowLeft size={16}/> {en ? 'Back to Client Card' : 'Voltar ao Cartão Cliente'}
+        <ArrowLeft size={16}/> {t.backClient}
       </button>
       <div className="card-box" style={{ background: '#1C2420', color: '#fff' }}>
         <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Store size={20} color="#E3CBB3"/> {en ? 'TheYep PRO — For Restaurants' : 'TheYep PRO — Para Restaurantes'}
+          <Store size={20} color="#E3CBB3"/> {t.heroTitle}
         </strong>
-        <p style={{ fontSize: 12, color: '#D0D7D4', marginTop: 6 }}>
-          {en ? 'Digital VIP Card, QR Code for tables, daily menus and automatic loyalty.' : 'Cartão VIP digital, QR Code para mesas, menus diários e fidelização automática.'}
-        </p>
+        <p style={{ fontSize: 12, color: '#D0D7D4', marginTop: 6 }}>{t.heroSub}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 11, color: '#E3CBB3' }}>
-          <Smartphone size={14}/> {en ? 'Save to Home Screen to manage with 1 tap.' : 'Guarda no ecrã inicial para gerir tudo com 1 toque.'}
+          <Smartphone size={14}/> {t.heroTip}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => setTab('register')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'register' ? '#355245' : '#E6ECE8', color: tab === 'register' ? '#fff' : '#1C2420' }}>{en ? 'New Restaurant' : 'Novo Restaurante'}</button>
-        <button type="button" onClick={() => setTab('login')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'login' ? '#355245' : '#E6ECE8', color: tab === 'login' ? '#fff' : '#1C2420' }}>{en ? 'I have an account' : 'Já tenho conta'}</button>
+        <button type="button" onClick={() => setTab('register')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'register' ? '#355245' : '#E6ECE8', color: tab === 'register' ? '#fff' : '#1C2420' }}>{t.tabNew}</button>
+        <button type="button" onClick={() => setTab('login')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'login' ? '#355245' : '#E6ECE8', color: tab === 'login' ? '#fff' : '#1C2420' }}>{t.tabLogin}</button>
       </div>
       {tab === 'register' ? <SetupRestaurant lang={lang} onComplete={onLoginSuccess} /> : (
         <form onSubmit={handleLogin} className="card-box stack">
-          <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {en ? 'Restaurant Login' : 'Entrar no Painel'}</h2>
-          <input type="text" placeholder={en ? 'WhatsApp or Restaurant Name' : 'WhatsApp ou Nome do Restaurante'} value={contact} onChange={e => setContact(e.target.value)} required />
+          <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {t.loginTitle}</h2>
+          <input type="text" placeholder={t.loginPlaceholder} value={contact} onChange={e => setContact(e.target.value)} required />
           <input type="password" placeholder="PIN / Password" value={pin} onChange={e => setPin(e.target.value)} required />
-          <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{loading ? 'A entrar...' : (en ? 'Enter Dashboard' : 'Entrar no Painel')}</button>
+          <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{loading ? t.entering : t.enterBtn}</button>
         </form>
       )}
     </div>
   );
 }
 
-export function ClientNoQrGate({ lang = 'pt', onLoginClient, onGoPartner }) {
+export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
   const [phone, setPhone] = useState('');
-  const en = lang === 'en';
+  const t = PT_TEXT[lang] || PT_TEXT.en;
   const handleCheck = async (e) => {
     e.preventDefault();
     const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'client_login', phone }) });
     const { data: found, error } = await res.json();
-    if (error || !found) return alert(en ? 'No VIP Card found. Scan a restaurant QR Code!' : 'Nenhum cartão encontrado. Lê o QR Code num restaurante parceiro!');
+    if (error || !found) return alert(t.gateErr);
     onLoginClient(found);
   };
   return (
     <div className="stack">
       <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
         <div style={{ padding: 14, background: '#F6F7F4', borderRadius: 16 }}><QrCode size={42} color="#355245"/></div>
-        <h2 style={{ fontSize: 18 }}>{en ? 'Exclusive VIP Card' : 'Cartão VIP Exclusivo'}</h2>
-        <p style={{ fontSize: 13, color: '#4A5550' }}>{en ? 'To activate your free VIP Card, scan the QR Code inside a partner restaurant.' : 'Para ativar o teu Cartão VIP gratuito, lê com a câmara o QR Code num restaurante parceiro.'}</p>
+        <h2 style={{ fontSize: 18 }}>{t.gateTitle}</h2>
+        <p style={{ fontSize: 13, color: '#4A5550' }}>{t.gateSub}</p>
       </div>
       <form onSubmit={handleCheck} className="card-box stack">
-        <strong style={{ fontSize: 14 }}>{en ? 'Already have a VIP Card? Enter your number:' : 'Já tens Cartão VIP? Entra com o teu número:'}</strong>
-        <input type="tel" placeholder="WhatsApp (ex. +351 912345678)" value={phone} onChange={e => setPhone(e.target.value)} required />
-        <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{en ? 'Access My Card' : 'Aceder ao Meu Cartão'}</button>
+        <strong style={{ fontSize: 14 }}>{t.gateHaveCard}</strong>
+        <input type="tel" placeholder="WhatsApp (e.g. +351 912345678)" value={phone} onChange={e => setPhone(e.target.value)} required />
+        <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.gateBtn}</button>
       </form>
-      <button type="button" onClick={onGoPartner} style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}>{en ? 'Restaurant owner? Access here' : 'És proprietário de um restaurante? Acede aqui'}</button>
+      <button type="button" onClick={onGoPartner} style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}>{t.gateOwner}</button>
     </div>
   );
 }

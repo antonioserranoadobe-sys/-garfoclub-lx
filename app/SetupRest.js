@@ -1,93 +1,219 @@
 'use client';
-import React, { useState } from 'react';
-import { Store, CheckCircle2, Sparkles, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Award, Send, ArrowLeft, Utensils, Trash2, Edit2, Eye } from 'lucide-react';
 import { supabase } from './db';
 
-const PARTNER_PREFIXES = [
-  { code: '351', label: '🇵🇹 +351' },
-  { code: '39', label: '🇮🇹 +39' },
-  { code: '34', label: '🇪🇸 +34' },
-  { code: '33', label: '🇫🇷 +33' },
-  { code: '49', label: '🇩🇪 +49' },
-  { code: '48', label: '🇵🇱 +48' },
-  { code: '44', label: '🇬🇧 +44' },
+const CAT_GROUPS = [
+  { key: 'lunch_today', label: '🍽️ Menu Executivo (Almoço)' },
+  { key: 'aperitivo', label: '🍸 Aperitivi & Cocktails' },
+  { key: 'entradas', label: '🥗 Antipasti / Starters' },
+  { key: 'primi', label: '🍝 Primi Piatti' },
+  { key: 'secondi', label: '🥩 Secondi Piatti' },
+  { key: 'contorni', label: '🥔 Contorni' },
+  { key: 'dessert', label: '🍰 Dessert' },
+  { key: 'vino_bianco', label: '🥂 Vini Bianchi' },
+  { key: 'vino_rosso', label: '🍷 Vini Rossi' },
+  { key: 'bibite', label: '🥤 Bibite & Acqua' },
+  { key: 'dinner', label: '🌙 Menu Cena' },
+  { key: 'offer', label: '🏷️ Oferta Especial' },
+  { key: 'bonus', label: '🎁 Vale / Prémio Pontos' },
+  { key: 'menu', label: '📖 Outros Pratos' }
 ];
 
-export function SetupRestaurant({ onComplete }) {
-  const [name, setName] = useState('');
-  const [prefix, setPrefix] = useState('351');
-  const [contact, setContact] = useState('');
-  const [pin, setPin] = useState('');
-  const [plan, setPlan] = useState('pro');
-  const [createdId, setCreatedId] = useState('');
-  const [loading, setLoading] = useState(false);
+export function MerchantForms({ restId, reloadItems }) {
+  const [myItems, setMyItems] = useState([]);
+  const [editId, setEditId] = useState(null);
+  const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
+  const [val, setVal] = useState('');
+  const [cat, setCat] = useState('aperitivo');
+  const [lPrice, setLPrice] = useState('11.90');
+  const [lStart, setLStart] = useState('Sopa do dia, Salada mista');
+  const [lMain, setLMain] = useState('Bacalhau à Brás, Frango Grelhado, Bitoque');
+  const [lDrink, setLDrink] = useState('Água + Café');
+  const editFormRef = useRef(null);
 
-  const handleCreate = async (e) => {
+  const loadMyItems = async () => {
+    if (!restId) return;
+    const { data, error } = await supabase
+      .from('items')
+      .select('*')
+      .eq('restaurant_id', restId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Erro ao carregar itens:', error);
+      return;
+    }
+
+    if (data) {
+      setMyItems(data);
+      const savedLunch = data.find(i => i.category === 'lunch_today');
+      if (savedLunch) {
+        if (savedLunch.price !== undefined && savedLunch.price !== null) {
+          setLPrice(String(savedLunch.price));
+        }
+        if (savedLunch.description) {
+          const parts = savedLunch.description.split('|').map(s => s.trim());
+          if (parts[0]) setLStart(parts[0]);
+          if (parts[1]) setLMain(parts[1]);
+          if (parts[2]) setLDrink(parts[2]);
+        }
+      }
+    }
+  };
+  useEffect(() => { loadMyItems(); }, [restId]);
+
+  const saveLunchMenu = async (e) => {
     e.preventDefault();
-    if (pin.trim().length < 4) return alert('Escolhe um PIN com pelo menos 4 caracteres!');
-    setLoading(true);
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
-    const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
-    const cleanPhone = '+' + prefix + contact.replace(/[^0-9]/g, '').replace(/^0+/, '');
-    const { error } = await supabase.from('restaurants').insert([{
-      id, name: name.trim(), owner_contact: cleanPhone, staff_pin: pin.trim()
-    }]);
-    setLoading(false);
-    if (error) return alert('Erro: ' + error.message);
-    localStorage.setItem('garfo_rest_id', id);
-    localStorage.setItem('garfo_rest_name', name.trim());
-    setCreatedId(id);
+    if (!restId) return alert('Erro: restaurante não identificado.');
+
+    const { error: delError } = await supabase
+      .from('items')
+      .delete()
+      .eq('restaurant_id', restId)
+      .eq('category', 'lunch_today');
+
+    if (delError) {
+      console.error(delError);
+      return alert('Erro ao limpar almoço anterior: ' + delError.message);
+    }
+
+    const { error: insError } = await supabase
+      .from('items')
+      .insert([{
+        restaurant_id: restId,
+        title: 'Menu Almoço Executivo',
+        description: `${lStart} | ${lMain} | ${lDrink}`,
+        price: parseFloat(lPrice) || 11.90,
+        category: 'lunch_today'
+      }]);
+
+    if (insError) {
+      console.error(insError);
+      return alert('Erro ao guardar almoço: ' + insError.message);
+    }
+
+    await loadMyItems();
+    if (reloadItems) reloadItems();
+    alert('Menu Executivo guardado e publicado!');
   };
 
-  if (createdId) {
-    const wlUrl = `/r/${createdId}?name=${encodeURIComponent(name.trim())}`;
-    return (
-      <div className="card-box stack" style={{ textAlign: 'center' }}>
-        <CheckCircle2 size={36} color="#355245" style={{ margin: '0 auto' }} />
-        <h2 style={{ fontSize: 18 }}>Conta Criada com Sucesso!</h2>
-        <p style={{ fontSize: 13, color: '#555' }}>
-          {plan === 'whitelabel' ? 'A tua App White Label está pronta. Abre o teu link exclusivo e instala o ícone personalizado:' : 'O teu painel TheYep PRO está pronto:'}
-        </p>
-        {plan === 'whitelabel' && (
-          <a href={wlUrl} className="btn-qr" style={{ justifyContent: 'center', padding: 14, textDecoration: 'none' }}>
-            <ExternalLink size={16} /> Abrir App White Label ({name.trim()})
-          </a>
-        )}
-        <button onClick={() => onComplete(createdId, name.trim())} style={{ padding: 12, borderRadius: 10, border: '1px solid #ccc', background: '#fff' }}>
-          Ir para o Painel de Gestão
-        </button>
-      </div>
-    );
-  }
+  const saveItem = async (e) => {
+    e.preventDefault();
+    if (editId) await supabase.from('items').delete().eq('id', editId);
+    await supabase.from('items').insert([{ restaurant_id: restId, title, description: desc, price: parseFloat(val) || 0, category: cat, points_required: parseInt(val) || 30 }]);
+    setEditId(null); setTitle(''); setDesc(''); setVal(''); loadMyItems(); reloadItems(); alert('Guardado!');
+  };
+
+  const startEdit = (it) => {
+    setEditId(it.id);
+    setCat(it.category);
+    setTitle(it.title);
+    setDesc(it.description || '');
+    setVal(String(it.price || it.points_required || ''));
+    if (editFormRef.current) {
+      editFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const removeItem = async (id) => {
+    await supabase.from('items').delete().eq('id', id);
+    loadMyItems();
+    reloadItems();
+  };
+
+  const knownKeys = CAT_GROUPS.map(g => g.key);
+  const uncategorizedItems = myItems.filter(it => !knownKeys.includes(it.category));
 
   return (
-    <form onSubmit={handleCreate} className="card-box stack">
-      <div style={{ background: '#EFE6DD', padding: '10px 12px', borderRadius: 10, fontSize: 12, color: '#1C2420', display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Sparkles size={18} color="#C06C52" />
-        <span><strong>14 dias grátis:</strong> Cria o teu QR Code, menu e cartão VIP agora!</span>
-      </div>
-      <h2 style={{ fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Store size={20} color="#C06C52"/> Criar Conta do Restaurante
-      </h2>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => setPlan('pro')} style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'pro' ? '2px solid #355245' : '1px solid #ddd', background: plan === 'pro' ? '#EBF2EE' : '#fff', fontSize: 12, fontWeight: 700 }}>
-          TheYep PRO (Basic)
-        </button>
-        <button type="button" onClick={() => setPlan('whitelabel')} style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'whitelabel' ? '2px solid #C06C52' : '1px solid #ddd', background: plan === 'whitelabel' ? '#EFE6DD' : '#fff', fontSize: 12, fontWeight: 700 }}>
-          White Label (Logo Próprio)
-        </button>
-      </div>
-      <input type="text" placeholder="Nome do Restaurante (ex. Tasca da Alfama)" value={name} onChange={e => setName(e.target.value)} required />
-      <div style={{ display: 'flex', gap: 6 }}>
-        <select value={prefix} onChange={e => setPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
-          {PARTNER_PREFIXES.map(p => <option key={p.code} value={p.code}>{p.label}</option>)}
+    <div className="stack">
+      <form onSubmit={saveLunchMenu} className="card-box stack">
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52"/> 1. Menu Executivo (Almoço)</strong>
+        <input type="number" step="0.01" placeholder="Preço €" value={lPrice} onChange={e => setLPrice(e.target.value)} />
+        <input type="text" placeholder="Antipasti / Starters" value={lStart} onChange={e => setLStart(e.target.value)} />
+        <input type="text" placeholder="Pratos principais" value={lMain} onChange={e => setLMain(e.target.value)} />
+        <input type="text" placeholder="Bebida & Café" value={lDrink} onChange={e => setLDrink(e.target.value)} />
+        <button type="submit" className="btn-dark">Guardar & Publicar Almoço</button>
+      </form>
+
+      <form ref={editFormRef} onSubmit={saveItem} className="card-box stack">
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? 'Editar Item' : '2. Adicionar Prato / Bebida / Oferta'}</strong>
+        <select value={cat} onChange={e => setCat(e.target.value)}>
+          <option value="aperitivo">🍸 Aperitivi & Cocktails</option>
+          <option value="entradas">🥗 Antipasti / Starters</option>
+          <option value="primi">🍝 Primi Piatti</option>
+          <option value="secondi">🥩 Secondi Piatti</option>
+          <option value="contorni">🥔 Contorni</option>
+          <option value="dessert">🍰 Dessert</option>
+          <option value="vino_bianco">🥂 Vini Bianchi</option>
+          <option value="vino_rosso">🍷 Vini Rossi</option>
+          <option value="bibite">🥤 Bibite & Acqua</option>
+          <option value="dinner">🌙 Menu Cena</option>
+          <option value="offer">🏷️ Oferta Especial</option>
+          <option value="bonus">🎁 Vale / Prémio Pontos</option>
         </select>
-        <input type="tel" placeholder="WhatsApp (ex. 912345678)" value={contact} onChange={e => setContact(e.target.value)} style={{ flex: 1, marginTop: 0 }} required />
-      </div>
-      <input type="text" placeholder="Cria o teu PIN de Acesso (mín. 4 dígitos)" value={pin} onChange={e => setPin(e.target.value)} required />
-      <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>
-        <CheckCircle2 size={16}/> {loading ? 'A ativar...' : 'Começar Teste Grátis'}
-      </button>
-    </form>
+        <input type="text" placeholder="Nome" value={title} onChange={e => setTitle(e.target.value)} required />
+        <input type="text" placeholder="Descrição" value={desc} onChange={e => setDesc(e.target.value)} />
+        {cat !== 'offer' && <input type="number" step="0.01" placeholder="Preço € ou Pontos" value={val} onChange={e => setVal(e.target.value)} />}
+        {title && <div style={{ background: '#F6F7F4', padding: 10, borderRadius: 10, fontSize: 12, border: '1px dashed #C06C52' }}><Eye size={13} style={{ verticalAlign: 'middle' }}/> <strong>{title}</strong> {val ? `(${val})` : ''}</div>}
+        <button type="submit" className="btn-dark">{editId ? 'Guardar Alterações' : 'Guardar & Publicar'}</button>
+      </form>
+
+      {myItems.length > 0 && (
+        <div className="card-box stack">
+          <strong>Publicados ({myItems.length})</strong>
+          {CAT_GROUPS.filter(g => myItems.some(it => it.category === g.key)).map(g => (
+            <div key={g.key} className="stack" style={{ marginTop: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#355245', background: '#EBF2EE', padding: '5px 8px', borderRadius: 6 }}>
+                {g.label}
+              </div>
+              {myItems.filter(it => it.category === g.key).map(it => (
+                <div key={it.id} className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 6, gap: 8 }}>
+                  <div style={{ fontSize: 12 }}>
+                    <strong>{it.title}</strong> {it.price > 0 ? `— ${it.price}€` : ''}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {it.category !== 'lunch_today' && (
+                      <button type="button" onClick={() => startEdit(it)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 6 }}>
+                        <Edit2 size={14}/>
+                      </button>
+                    )}
+                    <button type="button" onClick={() => removeItem(it.id)} style={{ padding: 6, background: '#FDE8E8', color: '#B91C1C', borderRadius: 6 }}>
+                      <Trash2 size={14}/>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+
+          {uncategorizedItems.length > 0 && (
+            <div className="stack" style={{ marginTop: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#355245', background: '#EBF2EE', padding: '5px 8px', borderRadius: 6 }}>
+                📌 Outros
+              </div>
+              {uncategorizedItems.map(it => (
+                <div key={it.id} className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 6, gap: 8 }}>
+                  <div style={{ fontSize: 12 }}>
+                    <strong>{it.title}</strong> [{it.category}] {it.price > 0 ? `— ${it.price}€` : ''}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button type="button" onClick={() => startEdit(it)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 6 }}>
+                      <Edit2 size={14}/>
+                    </button>
+                    <button type="button" onClick={() => removeItem(it.id)} style={{ padding: 6, background: '#FDE8E8', color: '#B91C1C', borderRadius: 6 }}>
+                      <Trash2 size={14}/>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
+
+export function ChatBox({ clientQr, restId, isMerchant, onBack }) {

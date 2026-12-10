@@ -38,12 +38,19 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
     await supabase.from('orders').insert([{ restaurant_id: client.restaurant_id, client_qr: client.qr_code, client_name: client.full_name, item_title: m.title, price: m.price }]);
     loadAll(client.qr_code); setTab('orders');
   };
+
   const menuCats = [
-    { key: 'entradas', label: '🥗 Antipasti / Starters' }, { key: 'primi', label: '🍝 Primeiros Pratos' },
-    { key: 'secondi', label: '🥩 Pratos Principais' }, { key: 'contorni', label: '🥔 Acompanhamentos' },
-    { key: 'dessert', label: '🍰 Sobremesas' }, { key: 'aperitivo', label: '🍸 Cocktails & Aperitivos' },
-    { key: 'vino_bianco', label: '🥂 Vinho Branco' }, { key: 'vino_rosso', label: '🍷 Vinho Tinto' },
-    { key: 'dinner', label: '🌙 Menu Jantar' }, { key: 'menu', label: '📖 Outros Pratos' }
+    { key: 'aperitivo', label: '🍸 Aperitivi & Cocktails' },
+    { key: 'entradas', label: '🥗 Antipasti / Starters' },
+    { key: 'primi', label: '🍝 Primeiros Pratos' },
+    { key: 'secondi', label: '🥩 Pratos Principais' },
+    { key: 'contorni', label: '🥔 Acompanhamentos' },
+    { key: 'dessert', label: '🍰 Sobremesas' },
+    { key: 'vino_bianco', label: '🥂 Vinho Branco' },
+    { key: 'vino_rosso', label: '🍷 Vinho Tinto' },
+    { key: 'bibite', label: '🥤 Bibite & Acqua' },
+    { key: 'dinner', label: '🌙 Menu Jantar' },
+    { key: 'menu', label: '📖 Outros Pratos' }
   ];
 
   return (

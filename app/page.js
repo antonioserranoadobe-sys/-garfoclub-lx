@@ -181,10 +181,11 @@ export default function GarfoClubApp() {
           </div>
         )}
         {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && <SubTabs tab={tab} setTab={setTab} client={client} restId={restId} items={items} orders={orders} loadAll={loadAll} t={t} />}
-        {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} />}
-        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} t={t} />}
-        {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} isMerchant={true} onBack={() => setTab('home')} />}
+        {role === 'client' && client && tab === 'chat' && <ChatBox clientQr={client.qr_code} restId={restId} isMerchant={false} onBack={() => setTab('home')} lang={lang} />}
+        {role === 'merchant' && tab !== 'chat' && <MerchantPanel restId={restId} restName={restName} reloadItems={() => loadAll(null, restId)} setTab={setTab} lang={lang} />}
+        {role === 'merchant' && tab === 'chat' && <ChatBox restId={restId} isMerchant={true} onBack={() => setTab('home')} lang={lang} />}
       </main>
     </div>
   );
 }
+

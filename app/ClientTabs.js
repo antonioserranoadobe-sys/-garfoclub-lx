@@ -40,17 +40,17 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
   };
 
   const menuCats = [
-    { key: 'aperitivo', label: '🍸 Aperitivi & Cocktails' },
-    { key: 'entradas', label: '🥗 Antipasti / Starters' },
-    { key: 'primi', label: '🍝 Primeiros Pratos' },
-    { key: 'secondi', label: '🥩 Pratos Principais' },
-    { key: 'contorni', label: '🥔 Acompanhamentos' },
-    { key: 'dessert', label: '🍰 Sobremesas' },
-    { key: 'vino_bianco', label: '🥂 Vinho Branco' },
-    { key: 'vino_rosso', label: '🍷 Vinho Tinto' },
-    { key: 'bibite', label: '🥤 Bibite & Acqua' },
-    { key: 'dinner', label: '🌙 Menu Jantar' },
-    { key: 'menu', label: '📖 Outros Pratos' }
+    { key: 'aperitivo', label: t.catAperitivo || '🍸 Aperitivi & Cocktails' },
+    { key: 'entradas', label: t.catEntradas || '🥗 Antipasti / Starters' },
+    { key: 'primi', label: t.catPrimi || '🍝 Primi Piatti' },
+    { key: 'secondi', label: t.catSecondi || '🥩 Secondi Piatti' },
+    { key: 'contorni', label: t.catContorni || '🥔 Contorni' },
+    { key: 'dessert', label: t.catDessert || '🍰 Dessert' },
+    { key: 'vino_bianco', label: t.catVinoBianco || '🥂 Vini Bianchi' },
+    { key: 'vino_rosso', label: t.catVinoRosso || '🍷 Vini Rossi' },
+    { key: 'bibite', label: t.catBibite || '🥤 Bibite & Acqua' },
+    { key: 'dinner', label: t.catDinner || '🌙 Menu Cena' },
+    { key: 'menu', label: t.catMenu || '📖 Outros Pratos' }
   ];
 
   return (
@@ -61,7 +61,7 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
       {tab === 'menu' && (
         <div className="stack">
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
-            <button onClick={() => setCatFilter('ALL')} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === 'ALL' ? '#355245' : '#E6ECE8', color: catFilter === 'ALL' ? '#fff' : '#1C2420' }}>Todos</button>
+            <button onClick={() => setCatFilter('ALL')} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === 'ALL' ? '#355245' : '#E6ECE8', color: catFilter === 'ALL' ? '#fff' : '#1C2420' }}>{t.allCats || 'Todos'}</button>
             {menuCats.filter(c => items.some(i => i.category === c.key)).map(c => (
               <button key={c.key} onClick={() => setCatFilter(c.key)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === c.key ? '#355245' : '#E6ECE8', color: catFilter === c.key ? '#fff' : '#1C2420' }}>{c.label}</button>
             ))}
@@ -71,7 +71,7 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
               <strong style={{ fontSize: 14, color: '#355245', marginTop: 4 }}>{c.label}</strong>
               {items.filter(i => i.category === c.key).map(m => (
                 <div key={m.id} className="card-box row-between" style={{ cursor: 'pointer' }} onClick={() => setSelectedDish(m)}>
-                  <div><h3>{m.title}</h3><span style={{ fontSize: 11, color: '#5C7F70', textDecoration: 'underline' }}>Ver detalhes</span><div style={{ marginTop: 4 }}><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div></div>
+                  <div><h3>{m.title}</h3><span style={{ fontSize: 11, color: '#5C7F70', textDecoration: 'underline' }}>{t.viewDetails || 'Ver detalhes'}</span><div style={{ marginTop: 4 }}><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div></div>
                   <button onClick={(e) => { e.stopPropagation(); orderItem(m); }} className="btn-dark">{t.orderBtn}</button>
                 </div>
               ))}
@@ -83,7 +83,7 @@ export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
         <div onClick={() => setSelectedDish(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
           <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 380, background: '#fff', padding: 20 }}>
             <div className="row-between"><h3>{selectedDish.title}</h3><button onClick={() => setSelectedDish(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
-            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{selectedDish.description || 'Preparado na hora com ingredientes frescos selecionados pelo chef.'}</p>
+            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{selectedDish.description || t.defaultDesc || 'Preparado na hora com ingredientes frescos selecionados pelo chef.'}</p>
             <strong style={{ fontSize: 18, color: '#A6563E' }}>€ {Number(selectedDish.price).toFixed(2)}</strong>
             <button onClick={() => orderItem(selectedDish)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.orderBtn}</button>
           </div>

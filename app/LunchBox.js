@@ -1,144 +1,100 @@
 'use client';
-import React, { useState, useEffect } from 'react';
-import { Utensils, CheckCircle2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { CreditCard, Gift, Tag, MessageCircle, Sparkles, Utensils, ArrowLeft, X } from 'lucide-react';
+import { LunchSection } from './LunchBox';
+import { supabase } from './db';
 
-const LB_TEXT = {
-  en: {
-    cardTitle: 'Lunch Card 5+1 Free', lunches: 'Lunches', free: 'FREE',
-    step1: '1. Starter (tap to view):', step2: '2. Main Course (tap to view):', step3: '3. Drink & Coffee:',
-    orderFree: 'Order 6th Lunch FREE!', orderExec: 'Order Executive Menu',
-    catStart: 'Executive Menu Starter', catMain: 'Executive Menu Main Course',
-    modalDesc: 'Included in today’s Executive Menu (Starter, Main Course, Water & Coffee for €',
-    confirmBtn: 'Confirm Choice'
-  },
-  pt: {
-    cardTitle: 'Cartão Almoço 5+1 Grátis', lunches: 'Almoços', free: 'GRÁTIS',
-    step1: '1. Entrada (toca para ver):', step2: '2. Prato Principal (toca para ver):', step3: '3. Bebida & Café:',
-    orderFree: 'Pedir 6º Almoço GRÁTIS!', orderExec: 'Pedir Menu Executivo',
-    catStart: 'Entrada do Menu Executivo', catMain: 'Prato Principal do Menu Executivo',
-    modalDesc: 'Opção incluída no Menu Executivo do dia (com Entrada, Prato Principal, Água e Café por €',
-    confirmBtn: 'Confirmar Escolha'
-  },
-  it: {
-    cardTitle: 'Tessera Pranzo 5+1 Gratis', lunches: 'Pranzi', free: 'GRATIS',
-    step1: '1. Antipasto (tocca per vedere):', step2: '2. Piatto Principale (tocca per vedere):', step3: '3. Bevanda & Caffè:',
-    orderFree: 'Ordina 6° Pranzo GRATIS!', orderExec: 'Ordina Menu Pranzo',
-    catStart: 'Antipasto del Menu Pranzo', catMain: 'Piatto Principale del Menu Pranzo',
-    modalDesc: 'Opzione inclusa nel Menu Pranzo del giorno (Antipasto, Piatto Principale, Acqua e Caffè a €',
-    confirmBtn: 'Conferma Scelta'
-  },
-  es: {
-    cardTitle: 'Tarjeta Almuerzo 5+1 Gratis', lunches: 'Almuerzos', free: 'GRATIS',
-    step1: '1. Entrante (toca para ver):', step2: '2. Plato Principal (toca para ver):', step3: '3. Bebida y Café:',
-    orderFree: '¡Pedir 6º Almuerzo GRATIS!', orderExec: 'Pedir Menú Ejecutivo',
-    catStart: 'Entrante del Menú Ejecutivo', catMain: 'Plato Principal del Menú Ejecutivo',
-    modalDesc: 'Opción incluida en el Menú Ejecutivo del día (Entrante, Plato Principal, Agua y Café por €',
-    confirmBtn: 'Confirmar Elección'
-  },
-  fr: {
-    cardTitle: 'Carte Déjeuner 5+1 Gratuit', lunches: 'Déjeuners', free: 'GRATUIT',
-    step1: '1. Entrée (appuyez pour voir) :', step2: '2. Plat Principal (appuyez pour voir) :', step3: '3. Boisson & Café :',
-    orderFree: 'Commander 6e Déjeuner GRATUIT !', orderExec: 'Commander Menu Déjeuner',
-    catStart: 'Entrée du Menu Déjeuner', catMain: 'Plat Principal du Menu Déjeuner',
-    modalDesc: 'Option incluse dans le Menu Déjeuner du jour (Entrée, Plat Principal, Eau et Café pour €',
-    confirmBtn: 'Confirmer le Choix'
-  },
-  de: {
-    cardTitle: 'Mittagskarte 5+1 Gratis', lunches: 'Mittagessen', free: 'GRATIS',
-    step1: '1. Vorspeise (tippen zum Ansehen):', step2: '2. Hauptgericht (tippen zum Ansehen):', step3: '3. Getränk & Kaffee:',
-    orderFree: '6. Mittagessen GRATIS bestellen!', orderExec: 'Mittagsmenü bestellen',
-    catStart: 'Vorspeise im Mittagsmenü', catMain: 'Hauptgericht im Mittagsmenü',
-    modalDesc: 'Im heutigen Mittagsmenü enthalten (Vorspeise, Hauptgericht, Wasser & Kaffee für €',
-    confirmBtn: 'Auswahl bestätigen'
-  },
-  pl: {
-    cardTitle: 'Karta Obiadowa 5+1 Gratis', lunches: 'Obiady', free: 'GRATIS',
-    step1: '1. Przystawka (dotknij, aby zobaczyć):', step2: '2. Danie Główne (dotknij, aby zobaczyć):', step3: '3. Napój i Kawa:',
-    orderFree: 'Zamów 6. Obiad GRATIS!', orderExec: 'Zamów Menu Obiadowe',
-    catStart: 'Przystawka w Menu Obiadowym', catMain: 'Danie Główne w Menu Obiadowym',
-    modalDesc: 'Wliczone w dzisiejsze Menu Obiadowe (Przystawka, Danie Główne, Woda i Kawa za €',
-    confirmBtn: 'Potwierdź Wybór'
-  }
-};
-export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
-  const t = LB_TEXT[lang] || LB_TEXT.en;
-  const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
-  const starters = (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
-  const mains = (parts[1] || 'Prato do dia').split(',').map(s => s.trim());
-  const drinks = (parts[2] || 'Água + Café').split(',').map(s => s.trim());
+export function ClientHome({ client, restName, restId, items, setTab, loadAll, t, lang = 'en' }) {
+  return (
+    <div className="stack">
+      <div onClick={() => setTab('card')} className="vip-card">
+        <div className="row-between" style={{ marginBottom: 20 }}>
+          <div><p style={{ fontSize: 11, color: '#D5E2DC', fontWeight: 700 }}>{restName.toUpperCase()}</p><h2 style={{ fontSize: 20 }}>{client.full_name}</h2></div>
+          <div className="pill-pts">{t.pts} {client.points}</div>
+        </div>
+        <div className="row-between"><span style={{ fontFamily: 'monospace', color: '#D5E2DC' }}>{client.qr_code}</span><span className="btn-qr">{t.showQr} <CreditCard size={14}/></span></div>
+      </div>
+      <LunchSection lang={lang} stamps={client.lunch_stamps} lunchItem={items.find(i => i.category === 'lunch_today')} onOrderLunch={async (title, price) => { await supabase.from('orders').insert([{ restaurant_id: restId, client_qr: client.qr_code, client_name: client.full_name, item_title: title, price }]); loadAll(client.qr_code, restId); setTab('orders'); }} />
+      <div className="grid-3">
+        <button onClick={() => setTab('offers')} className="tile c-sage-pastel"><Tag size={24}/><span>{t.offers}</span></button>
+        <button onClick={() => setTab('card')} className="tile c-terracotta"><CreditCard size={24}/><span>{t.myCard}</span></button>
+        <button onClick={() => setTab('bonus')} className="tile c-sage-med"><Gift size={24}/><span>{t.myBonus}</span></button>
+        <button onClick={() => setTab('menu')} className="tile c-ochre"><Utensils size={24}/><span>{t.menu}</span></button>
+        <button onClick={() => setTab('instawin')} className="tile c-sage-leaf"><Sparkles size={24}/><span>{t.instaWin}</span></button>
+        <button onClick={() => setTab('chat')} className="tile c-sage-dust"><MessageCircle size={24}/><span>{t.chat}</span></button>
+      </div>
+    </div>
+  );
+}
 
-  const [selS, setSelS] = useState(starters[0]);
-  const [selM, setSelM] = useState(mains[0]);
-  const [selD, setSelD] = useState(drinks[0]);
-  const [dishInfo, setDishInfo] = useState(null);
+export function SubTabs({ tab, setTab, client, items, orders, loadAll, t }) {
+  const [scratched, setScratched] = useState(false);
+  const [prize, setPrize] = useState(0);
+  const [selectedDish, setSelectedDish] = useState(null);
+  const [catFilter, setCatFilter] = useState('ALL');
 
-  useEffect(() => {
-    setSelS(starters[0]);
-    setSelM(mains[0]);
-    setSelD(drinks[0]);
-  }, [lunchItem?.description]);
+  const orderItem = async (m) => {
+    setSelectedDish(null);
+    await supabase.from('orders').insert([{ restaurant_id: client.restaurant_id, client_qr: client.qr_code, client_name: client.full_name, item_title: m.title, price: m.price }]);
+    loadAll(client.qr_code); setTab('orders');
+  };
 
-  const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: t.catStart }); };
-  const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: t.catMain }); };
+  const tabTitles = {
+    offers: t.offersTitle, bonus: t.bonusTitle, menu: t.menuTitle, orders: t.ordersTitle, instawin: t.instaTitle
+  };
+
+  const menuCats = [
+    { key: 'aperitivo', label: t.catAperitivo || '🍸 Aperitifs & Cocktails' },
+    { key: 'entradas', label: t.catEntradas || '🥗 Starters' },
+    { key: 'primi', label: t.catPrimi || '🍝 First Courses' },
+    { key: 'secondi', label: t.catSecondi || '🥩 Main Courses' },
+    { key: 'contorni', label: t.catContorni || '🥔 Side Dishes' },
+    { key: 'dessert', label: t.catDessert || '🍰 Desserts' },
+    { key: 'vino_bianco', label: t.catVinoBianco || '🥂 White Wines' },
+    { key: 'vino_rosso', label: t.catVinoRosso || '🍷 Red Wines' },
+    { key: 'bibite', label: t.catBibite || '🥤 Soft Drinks & Water' },
+    { key: 'dinner', label: t.catDinner || '🌙 Dinner Menu' },
+    { key: 'menu', label: t.catMenu || '📖 Other Dishes' }
+  ];
 
   return (
     <div className="stack">
-      <div className="card-box" style={{ borderLeft: '4px solid #5C7F70' }}>
-        <div className="row-between" style={{ marginBottom: 8 }}>
-          <strong style={{ fontSize: 14, color: '#2F483D' }}>{t.cardTitle}</strong>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#C06C52' }}>{stamps}/5 {t.lunches}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
-          {[1, 2, 3, 4, 5, 6].map(n => (
-            <div key={n} style={{
-              padding: '8px 0', borderRadius: 10, textAlign: 'center', fontSize: 11, fontWeight: 800,
-              background: n === 6 ? (stamps >= 5 ? '#C06C52' : '#EFE6DD') : (n <= stamps ? '#5C7F70' : '#E6ECE8'),
-              color: (n <= stamps || (n === 6 && stamps >= 5)) ? '#fff' : '#1C2420'
-            }}>{n === 6 ? t.free : `${n}º`}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button onClick={() => setTab('home')} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><ArrowLeft size={18}/></button><h2 style={{ fontSize: 16 }}>{(tabTitles[tab] || tab).toUpperCase()}</h2></div>
+      {tab === 'offers' && items.filter(i => i.category === 'offer').map(o => <div key={o.id} className="card-box" style={{ borderLeft: '4px solid #C06C52' }}><h3>{o.title}</h3><p style={{ fontSize: 13, color: '#4A5550' }}>{o.description}</p></div>)}
+      {tab === 'bonus' && items.filter(i => i.category === 'bonus').map(b => <div key={b.id} className="card-box row-between"><div><h3>{b.title}</h3><strong style={{ fontSize: 12, color: '#355245' }}>{b.points_required} {t.pts}</strong></div><button onClick={async () => { if(client.points < b.points_required) return alert(t.noPts); await supabase.from('clients').update({ points: client.points - b.points_required }).eq('id', client.id); await supabase.from('orders').insert([{ restaurant_id: client.restaurant_id, client_qr: client.qr_code, client_name: client.full_name, item_title: 'BONUS: '+b.title, price: 0, status: t.activeCash }]); loadAll(client.qr_code); setTab('orders'); }} className="btn-dark">{t.redeem}</button></div>)}
+      {tab === 'menu' && (
+        <div className="stack">
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+            <button onClick={() => setCatFilter('ALL')} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === 'ALL' ? '#355245' : '#E6ECE8', color: catFilter === 'ALL' ? '#fff' : '#1C2420' }}>{t.allCats || 'All'}</button>
+            {menuCats.filter(c => items.some(i => i.category === c.key)).map(c => (
+              <button key={c.key} onClick={() => setCatFilter(c.key)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', background: catFilter === c.key ? '#355245' : '#E6ECE8', color: catFilter === c.key ? '#fff' : '#1C2420' }}>{c.label}</button>
+            ))}
+          </div>
+          {menuCats.filter(c => (catFilter === 'ALL' || catFilter === c.key) && items.some(i => i.category === c.key)).map(c => (
+            <div key={c.key} className="stack">
+              <strong style={{ fontSize: 14, color: '#355245', marginTop: 4 }}>{c.label}</strong>
+              {items.filter(i => i.category === c.key).map(m => (
+                <div key={m.id} className="card-box row-between" style={{ cursor: 'pointer' }} onClick={() => setSelectedDish(m)}>
+                  <div><h3>{m.title}</h3><span style={{ fontSize: 11, color: '#5C7F70', textDecoration: 'underline' }}>{t.viewDetails || 'View details'}</span><div style={{ marginTop: 4 }}><strong style={{ color: '#A6563E' }}>€ {Number(m.price).toFixed(2)}</strong></div></div>
+                  <button onClick={(e) => { e.stopPropagation(); orderItem(m); }} className="btn-dark">{t.orderBtn}</button>
+                </div>
+              ))}
+            </div>
           ))}
         </div>
-      </div>
-
-      {lunchItem && (
-        <div className="card-box stack">
-          <div className="row-between">
-            <h3 style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52"/> {lunchItem.title}</h3>
-            <strong style={{ color: '#A6563E', fontSize: 16 }}>€ {Number(lunchItem.price).toFixed(2)}</strong>
-          </div>
-          <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step1}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {starters.map(s => <button key={s} onClick={() => pickStarter(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button>)}
-            </div>
-          </div>
-          <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step2}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {mains.map(m => <button key={m} onClick={() => pickMain(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button>)}
-            </div>
-          </div>
-          <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step3}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {drinks.map(d => <button key={d} onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button>)}
-            </div>
-          </div>
-          <button onClick={() => onOrderLunch(`Executivo: ${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
-            <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
-          </button>
-        </div>
       )}
-
-      {dishInfo && (
-        <div onClick={() => setDishInfo(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
-          <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 360, background: '#fff', padding: 20 }}>
-            <div className="row-between"><span style={{ fontSize: 11, fontWeight: 700, color: '#C06C52' }}>{dishInfo.cat}</span><button onClick={() => setDishInfo(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
-            <h3 style={{ fontSize: 18 }}>{dishInfo.name}</h3>
-            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{t.modalDesc} {Number(lunchItem.price).toFixed(2)}).</p>
-            <button onClick={() => setDishInfo(null)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.confirmBtn}</button>
+      {selectedDish && (
+        <div onClick={() => setSelectedDish(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
+          <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 380, background: '#fff', padding: 20 }}>
+            <div className="row-between"><h3>{selectedDish.title}</h3><button onClick={() => setSelectedDish(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
+            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{selectedDish.description || t.defaultDesc}</p>
+            <strong style={{ fontSize: 18, color: '#A6563E' }}>€ {Number(selectedDish.price).toFixed(2)}</strong>
+            <button onClick={() => orderItem(selectedDish)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.orderBtn}</button>
           </div>
         </div>
       )}
+      {tab === 'orders' && orders.map(o => <div key={o.id} className="card-box row-between"><div><h3>{o.item_title}</h3><span style={{ fontSize: 11, background: '#D5E2DC', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>{o.status}</span></div><strong>€ {Number(o.price).toFixed(2)}</strong></div>)}
+      {tab === 'instawin' && <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}><Sparkles size={40} color="#C06C52" /><h3>{t.instaSub}</h3>{!scratched ? <button onClick={async () => { const w = Math.floor(Math.random()*15)+5; await supabase.from('clients').update({ points: client.points + w }).eq('id', client.id); setPrize(w); setScratched(true); loadAll(client.qr_code); }} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{t.playBtn}</button> : <div className="c-sand-light" style={{ padding: 14, borderRadius: 12, width: '100%' }}><strong>{t.wonMsg} +{prize} {t.pts}!</strong></div>}</div>}
     </div>
   );
 }

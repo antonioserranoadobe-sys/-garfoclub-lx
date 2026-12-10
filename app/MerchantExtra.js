@@ -17,17 +17,68 @@ export function MerchantForms({ restId, reloadItems }) {
 
   const loadMyItems = async () => {
     if (!restId) return;
-    const { data } = await supabase.from('items').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
-    if (data) setMyItems(data);
+    const { data, error } = await supabase
+      .from('items')
+      .select('*')
+      .eq('restaurant_id', restId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Erro ao carregar itens:', error);
+      return;
+    }
+
+    if (data) {
+      setMyItems(data);
+      const savedLunch = data.find(i => i.category === 'lunch_today');
+      if (savedLunch) {
+        if (savedLunch.price !== undefined && savedLunch.price !== null) {
+          setLPrice(String(savedLunch.price));
+        }
+        if (savedLunch.description) {
+          const parts = savedLunch.description.split('|').map(s => s.trim());
+          if (parts[0]) setLStart(parts[0]);
+          if (parts[1]) setLMain(parts[1]);
+          if (parts[2]) setLDrink(parts[2]);
+        }
+      }
+    }
   };
   useEffect(() => { loadMyItems(); }, [restId]);
 
   const saveLunchMenu = async (e) => {
     e.preventDefault();
-    const oldLunch = myItems.filter(i => i.category === 'lunch_today');
-    for (const item of oldLunch) await supabase.from('items').delete().eq('id', item.id);
-    await supabase.from('items').insert([{ restaurant_id: restId, title: 'Menu Almoço Executivo', description: `${lStart} | ${lMain} | ${lDrink}`, price: parseFloat(lPrice) || 11.90, category: 'lunch_today' }]);
-    loadMyItems(); reloadItems(); alert('Menu Executivo guardado e publicado!');
+    if (!restId) return alert('Erro: restaurante não identificado.');
+
+    const { error: delError } = await supabase
+      .from('items')
+      .delete()
+      .eq('restaurant_id', restId)
+      .eq('category', 'lunch_today');
+
+    if (delError) {
+      console.error(delError);
+      return alert('Erro ao limpar almoço anterior: ' + delError.message);
+    }
+
+    const { error: insError } = await supabase
+      .from('items')
+      .insert([{
+        restaurant_id: restId,
+        title: 'Menu Almoço Executivo',
+        description: `${lStart} | ${lMain} | ${lDrink}`,
+        price: parseFloat(lPrice) || 11.90,
+        category: 'lunch_today'
+      }]);
+
+    if (insError) {
+      console.error(insError);
+      return alert('Erro ao guardar almoço: ' + insError.message);
+    }
+
+    await loadMyItems();
+    if (reloadItems) reloadItems();
+    alert('Menu Executivo guardado e publicado!');
   };
 
   const saveItem = async (e) => {

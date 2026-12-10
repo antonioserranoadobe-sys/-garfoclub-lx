@@ -9,22 +9,111 @@ import { MerchantForms, ChatBox } from './MerchantExtra';
 export { ChatBox };
 const SUPPORT_WA = '351920304228';
 
-const openWa = (rawPhone, text) => {
+const MV_TEXT = {
+  en: {
+    invalidWa: 'Invalid WhatsApp number', notFound: 'Client not found: ',
+    ptsAdded: 'points added to', freeLunch: '6th Free Lunch redeemed!', lunchStamp: 'Lunch stamp',
+    hideQr: 'Hide QR', showQr: 'Show QR', trainTitle: '15 min Training:', trainSub: 'Need setup help?',
+    qrTableTitle: '1. Tables & Social Media QR Code', copyLink: 'Copy Client Link', linkCopied: 'Link copied!',
+    qrStaffTitle: '2. Cashier QR Pass —', qrStaffSub: 'Save to open cashier with PIN',
+    closeCam: 'Close Camera', scanClient: 'Scan Client QR', selectClient: 'Select client',
+    pts: 'Points', lunches: 'Lunches', addPts: '+ Points', addLunch: '+ Lunch',
+    waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
+    segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
+    defaultWa: 'Hi! We have a special offer for you at'
+  },
+  pt: {
+    invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
+    ptsAdded: 'pontos adicionados a', freeLunch: '6º Almoço Grátis resgatado!', lunchStamp: 'Carimbo almoço',
+    hideQr: 'Ocultar QR', showQr: 'Ver QR', trainTitle: 'Formação 15 min:', trainSub: 'Ajuda na configuração?',
+    qrTableTitle: '1. QR Code Mesas & Redes Sociais', copyLink: 'Copiar Link Cliente', linkCopied: 'Link copiado!',
+    qrStaffTitle: '2. Passe QR Caixa —', qrStaffSub: 'Guarda para abrir a caixa com PIN',
+    closeCam: 'Fechar Câmara', scanClient: 'Ler QR do Cliente', selectClient: 'Selecionar cliente',
+    pts: 'Pontos', lunches: 'Almoços', addPts: '+ Pontos', addLunch: '+ Almoço',
+    waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
+    segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
+    defaultWa: 'Olá! Temos uma oferta especial para ti no'
+  },
+  it: {
+    invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
+    ptsAdded: 'punti aggiunti a', freeLunch: '6° Pranzo Gratis riscattato!', lunchStamp: 'Timbro pranzo',
+    hideQr: 'Nascondi QR', showQr: 'Vedi QR', trainTitle: 'Formazione 15 min:', trainSub: 'Aiuto nella configurazione?',
+    qrTableTitle: '1. QR Code Tavoli & Social', copyLink: 'Copia Link Cliente', linkCopied: 'Link copiato!',
+    qrStaffTitle: '2. Pass QR Cassa —', qrStaffSub: 'Salva per aprire la cassa con PIN',
+    closeCam: 'Chiudi Fotocamera', scanClient: 'Leggi QR Cliente', selectClient: 'Seleziona cliente',
+    pts: 'Punti', lunches: 'Pranzi', addPts: '+ Punti', addLunch: '+ Pranzo',
+    waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
+    segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
+    defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da'
+  },
+  es: {
+    invalidWa: 'Número de WhatsApp inválido', notFound: 'Cliente no encontrado: ',
+    ptsAdded: 'puntos añadidos a', freeLunch: '¡6º Almuerzo Gratis canjeado!', lunchStamp: 'Sello almuerzo',
+    hideQr: 'Ocultar QR', showQr: 'Ver QR', trainTitle: 'Formación 15 min:', trainSub: '¿Ayuda con la configuración?',
+    qrTableTitle: '1. Código QR Mesas y Redes', copyLink: 'Copiar Enlace Cliente', linkCopied: '¡Enlace copiado!',
+    qrStaffTitle: '2. Pase QR Caja —', qrStaffSub: 'Guarda para abrir caja con PIN',
+    closeCam: 'Cerrar Cámara', scanClient: 'Leer QR del Cliente', selectClient: 'Seleccionar cliente',
+    pts: 'Puntos', lunches: 'Almuerzos', addPts: '+ Puntos', addLunch: '+ Almuerzo',
+    waTitle: 'WhatsApp Cumpleaños y Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
+    segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
+    defaultWa: '¡Hola! Tenemos una oferta especial para ti en'
+  },
+  fr: {
+    invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
+    ptsAdded: 'points ajoutés à', freeLunch: '6e Déjeuner Gratuit obtenu !', lunchStamp: 'Tampon déjeuner',
+    hideQr: 'Masquer QR', showQr: 'Voir QR', trainTitle: 'Formation 15 min :', trainSub: "Besoin d'aide ?",
+    qrTableTitle: '1. QR Code Tables & Réseaux', copyLink: 'Copier Lien Client', linkCopied: 'Lien copié !',
+    qrStaffTitle: '2. Pass QR Caisse —', qrStaffSub: 'Enregistrer pour ouvrir avec PIN',
+    closeCam: 'Fermer Caméra', scanClient: 'Scanner QR Client', selectClient: 'Sélectionner client',
+    pts: 'Points', lunches: 'Déjeuners', addPts: '+ Points', addLunch: '+ Déjeuner',
+    waTitle: 'WhatsApp Anniversaires & Segments', allClients: 'Tous les Clients', bdayToday: "🎂 Anniversaires Aujourd'hui",
+    segLunch: '🥗 Déjeuner', segAperitivo: '🍷 Apéritif', segDinner: '🍽️ Dîner', openChat: 'Ouvrir le Chat',
+    defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez'
+  },
+  de: {
+    invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
+    ptsAdded: 'Punkte hinzugefügt für', freeLunch: '6. Gratis-Mittagessen eingelöst!', lunchStamp: 'Mittagsstempel',
+    hideQr: 'QR ausblenden', showQr: 'QR zeigen', trainTitle: '15 Min. Schulung:', trainSub: 'Hilfe bei der Einrichtung?',
+    qrTableTitle: '1. Tisch- & Social-Media-QR-Code', copyLink: 'Kundenlink kopieren', linkCopied: 'Link kopiert!',
+    qrStaffTitle: '2. Kassen-QR-Pass —', qrStaffSub: 'Speichern zum Öffnen mit PIN',
+    closeCam: 'Kamera schließen', scanClient: 'Kunden-QR scannen', selectClient: 'Kunde auswählen',
+    pts: 'Punkte', lunches: 'Mittagessen', addPts: '+ Punkte', addLunch: '+ Mittag',
+    waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
+    segLunch: '🥗 Mittagessen', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
+    defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei'
+  },
+  pl: {
+    invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
+    ptsAdded: 'punktów dodano dla', freeLunch: '6. Darmowy Obiad odebrany!', lunchStamp: 'Pieczątka obiadowa',
+    hideQr: 'Ukryj QR', showQr: 'Pokaż QR', trainTitle: 'Szkolenie 15 min:', trainSub: 'Pomoc w konfiguracji?',
+    qrTableTitle: '1. Kod QR Stoliki i Social Media', copyLink: 'Kopiuj Link Klienta', linkCopied: 'Link skopiowany!',
+    qrStaffTitle: '2. Karta QR Kasy —', qrStaffSub: 'Zapisz, aby otworzyć kasę kodem PIN',
+    closeCam: 'Zamknij Kamerę', scanClient: 'Skanuj QR Klienta', selectClient: 'Wybierz klienta',
+    pts: 'Punkty', lunches: 'Obiady', addPts: '+ Punkty', addLunch: '+ Obiad',
+    waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dzisiaj',
+    segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
+    defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w'
+  }
+};
+const openWa = (rawPhone, text, errMsg) => {
   let num = (rawPhone || '').replace(/[^0-9]/g, '');
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
-  if (!num) return alert('Número WhatsApp inválido');
+  if (!num) return alert(errMsg);
   window.location.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(text)}`;
 };
 
-export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
+export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
+  const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [showTableQr, setShowTableQr] = useState(true);
   const [activeClient, setActiveClient] = useState(null);
   const [euro, setEuro] = useState('15');
   const [segFilter, setSegFilter] = useState('ALL');
-  const [waText, setWaText] = useState(`Olá! Temos uma oferta especial no ${restName} para ti!`);
+  const [waText, setWaText] = useState(`${t.defaultWa} ${restName}!`);
+
+  useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
 
   const loadClients = async () => {
     const { data } = await supabase.from('clients').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
@@ -36,7 +125,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     setScanOpen(false);
     const found = clients.find(c => c.qr_code === code.trim());
     if (found) setActiveClient(found);
-    else alert('Cliente não encontrado: ' + code);
+    else alert(t.notFound + code);
   };
 
   const addPoints = async () => {
@@ -45,7 +134,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     const newPts = activeClient.points + pts;
     await supabase.from('clients').update({ points: newPts, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
     setActiveClient({ ...activeClient, points: newPts }); loadClients();
-    alert(`+${pts} pontos adicionados a ${activeClient.full_name}!`);
+    alert(`+${pts} ${t.ptsAdded} ${activeClient.full_name}!`);
   };
 
   const addLunchStamp = async () => {
@@ -53,14 +142,14 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     const next = activeClient.lunch_stamps >= 5 ? 0 : activeClient.lunch_stamps + 1;
     await supabase.from('clients').update({ lunch_stamps: next, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
-    alert(next === 0 ? '6º Almoço Grátis resgatado!' : `Carimbo almoço (${next}/5)!`);
+    alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const isWL = (restId || '').startsWith('wl-');
   const tableUrl = isWL ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}` : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}`;
   const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
-  const supportMsg = `Olá! Registei o restaurante "${restName}" no TheYep PRO e quero agendar os 15 min de formação.`;
+  const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
@@ -68,60 +157,63 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab }) {
     <div className="stack">
       <div className="vip-card row-between" style={{ padding: 16 }}>
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? 'Ocultar QR' : 'Ver QR'}</button>
+        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
       </div>
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
-        <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>Formação 15 min:</strong> Ajuda na configuração?</span>
-        <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
+        <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
+        <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
-            <strong>1. QR Code Mesas & Redes Sociais {isWL ? '(White Label)' : '(TheYep)'}</strong>
+            <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
-            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert('Link copiado!'); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> Copiar Link Cliente</button>
+            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <strong style={{ color: '#F6F7F4' }}>2. Passe QR Caixa — {restName}</strong>
+            <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
             <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={160} fgColor="#355245" /></div>
-            <span style={{ fontSize: 11, color: '#D5E2DC' }}>Guarda para abrir a caixa com PIN</span>
+            <span style={{ fontSize: 11, color: '#D5E2DC' }}>{t.qrStaffSub}</span>
           </div>
         </div>
       )}
       <div className="card-box stack">
-        <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? 'Fechar Câmara' : 'Ler QR do Cliente'}</button>
+        <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? t.closeCam : t.scanClient}</button>
         {scanOpen && <QrScanner onScan={handleScanCode} />}
         <select onChange={e => setActiveClient(clients.find(c => c.id === e.target.value))} value={activeClient?.id || ''}>
-          <option value="">-- Selecionar cliente ({clients.length}) --</option>
+          <option value="">-- {t.selectClient} ({clients.length}) --</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.full_name} ({c.qr_code})</option>)}
         </select>
         {activeClient && (
           <div className="c-sage-light" style={{ padding: 12, borderRadius: 12 }}>
-            <strong>{activeClient.full_name}</strong> — Pontos: <strong>{activeClient.points}</strong> | Almoços: <strong>{activeClient.lunch_stamps}/5</strong>
+            <strong>{activeClient.full_name}</strong> — {t.pts}: <strong>{activeClient.points}</strong> | {t.lunches}: <strong>{activeClient.lunch_stamps}/5</strong>
             <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
               <input type="number" value={euro} onChange={e => setEuro(e.target.value)} style={{ width: 65, marginTop: 0 }} />
-              <button onClick={addPoints} className="btn-dark">+ Pontos</button>
-              <button onClick={addLunchStamp} className="btn-qr">+ Almoço</button>
+              <button onClick={addPoints} className="btn-dark">{t.addPts}</button>
+              <button onClick={addLunchStamp} className="btn-qr">{t.addLunch}</button>
             </div>
           </div>
         )}
       </div>
-      <MerchantForms restId={restId} reloadItems={reloadItems} />
+      <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
       <div className="card-box stack">
-        <strong>WhatsApp Aniversários & Segmentos ({filtered.length})</strong>
+        <strong>{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
-          <option value="ALL">Todos os Clientes</option><option value="BDAY">🎂 Aniversários Hoje</option>
-          <option value="Almoco">🥗 Almoço</option><option value="Aperitivo">🍷 Aperitivo</option><option value="Jantar">🍽️ Jantar</option>
+          <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
+          <option value="Almoco">{t.segLunch}</option><option value="Aperitivo">{t.segAperitivo}</option><option value="Jantar">{t.segDinner}</option>
         </select>
         <input type="text" value={waText} onChange={e => setWaText(e.target.value)} />
         {filtered.map(c => (
           <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
             <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-            <button type="button" onClick={() => openWa(c.phone, waText)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>WhatsApp</button>
+            <button type="button" onClick={() => openWa(c.phone, waText, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>WhatsApp</button>
           </div>
         ))}
       </div>
-      <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> Abrir Chat</button>
+      <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.openChat}</button>
     </div>
   );
 }
+
+
+

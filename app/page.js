@@ -1,335 +1,287 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import { QRCodeSVG } from 'qrcode.react';
+import { supabase } from './db';
+import { MerchantPanel } from './MerchantView';
+import { ChatBox } from './MerchantExtra';
+import { ClientHome, SubTabs } from './ClientTabs';
+import { PartnerPortal, ClientNoQrGate } from './PartnerView';
+import { InstallBanner } from './InstallBanner';
+import { T } from './lang';
+import { CLIENT_PREFIXES } from './prefixes';
 
-// Inizializzazione client Supabase
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-// Chiavi per memoria permanente ristoratore (sopravvive al logout)
-const MERCHANT_STORAGE_KEY = 'garfoclub_merchant_persistent_profile';
-
-export default function GarfoClubApp() {
-  // Stati Autenticazione e Ruolo
-  const [session, setSession] = useState(null);
-  const [userRole, setUserRole] = useState('client'); // 'client' | 'merchant' | 'partner'
+export default function GarfoClubPage() {
+  // Ruolo attivo: 'client' | 'merchant' | 'partner'
+  const [role, setRole] = useState('client');
+  const [lang, setLang] = useState('pt');
   const [loading, setLoading] = useState(true);
 
-  // Stati Navigazione e QR
-  const [activeSubTab, setActiveSubTab] = useState('home');
-  const [scannedTableId, setScannedTableId] = useState(null);
-  const [showInstallBanner, setShowInstallBanner] = useState(true);
+  // Dati Ristorante / Merchant
+  const [restId, setRestId] = useState('');
+  const [restName, setRestName] = useState('');
+  const [qrCode, setQrCode] = useState('');
 
-  // Stato Ristoratore con Memoria Permanente al Logout
-  const [merchantProfile, setMerchantProfile] = useState({
-    restaurantId: '',
-    restaurantName: '',
-    lastActiveTable: '1',
-    savedSettings: {},
-  });
+  // Dati Cliente e Navigazione
+  const [clientTab, setClientTab] = useState('home');
+  const [clientSubTab, setClientSubTab] = useState('overview');
+  const [clientId, setClientId] = useState('');
+  const [clientPrefix, setClientPrefix] = useState(CLIENT_PREFIXES?.[0] || '+351');
+  const [restaurantData, setRestaurantData] = useState(null);
+  const [showQrModal, setShowQrModal] = useState(false);
 
-  // 1. Recupero memoria permanente del ristoratore al mount
+  const t = T?.[lang] || T?.pt || T?.it || {};
+
+  // Ripristino stato al caricamento dell'app
   useEffect(() => {
+    async function initApp() {
+      try {
+        const savedLang = localStorage.getItem('garfo_lang');
+        if (savedLang) setLang(savedLang);
+
+        const deviceRole = localStorage.getItem('garfo_device_role');
+        const isMerchant = localStorage.getItem('garfo_is_merchant');
+        const savedRestId = localStorage.getItem('garfo_rest_id') || '';
+        const savedRestName = localStorage.getItem('garfo_rest_name') || '';
+        const savedQr = localStorage.getItem('garfo_qr') || '';
+        const savedClientId = localStorage.getItem('garfo_client_id') || '';
+
+        if (savedClientId) setClientId(savedClientId);
+
+        // Priorità 1: Ristoratore loggato
+        if (isMerchant === '1' && savedRestId) {
+          setRestId(savedRestId);
+          setRestName(savedRestName);
+          setQrCode(savedQr);
+          setRole('merchant');
+          setLoading(false);
+          return;
+        }
+
+        // Priorità 2: Dispositivo registrato come ristorante ma sloggato -> resta su PartnerPortal
+        if (deviceRole === 'restaurant') {
+          setRole('partner');
+          setLoading(false);
+          return;
+        }
+
+        // Priorità 3: Controllo QR da URL (?qr=... o ?r=...) oppure da localStorage
+        const params = new URLSearchParams(window.location.search);
+        const urlQr = params.get('qr') || params.get('r') || savedQr;
+
+        if (urlQr) {
+          setQrCode(urlQr);
+          localStorage.setItem('garfo_qr', urlQr);
+          await loadRestaurantByQr(urlQr);
+          setRole('client');
+        } else {
+          setRole('client');
+        }
+      } catch (err) {
+        console.error('Errore inizializzazione GarfoClub:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    initApp();
+  }, []);
+  // Caricamento dati ristorante tramite wrapper ./db
+  const loadRestaurantByQr = async (qrValue) => {
+    if (!qrValue) return null;
     try {
-      const savedMerchant = localStorage.getItem(MERCHANT_STORAGE_KEY);
-      if (savedMerchant) {
-        setMerchantProfile(JSON.parse(savedMerchant));
+      const { data, error } = await supabase
+        .from('restaurants')
+        .select()
+        .eq('qr_code', qrValue)
+        .maybeSingle();
+
+      if (!error && data) {
+        setRestaurantData(data);
+        setRestId(data.id);
+        setRestName(data.name || '');
+        return data;
       }
     } catch (err) {
-      console.error('Errore lettura localStorage ristoratore:', err);
+      console.error('Errore fetch ristorante:', err);
     }
+    return null;
+  };
 
-    // Controllo parametri URL per eventuale QR scansionato (es. ?table=5)
-    const params = new URLSearchParams(window.location.search);
-    const tableParam = params.get('table');
-    if (tableParam) {
-      setScannedTableId(tableParam);
+  // Callback quando il ristoratore effettua il login (via PartnerPortal o /api/db action 'partner_login')
+  const handlePartnerLoginSuccess = (authPayload) => {
+    const id = authPayload?.restId || authPayload?.id || authPayload?.restaurant?.id || '';
+    const name = authPayload?.restName || authPayload?.name || authPayload?.restaurant?.name || '';
+    const qr = authPayload?.qr || authPayload?.qr_code || authPayload?.restaurant?.qr_code || '';
+
+    // Salvataggio memoria permanente dispositivo + sessione merchant
+    localStorage.setItem('garfo_device_role', 'restaurant');
+    localStorage.setItem('garfo_is_merchant', '1');
+    if (id) localStorage.setItem('garfo_rest_id', String(id));
+    if (name) localStorage.setItem('garfo_rest_name', name);
+    if (qr) localStorage.setItem('garfo_qr', qr);
+
+    setRestId(String(id));
+    setRestName(name);
+    setQrCode(qr);
+    setRole('merchant');
+  };
+
+  // Regola fondamentale: Logout Ristoratore ("Esci")
+  const handleMerchantLogout = () => {
+    // Rimuove solo i dati della sessione corrente
+    localStorage.removeItem('garfo_is_merchant');
+    localStorage.removeItem('garfo_qr');
+    localStorage.removeItem('garfo_rest_id');
+    localStorage.removeItem('garfo_rest_name');
+
+    setRestId('');
+    setRestName('');
+    setQrCode('');
+    setRestaurantData(null);
+
+    // Se il dispositivo è marcato come 'restaurant', resta sulla schermata ristoratore (PartnerPortal)
+    if (localStorage.getItem('garfo_device_role') === 'restaurant') {
+      setRole('partner');
+    } else {
+      setRole('client');
     }
-
-    // Controllo sessione attiva Supabase
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session?.user?.user_metadata?.role) {
-        setUserRole(session.user.user_metadata.role);
-      }
-      setLoading(false);
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, currentSession) => {
-      setSession(currentSession);
-      if (currentSession?.user?.user_metadata?.role) {
-        setUserRole(currentSession.user.user_metadata.role);
-      }
-    });
-
-    return () => {
-      authListener?.subscription?.unsubscribe();
-    };
-  }, []);
-
-  // 2. Aggiornamento sincronizzato memoria permanente ristoratore
-  const updateMerchantMemory = (newData) => {
-    setMerchantProfile((prev) => {
-      const updated = { ...prev, ...newData };
-      try {
-        localStorage.setItem(MERCHANT_STORAGE_KEY, JSON.stringify(updated));
-      } catch (err) {
-        console.error('Errore salvataggio localStorage ristoratore:', err);
-      }
-      return updated;
-    });
-  };
-  // Logout che preserva la memoria permanente del ristoratore
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setSession(null);
-    // Nota: NON rimuoviamo MERCHANT_STORAGE_KEY da localStorage
-    // Così al prossimo accesso il ristoratore ritrova configurazioni e ID locale
   };
 
-  // --- COMPONENTI MODULARI GARFOCLUB ---
-
-  const InstallBanner = ({ onClose }) => (
-    <div className="bg-amber-600 text-white px-4 py-2 flex justify-between items-center text-sm shadow">
-      <span>📲 Installa <strong>GarfoClub</strong> sulla schermata Home per accesso rapido!</span>
-      <button onClick={onClose} className="ml-4 font-bold underline">Chiudi</button>
-    </div>
-  );
-
-  const SubTabs = ({ currentTab, onSelectTab, role }) => {
-    const tabs = role === 'merchant'
-      ? ['dashboard', 'qr-generator', 'chat']
-      : ['home', 'chat', 'partner'];
-
-    return (
-      <div className="flex border-b border-gray-200 bg-white sticky top-0 z-10">
-        {tabs.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => onSelectTab(tab)}
-            className={`flex-1 py-3 text-center font-medium uppercase text-xs tracking-wider ${
-              currentTab === tab
-                ? 'border-b-2 border-amber-600 text-amber-600'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            {tab.replace('-', ' ')}
-          </button>
-        ))}
-      </div>
-    );
+  // Cambio lingua con salvataggio
+  const handleChangeLang = (newLang) => {
+    setLang(newLang);
+    localStorage.setItem('garfo_lang', newLang);
   };
 
-  const ClientNoQrGate = ({ onSimulateScan }) => (
-    <div className="flex flex-col items-center justify-center p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 my-6">
-      <h2 className="text-xl font-bold text-gray-800 mb-2">Nessun Tavolo Rilevato</h2>
-      <p className="text-gray-600 text-sm mb-4">
-        Inquadra il QR Code GarfoClub sul tavolo del ristorante per sbloccare il menu e la chat.
-      </p>
-      <button
-        onClick={() => onSimulateScan('TAVOLO-01')}
-        className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-amber-700"
-      >
-        Simula Scansione QR (Demo)
-      </button>
-    </div>
-  );
-
-  const ClientHome = ({ tableId }) => (
-    <div className="p-4 space-y-4">
-      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg">
-        <span className="text-xs font-bold uppercase text-amber-700">Connesso al tavolo</span>
-        <h2 className="text-2xl font-extrabold text-gray-900">{tableId}</h2>
-        <p className="text-sm text-gray-600 mt-1">Benvenuto su GarfoClub! Esplora le offerte o scrivi allo staff.</p>
-      </div>
-    </div>
-  );
-
-  const ChatBox = ({ tableId, role }) => {
-    const [messages, setMessages] = useState([
-      { id: 1, sender: 'staff', text: 'Ciao! Come possiamo aiutarti al tavolo?' },
-    ]);
-    const [input, setInput] = useState('');
-
-    const sendMessage = (e) => {
-      e.preventDefault();
-      if (!input.trim()) return;
-      setMessages([...messages, { id: Date.now(), sender: role, text: input }]);
-      setInput('');
-    };
-
-    return (
-      <div className="p-4 flex flex-col h-80 bg-white rounded-lg border border-gray-200">
-        <div className="text-xs text-gray-400 mb-2">Chat live — Tavolo: {tableId || 'Generale'}</div>
-        <div className="flex-1 overflow-y-auto space-y-2 mb-3">
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`p-2 rounded-lg text-sm max-w-[80%] ${
-                m.sender === role ? 'bg-amber-600 text-white ml-auto' : 'bg-gray-100 text-gray-800'
-              }`}
-            >
-              {m.text}
-            </div>
-          ))}
-        </div>
-        <form onSubmit={sendMessage} className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Scrivi un messaggio..."
-            className="flex-1 border rounded-lg px-3 py-2 text-sm"
-          />
-          <button type="submit" className="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-            Invia
-          </button>
-        </form>
-      </div>
-    );
+  // Scansionamento / impostazione manuale QR lato cliente
+  const handleScanQr = async (newQr) => {
+    if (!newQr) return;
+    localStorage.setItem('garfo_qr', newQr);
+    setQrCode(newQr);
+    await loadRestaurantByQr(newQr);
+    setRole('client');
   };
-
-  const MerchantPanel = ({ profile, onSaveMemory, onLogout }) => {
-    const [tableNumber, setTableNumber] = useState(profile.lastActiveTable || '1');
-    const qrUrl = typeof window !== 'undefined'
-      ? `${window.location.origin}/?table=${tableNumber}`
-      : `https://garfoclub.app{tableNumber}`;
-
-    return (
-      <div className="p-4 space-y-6">
-        <div className="flex justify-between items-center bg-gray-900 text-white p-4 rounded-xl">
-          <div>
-            <p className="text-xs text-gray-400">Area Ristoratore (Memoria Attiva)</p>
-            <h2 className="text-lg font-bold">{profile.restaurantName || 'Il Mio Ristorante'}</h2>
-          </div>
-          <button
-            onClick={onLogout}
-            className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-semibold"
-          >
-            Logout (Mantieni Dati)
-          </button>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Nome Locale (Salvato in memoria permanente):
-            <input
-              type="text"
-              value={profile.restaurantName}
-              onChange={(e) => onSaveMemory({ restaurantName: e.target.value })}
-              placeholder="Es. Trattoria Da Mario"
-              className="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-            />
-          </label>
-
-          <label className="block text-sm font-medium text-gray-700">
-            Genera QR Code per Tavolo N°:
-            <input
-              type="text"
-              value={tableNumber}
-              onChange={(e) => {
-                setTableNumber(e.target.value);
-                onSaveMemory({ lastActiveTable: e.target.value });
-              }}
-              className="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-            />
-          </label>
-
-          <div className="flex flex-col items-center p-4 bg-gray-50 rounded-lg">
-            <QRCodeSVG value={qrUrl} size={160} level="H" includeMargin />
-            <span className="text-xs text-gray-500 mt-2 break-all">{qrUrl}</span>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const PartnerPortal = () => (
-    <div className="p-4 bg-white rounded-xl border border-gray-200 space-y-3">
-      <h2 className="text-lg font-bold text-gray-900">Partner Portal GarfoClub</h2>
-      <p className="text-sm text-gray-600">
-        Gestisci affiliazioni, fornitori convenzionati e campagne promozionali sul network GarfoClub.
-      </p>
-    </div>
-  );
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-500 font-medium">Caricamento GarfoClub...</p>
+      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
+        <span className="text-sm tracking-widest uppercase animate-pulse">GarfoClub...</span>
       </div>
     );
   }
 
+  const shareUrl =
+    typeof window !== 'undefined' && qrCode
+      ? `${window.location.origin}/?qr=${encodeURIComponent(qrCode)}`
+      : '';
+
   return (
-    <main className="min-h-screen bg-gray-100 text-gray-900 flex flex-col max-w-md mx-auto shadow-xl">
-      {/* Banner Installazione PWA */}
-      {showInstallBanner && <InstallBanner onClose={() => setShowInstallBanner(false)} />}
+    <div className="min-h-screen bg-neutral-950 text-white flex flex-col max-w-md mx-auto relative">
+      {/* Banner installazione PWA */}
+      <InstallBanner lang={lang} t={t} />
 
-      {/* Header + Selettore Rapido Ruolo */}
-      <header className="bg-white px-4 py-3 border-b border-gray-200 flex justify-between items-center">
-        <h1 className="text-xl font-black tracking-tight text-amber-600">GarfoClub</h1>
-        <div className="flex gap-1">
-          {['client', 'merchant', 'partner'].map((roleOption) => (
-            <button
-              key={roleOption}
-              onClick={() => {
-                setUserRole(roleOption);
-                setActiveSubTab(roleOption === 'merchant' ? 'dashboard' : roleOption === 'partner' ? 'partner' : 'home');
-              }}
-              className={`px-2 py-1 rounded text-xs font-semibold capitalize ${
-                userRole === roleOption ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-700'
-              }`}
-            >
-              {roleOption}
-            </button>
-          ))}
-        </div>
-      </header>
+      {/* VISTA 1: PANNELLO RISTORATORE AUTENTICATO */}
+      {role === 'merchant' && (
+        <div className="flex-1 flex flex-col">
+          <MerchantPanel
+            supabase={supabase}
+            restId={restId}
+            restName={restName}
+            qrCode={qrCode}
+            lang={lang}
+            setLang={handleChangeLang}
+            t={t}
+            onLogout={handleMerchantLogout}
+            onOpenQrModal={() => setShowQrModal(true)}
+            ChatBoxComponent={ChatBox}
+          />
 
-      {/* Navigazione SubTabs */}
-      <SubTabs currentTab={activeSubTab} onSelectTab={setActiveSubTab} role={userRole} />
-
-      {/* Corpo Centrale Dinamico */}
-      <div className="flex-1 overflow-y-auto">
-        {userRole === 'merchant' && (
-          <>
-            {activeSubTab === 'chat' ? (
-              <div className="p-4">
-                <ChatBox tableId={merchantProfile.lastActiveTable} role="merchant" />
+          {/* Modale QR Code Tavolo / Locale */}
+          {showQrModal && qrCode && (
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+              <div className="bg-white text-neutral-900 rounded-2xl p-6 max-w-xs w-full flex flex-col items-center space-y-4">
+                <h3 className="font-bold text-lg text-center">{restName || 'GarfoClub QR'}</h3>
+                <QRCodeSVG value={shareUrl} size={200} level="H" includeMargin />
+                <p className="text-xs text-neutral-500 break-all text-center">{shareUrl}</p>
+                <button
+                  onClick={() => setShowQrModal(false)}
+                  className="w-full py-2.5 rounded-xl bg-neutral-900 text-white font-semibold text-sm"
+                >
+                  {t?.close || 'Chiudi'}
+                </button>
               </div>
-            ) : (
-              <MerchantPanel
-                profile={merchantProfile}
-                onSaveMemory={updateMerchantMemory}
-                onLogout={handleLogout}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* VISTA 2: PORTALE ACCESSO / REGISTRAZIONE RISTORATORE */}
+      {role === 'partner' && (
+        <div className="flex-1 flex flex-col">
+          <PartnerPortal
+            supabase={supabase}
+            lang={lang}
+            setLang={handleChangeLang}
+            t={t}
+            onLoginSuccess={handlePartnerLoginSuccess}
+            onBackToClient={() => {
+              // Permette eventuale ritorno manuale alla vista cliente solo se esplicitamente richiesto
+              localStorage.removeItem('garfo_device_role');
+              setRole('client');
+            }}
+          />
+        </div>
+      )}
+
+      {/* VISTA 3: CLIENTE */}
+      {role === 'client' && (
+        <div className="flex-1 flex flex-col">
+          {!qrCode ? (
+            <ClientNoQrGate
+              lang={lang}
+              setLang={handleChangeLang}
+              t={t}
+              onScanQr={handleScanQr}
+              onOpenPartner={() => setRole('partner')}
+            />
+          ) : (
+            <>
+              <SubTabs
+                activeTab={clientTab}
+                setActiveTab={setClientTab}
+                subTab={clientSubTab}
+                setSubTab={setClientSubTab}
+                lang={lang}
+                t={t}
               />
-            )}
-          </>
-        )}
 
-        {userRole === 'partner' && (
-          <div className="p-4">
-            <PartnerPortal />
-          </div>
-        )}
-
-        {userRole === 'client' && (
-          <div className="p-4">
-            {!scannedTableId ? (
-              <ClientNoQrGate onSimulateScan={(id) => setScannedTableId(id)} />
-            ) : (
-              <>
-                {activeSubTab === 'home' && <ClientHome tableId={scannedTableId} />}
-                {activeSubTab === 'chat' && <ChatBox tableId={scannedTableId} role="client" />}
-                {activeSubTab === 'partner' && <PartnerPortal />}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </main>
+              <ClientHome
+                supabase={supabase}
+                qrCode={qrCode}
+                restId={restId}
+                restName={restName}
+                restaurantData={restaurantData}
+                clientId={clientId}
+                setClientId={(id) => {
+                  setClientId(id);
+                  if (id) localStorage.setItem('garfo_client_id', id);
+                }}
+                clientPrefix={clientPrefix}
+                setClientPrefix={setClientPrefix}
+                prefixes={CLIENT_PREFIXES}
+                activeTab={clientTab}
+                setActiveTab={setClientTab}
+                subTab={clientSubTab}
+                setSubTab={setClientSubTab}
+                lang={lang}
+                setLang={handleChangeLang}
+                t={t}
+                ChatBoxComponent={ChatBox}
+              />
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

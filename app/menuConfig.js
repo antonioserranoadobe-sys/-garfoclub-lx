@@ -5,92 +5,88 @@ export const LUNCH_NAMES = {
   es: 'Menú Ejecutivo (Almuerzo)',
   fr: 'Menu Déjeuner (Exécutif)',
   de: 'Mittagsmenü (Executive)',
-  pl: 'Menu Obiadowe (Executive)'
+  pl: 'Menu Obiadowe (Executive)',
 };
 
-export const EXTRA_CATS = {
-  en: {
-    secondi_carne: '🥩 Meat Main Courses',
-    secondi_pesce: '🐟 Fish Main Courses',
-    secondi_veg: '🥦 Vegetarian Main Courses',
-    birre: '🍺 Beers',
-    liquori: '🥃 Liqueurs',
-    amari: '🌿 Herbal Bitters',
-    superalcolici: '🍸 Spirits'
+export const ALL_CATS = {
+  aperitivo: {
+    en: '🍸 Aperitifs & Cocktails',
+    pt: '🍸 Aperitivos & Cocktails',
+    it: '🍸 Aperitivi & Cocktail',
+    es: '🍸 Aperitivos y Cócteles',
+    fr: '🍸 Apéritifs & Cocktails',
+    de: '🍸 Aperitifs & Cocktails',
+    pl: '🍸 Aperitify i Koktajle',
   },
-  pt: {
-    secondi_carne: '🥩 Pratos de Carne',
-    secondi_pesce: '🐟 Pratos de Peixe',
-    secondi_veg: '🥦 Pratos Vegetarianos',
-    birre: '🍺 Cervejas',
-    liquori: '🥃 Licores',
-    amari: '🌿 Amargos',
-    superalcolici: '🍸 Destilados'
+  entradas: {
+    en: '🥗 Starters',
+    pt: '🥗 Entradas',
+    it: '🥗 Antipasti',
+    es: '🥗 Entrantes',
+    fr: '🥗 Entrées',
+    de: '🥗 Vorspeisen',
+    pl: '🥗 Przystawki',
   },
-  it: {
-    secondi_carne: '🥩 Secondi Piatti di Carne',
-    secondi_pesce: '🐟 Secondi Piatti di Pesce',
-    secondi_veg: '🥦 Secondi Piatti Vegetariani',
-    birre: '🍺 Birre',
-    liquori: '🥃 Liquori',
-    amari: '🌿 Amari',
-    superalcolici: '🍸 Superalcolici'
+  primi: {
+    en: '🍝 First Courses',
+    pt: '🍝 Primeiros Pratos',
+    it: '🍝 Primi Piatti',
+    es: '🍝 Primeros Platos',
+    fr: '🍝 Premiers Plats',
+    de: '🍝 Erste Gänge',
+    pl: '🍝 Pierwsze Dania',
   },
-  es: {
-    secondi_carne: '🥩 Segundos de Carne',
-    secondi_pesce: '🐟 Segundos de Pescado',
-    secondi_veg: '🥦 Segundos Vegetarianos',
-    birre: '🍺 Cervezas',
-    liquori: '🥃 Licores',
-    amari: '🌿 Amargos',
-    superalcolici: '🍸 Destilados'
+  secondi_carne: {
+    en: '🥩 Meat Main Courses',
+    pt: '🥩 Pratos Principais de Carne',
+    it: '🥩 Secondi Piatti di Carne',
+    es: '🥩 Segundos Platos de Carne',
+    fr: '🥩 Plats Principaux de Viande',
+    de: '🥩 Fleischgerichte',
+    pl: '🥩 Dania Główne Mięsne',
   },
-  fr: {
-    secondi_carne: '🥩 Plats de Viande',
-    secondi_pesce: '🐟 Plats de Poisson',
-    secondi_veg: '🥦 Plats Végétariens',
-    birre: '🍺 Bières',
-    liquori: '🥃 Liqueurs',
-    amari: '🌿 Amers',
-    superalcolici: '🍸 Spiritueux'
+  secondi_pesce: {
+    en: '🐟 Fish Main Courses',
+    pt: '🐟 Pratos Principais de Peixe',
+    it: '🐟 Secondi Piatti di Pesce',
+    es: '🐟 Segundos Platos de Pescado',
+    fr: '🐟 Plats Principaux de Poisson',
+    de: '🐟 Fischgerichte',
+    pl: '🐟 Dania Główne Rybne',
   },
-  de: {
-    secondi_carne: '🥩 Fleischgerichte',
-    secondi_pesce: '🐟 Fischgerichte',
-    secondi_veg: '🥦 Vegetarische Gerichte',
-    birre: '🍺 Biere',
-    liquori: '🥃 Liköre',
-    amari: '🌿 Bitterliköre',
-    superalcolici: '🍸 Spirituosen'
+  secondi_veg: {
+    en: '🥦 Vegetarian Main Courses',
+    pt: '🥦 Pratos Principais Vegetarianos',
+    it: '🥦 Secondi Piatti Vegetariani',
+    es: '🥦 Segundos Platos Vegetarianos',
+    fr: '🥦 Plats Principaux Végétariens',
+    de: '🥦 Vegetarische Hauptgerichte',
+    pl: '🥦 Dania Główne Wegetariańskie',
   },
-  pl: {
-    secondi_carne: '🥩 Dania Mięsne',
-    secondi_pesce: '🐟 Dania Rybne',
-    secondi_veg: '🥦 Dania Wegetariańskie',
-    birre: '🍺 Piwa',
-    liquori: '🥃 Likiery',
-    amari: '🌿 Gorzkie Likiery',
-    superalcolici: '🍸 Alkohole Mocne'
-  }
-};
-
-export const FULL_CAT_KEYS = [
-  'aperitivo', 'entradas', 'primi',
-  'secondi_carne', 'secondi_pesce', 'secondi_veg', 'secondi',
-  'contorni', 'dessert',
-  'vino_bianco', 'vino_rosso',
-  'birre', 'liquori', 'amari', 'superalcolici',
-  'bibite', 'dinner', 'menu'
-];
-
-export const getCatLabel = (key, lang = 'en', fallback = '') => {
-  const l = EXTRA_CATS[lang] || EXTRA_CATS.en;
-  return l[key] || fallback;
-};
-
-export const formatDishTitle = (title, category, lang = 'en') => {
-  if (category === 'lunch_today' || title === 'Menu Almoço Executivo') {
-    return LUNCH_NAMES[lang] || LUNCH_NAMES.en;
-  }
-  return title;
-};
+  secondi: {
+    en: '🍽️ Main Courses',
+    pt: '🍽️ Pratos Principais',
+    it: '🍽️ Secondi Piatti',
+    es: '🍽️ Segundos Platos',
+    fr: '🍽️ Plats Principaux',
+    de: '🍽️ Hauptgerichte',
+    pl: '🍽️ Dania Główne',
+  },
+  contorni: {
+    en: '🥔 Side Dishes',
+    pt: '🥔 Acompanhamentos',
+    it: '🥔 Contorni',
+    es: '🥔 Guarniciones',
+    fr: '🥔 Accompagnements',
+    de: '🥔 Beilagen',
+    pl: '🥔 Dodatki',
+  },
+  dessert: {
+    en: '🍰 Desserts',
+    pt: '🍰 Sobremesas',
+    it: '🍰 Dessert',
+    es: '🍰 Postres',
+    fr: '🍰 Desserts',
+    de: '🍰 Desserts',
+    pl: '🍰 Desery',
+  },

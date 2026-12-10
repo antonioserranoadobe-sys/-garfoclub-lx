@@ -1,648 +1,273 @@
 'use client';
-
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Utensils,
-  PlusCircle,
-  Pencil,
-  Trash2,
-  Send,
-  ArrowLeft,
-  Check,
-  X,
-  MessageSquare,
-} from 'lucide-react';
+import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, MessageCircle } from 'lucide-react';
 import { supabase } from './db';
-import { FULL_CAT_KEYS, getCatLabel, formatDishTitle } from './menuConfig';
 
-const M_TEXT = {
-  en: {
-    lunchTitle: 'Daily Executive Lunch',
-    price: 'Price (€)',
-    starters: 'Starters',
-    mains: 'Main Courses',
-    drinkCoffee: 'Drink & Coffee',
-    saveLunch: 'Publish Lunch Menu',
-    lunchSaved: 'Lunch Menu published!',
-    addItemTitle: 'Add / Edit Menu Item',
-    editItemTitle: 'Edit Menu Item',
-    category: 'Category',
-    itemName: 'Item Title',
-    description: 'Description / Ingredients',
-    pointsReq: 'Points Required (for Rewards)',
-    saveItem: 'Save Item',
-    updateItem: 'Update Item',
-    cancelEdit: 'Cancel',
-    publishedList: 'Published Items by Category',
-    noItems: 'No items published yet.',
-    confirmDel: 'Delete this item?',
-    chatTitle: 'VIP Support Chat',
-    typeMsg: 'Write a message...',
-    back: 'Back',
-    noMsgs: 'No messages yet. Say hello!',
-  },
-  pt: {
-    lunchTitle: 'Menu Almoço Executivo do Dia',
-    price: 'Preço (€)',
-    starters: 'Entradas',
-    mains: 'Pratos Principais',
-    drinkCoffee: 'Bebida & Café',
-    saveLunch: 'Publicar Menu Almoço',
-    lunchSaved: 'Menu Almoço publicado!',
-    addItemTitle: 'Adicionar / Editar Artigo',
-    editItemTitle: 'Editar Artigo',
-    category: 'Categoria',
-    itemName: 'Nome do Prato / Artigo',
-    description: 'Descrição / Ingredientes',
-    pointsReq: 'Pontos Necessários (para Prémios)',
-    saveItem: 'Guardar Artigo',
-    updateItem: 'Atualizar Artigo',
-    cancelEdit: 'Cancelar',
-    publishedList: 'Artigos Publicados por Categoria',
-    noItems: 'Nenhum artigo publicado ainda.',
-    confirmDel: 'Eliminar este artigo?',
-    chatTitle: 'Chat VIP Restaurante',
-    typeMsg: 'Escreva uma mensagem...',
-    back: 'Voltar',
-    noMsgs: 'Ainda não há mensagens.',
-  },
-  it: {
-    lunchTitle: 'Menu Pranzo (Executive) del Giorno',
-    price: 'Prezzo (€)',
-    starters: 'Antipasti',
-    mains: 'Piatti Principali',
-    drinkCoffee: 'Bevanda & Caffè',
-    saveLunch: 'Pubblica Menu Pranzo',
-    lunchSaved: 'Menu Pranzo pubblicato!',
-    addItemTitle: 'Aggiungi / Modifica Articolo',
-    editItemTitle: 'Modifica Articolo',
-    category: 'Categoria',
-    itemName: 'Nome Piatto / Articolo',
-    description: 'Descrizione / Ingredienti',
-    pointsReq: 'Punti Richiesti (per Premi)',
-    saveItem: 'Salva Articolo',
-    updateItem: 'Aggiorna Articolo',
-    cancelEdit: 'Annulla',
-    publishedList: 'Articoli Pubblicati per Categoria',
-    noItems: 'Nessun articolo pubblicato.',
-    confirmDel: 'Eliminare questo articolo?',
-    chatTitle: 'Chat VIP Ristorante',
-    typeMsg: 'Scrivi un messaggio...',
-    back: 'Indietro',
-    noMsgs: 'Nessun messaggio presente.',
-  },
-  es: {
-    lunchTitle: 'Menú Ejecutivo (Almuerzo) del Día',
-    price: 'Precio (€)',
-    starters: 'Entrantes',
-    mains: 'Platos Principales',
-    drinkCoffee: 'Bebida y Café',
-    saveLunch: 'Publicar Menú Almuerzo',
-    lunchSaved: '¡Menú Almuerzo publicado!',
-    addItemTitle: 'Añadir / Editar Artículo',
-    editItemTitle: 'Editar Artículo',
-    category: 'Categoría',
-    itemName: 'Nombre del Plato / Artículo',
-    description: 'Descripción / Ingredientes',
-    pointsReq: 'Puntos Requeridos (para Premios)',
-    saveItem: 'Guardar Artículo',
-    updateItem: 'Actualizar Artículo',
-    cancelEdit: 'Cancelar',
-    publishedList: 'Artículos Publicados por Categoría',
-    noItems: 'Aún no hay artículos publicados.',
-    confirmDel: '¿Eliminar este artículo?',
-    chatTitle: 'Chat VIP Restaurante',
-    typeMsg: 'Escribe un mensaje...',
-    back: 'Volver',
-    noMsgs: 'Aún no hay mensajes.',
-  },
-  fr: {
-    lunchTitle: 'Menu Déjeuner (Exécutif) du Jour',
-    price: 'Prix (€)',
-    starters: 'Entrées',
-    mains: 'Plats Principaux',
-    drinkCoffee: 'Boisson & Café',
-    saveLunch: 'Publier Menu Déjeuner',
-    lunchSaved: 'Menu Déjeuner publié !',
-    addItemTitle: 'Ajouter / Modifier un Article',
-    editItemTitle: 'Modifier un Article',
-    category: 'Catégorie',
-    itemName: 'Nom du Plat / Article',
-    description: 'Description / Ingrédients',
-    pointsReq: 'Points Requis (pour Récompenses)',
-    saveItem: 'Enregistrer',
-    updateItem: 'Mettre à jour',
-    cancelEdit: 'Annuler',
-    publishedList: 'Articles Publiés par Catégorie',
-    noItems: 'Aucun article publié.',
-    confirmDel: 'Supprimer cet article ?',
-    chatTitle: 'Chat VIP Restaurant',
-    typeMsg: 'Écrivez un message...',
-    back: 'Retour',
-    noMsgs: 'Aucun message pour le moment.',
-  },
-  de: {
-    lunchTitle: 'Tages-Mittagsmenü (Executive)',
-    price: 'Preis (€)',
-    starters: 'Vorspeisen',
-    mains: 'Hauptgerichte',
-    drinkCoffee: 'Getränk & Kaffee',
-    saveLunch: 'Mittagsmenü veröffentlichen',
-    lunchSaved: 'Mittagsmenü veröffentlicht!',
-    addItemTitle: 'Artikel hinzufügen / bearbeiten',
-    editItemTitle: 'Artikel bearbeiten',
-    category: 'Kategorie',
-    itemName: 'Artikelname',
-    description: 'Beschreibung / Zutaten',
-    pointsReq: 'Erforderliche Punkte (für Prämien)',
-    saveItem: 'Speichern',
-    updateItem: 'Aktualisieren',
-    cancelEdit: 'Abbrechen',
-    publishedList: 'Veröffentlichte Artikel nach Kategorie',
-    noItems: 'Noch keine Artikel veröffentlicht.',
-    confirmDel: 'Diesen Artikel löschen?',
-    chatTitle: 'VIP-Restaurant-Chat',
-    typeMsg: 'Nachricht schreiben...',
-    back: 'Zurück',
-    noMsgs: 'Noch keine Nachrichten.',
-  },
-  pl: {
-    lunchTitle: 'Menu Obiadowe (Executive) Dnia',
-    price: 'Cena (€)',
-    starters: 'Przystawki',
-    mains: 'Dania Główne',
-    drinkCoffee: 'Napój i Kawa',
-    saveLunch: 'Opublikuj Menu Obiadowe',
-    lunchSaved: 'Menu Obiadowe opublikowane!',
-    addItemTitle: 'Dodaj / Edytuj Pozycję',
-    editItemTitle: 'Edytuj Pozycję',
-    category: 'Kategoria',
-    itemName: 'Nazwa Dania / Pozycji',
-    description: 'Opis / Składniki',
-    pointsReq: 'Wymagane Punkty (dla Nagród)',
-    saveItem: 'Zapisz',
-    updateItem: 'Zaktualizuj',
-    cancelEdit: 'Anuluj',
-    publishedList: 'Opublikowane Pozycje wg Kategorii',
-    noItems: 'Brak opublikowanych pozycji.',
-    confirmDel: 'Usunąć tę pozycję?',
-    chatTitle: 'Czat VIP Restauracji',
-    typeMsg: 'Napisz wiadomość...',
-    back: 'Wróć',
-    noMsgs: 'Brak wiadomości.',
-  },
+const LUNCH_TITLE = {
+  en: 'Executive Lunch Menu',
+  pt: 'Menu Almoço Executivo',
+  it: 'Menu Pranzo (Executive)',
+  es: 'Menú Ejecutivo (Almuerzo)',
+  fr: 'Menu Déjeuner (Exécutif)',
+  de: 'Mittagsmenü (Executive)',
+  pl: 'Menu Obiadowe (Executive)',
+};
+
+const CATS = {
+  aperitivo: { en: '🍸 Aperitifs & Cocktails', pt: '🍸 Aperitivos & Cocktails', it: '🍸 Aperitivi & Cocktail', es: '🍸 Aperitivos y Cócteles', fr: '🍸 Apéritifs & Cocktails', de: '🍸 Aperitifs & Cocktails', pl: '🍸 Aperitify i Koktajle' },
+  entradas: { en: '🥗 Starters', pt: '🥗 Entradas', it: '🥗 Antipasti', es: '🥗 Entrantes', fr: '🥗 Entrées', de: '🥗 Vorspeisen', pl: '🥗 Przystawki' },
+  primi: { en: '🍝 First Courses', pt: '🍝 Primeiros Pratos', it: '🍝 Primi Piatti', es: '🍝 Primeros Platos', fr: '🍝 Premiers Plats', de: '🍝 Erste Gänge', pl: '🍝 Pierwsze Dania' },
+  secondi_carne: { en: '🥩 Meat Main Courses', pt: '🥩 Pratos Principais de Carne', it: '🥩 Secondi Piatti di Carne', es: '🥩 Segundos Platos de Carne', fr: '🥩 Plats Principaux de Viande', de: '🥩 Fleischgerichte', pl: '🥩 Dania Główne Mięsne' },
+  secondi_pesce: { en: '🐟 Fish Main Courses', pt: '🐟 Pratos Principais de Peixe', it: '🐟 Secondi Piatti di Pesce', es: '🐟 Segundos Platos de Pescado', fr: '🐟 Plats Principaux de Poisson', de: '🐟 Fischgerichte', pl: '🐟 Dania Główne Rybne' },
+  secondi_veg: { en: '🥦 Vegetarian Main Courses', pt: '🥦 Pratos Principais Vegetarianos', it: '🥦 Secondi Piatti Vegetariani', es: '🥦 Segundos Platos Vegetarianos', fr: '🥦 Plats Principaux Végétariens', de: '🥦 Vegetarische Hauptgerichte', pl: '🥦 Dania Główne Wegetariańskie' },
+  piatti_unici: { en: '🍲 One-Course Meals', pt: '🍲 Pratos Únicos', it: '🍲 Piatti Unici', es: '🍲 Platos Únicos', fr: '🍲 Plats Uniques', de: '🍲 Eintopf / Tellergerichte', pl: '🍲 Dania Jednogarnkowe' },
+  secondi: { en: '🍽️ Main Courses', pt: '🍽️ Pratos Principais', it: '🍽️ Secondi Piatti', es: '🍽️ Segundos Platos', fr: '🍽️ Plats Principaux', de: '🍽️ Hauptgerichte', pl: '🍽️ Dania Główne' },
+  contorni: { en: '🥔 Side Dishes', pt: '🥔 Acompanhamentos', it: '🥔 Contorni', es: '🥔 Guarniciones', fr: '🥔 Accompagnements', de: '🥔 Beilagen', pl: '🥔 Dodatki' },
+  dessert: { en: '🍰 Desserts', pt: '🍰 Sobremesas', it: '🍰 Dessert', es: '🍰 Postres', fr: '🍰 Desserts', de: '🍰 Desserts', pl: '🍰 Desery' },
+  liquori: { en: '🥃 Liqueurs', pt: '🥃 Licores', it: '🥃 Liquori', es: '🥃 Licores', fr: '🥃 Liqueurs', de: '🥃 Liköre', pl: '🥃 Likiery' },
+  amari: { en: '🌿 Bitters & Digestifs', pt: '🌿 Amargos & Digestivos', it: '🌿 Amari', es: '🌿 Amargos y Digestivos', fr: '🌿 Amers & Digestifs', de: '🌿 Bitter & Digestifs', pl: '🌿 Gorzkie i Nalewki' },
+  superalcolici: { en: '🍸 Spirits', pt: '🍸 Destilados', it: '🍸 Superalcolici', es: '🍸 Destilados', fr: '🍸 Spiritueux', de: '🍸 Spirituosen', pl: '🍸 Alkohole Mocne' },
+  pane_extra: { en: '🥖 Bread & Extras', pt: '🥖 Pão & Extras', it: '🥖 Pane Extra', es: '🥖 Pan Extra', fr: '🥖 Pain & Suppléments', de: '🥖 Brot & Extras', pl: '🥖 Pieczywo i Dodatki' },
+  vino_bianco: { en: '🥂 White Wines', pt: '🥂 Vinhos Brancos', it: '🥂 Vini Bianchi', es: '🥂 Vinos Blancos', fr: '🥂 Vins Blancs', de: '🥂 Weißweine', pl: '🥂 Wina Białe' },
+  vino_rosso: { en: '🍷 Red Wines', pt: '🍷 Vinhos Tintos', it: '🍷 Vini Rossi', es: '🍷 Vinos Tintos', fr: '🍷 Vins Rouges', de: '🍷 Rotweine', pl: '🍷 Wina Czerwone' },
+  birre: { en: '🍺 Beers', pt: '🍺 Cervejas', it: '🍺 Birre', es: '🍺 Cervezas', fr: '🍺 Bières', de: '🍺 Biere', pl: '🍺 Piwa' },
+  bibite: { en: '🥤 Soft Drinks & Water', pt: '🥤 Bebidas & Água', it: '🥤 Bibite & Acqua', es: '🥤 Refrescos y Agua', fr: '🥤 Boissons & Eau', de: '🥤 Softdrinks & Wasser', pl: '🥤 Napoje i Woda' },
+  dinner: { en: '🌙 Dinner Menu', pt: '🌙 Menu Jantar', it: '🌙 Menu Cena', es: '🌙 Menú Cena', fr: '🌙 Menu Dîner', de: '🌙 Abendmenü', pl: '🌙 Menu Kolacyjne' },
+  offer: { en: '🔥 Special Offer', pt: '🔥 Oferta Especial', it: '🔥 Offerta Speciale', es: '🔥 Oferta Especial', fr: '🔥 Offre Spéciale', de: '🔥 Sonderangebot', pl: '🔥 Oferta Specjalna' },
+  bonus: { en: '🎁 Points Reward', pt: '🎁 Prémio Pontos', it: '🎁 Premio Punti', es: '🎁 Premio Puntos', fr: '🎁 Récompense Points', de: '🎁 Punkteprämie', pl: '🎁 Nagroda Punktowa' },
+  menu: { en: '🍴 Other Dishes', pt: '🍴 Outros Pratos', it: '🍴 Altri Piatti', es: '🍴 Otros Platos', fr: '🍴 Autres Plats', de: '🍴 Weitere Gerichte', pl: '🍴 Inne Dania' },
+};
+
+const TXT = {
+  en: { s1: '1. Executive Lunch Menu', price: 'Price (€)', starters: 'Starters', mains: 'Main Courses', drink: 'Drink & Coffee', saveLunch: 'Save & Publish Lunch', s2: '2. Add Dish / Drink / Offer', editH: 'Edit Item', name: 'Name', desc: 'Description', pricePts: 'Price € or Points', savePub: 'Save & Publish', update: 'Update', pub: 'Published', delAsk: 'Delete?', openChat: 'Open Chat', back: 'Back', msgPh: 'Write message...' },
+  pt: { s1: '1. Menu Almoço Executivo', price: 'Preço (€)', starters: 'Entradas', mains: 'Pratos Principais', drink: 'Bebida & Café', saveLunch: 'Guardar & Publicar Almoço', s2: '2. Adicionar Prato / Bebida / Oferta', editH: 'Editar Artigo', name: 'Nome', desc: 'Descrição', pricePts: 'Preço € ou Pontos', savePub: 'Guardar & Publicar', update: 'Atualizar', pub: 'Publicados', delAsk: 'Eliminar?', openChat: 'Abrir Chat', back: 'Voltar', msgPh: 'Escrever mensagem...' },
+  it: { s1: '1. Menu Pranzo (Executive)', price: 'Prezzo (€)', starters: 'Antipasti', mains: 'Piatti Principali', drink: 'Bevanda & Caffè', saveLunch: 'Salva & Pubblica Pranzo', s2: '2. Aggiungi Piatto / Bevanda / Offerta', editH: 'Modifica Articolo', name: 'Nome', desc: 'Descrizione', pricePts: 'Prezzo € o Punti', savePub: 'Salva & Pubblica', update: 'Aggiorna', pub: 'Pubblicati', delAsk: 'Eliminare?', openChat: 'Apri Chat', back: 'Indietro', msgPh: 'Scrivi messaggio...' },
+  es: { s1: '1. Menú Ejecutivo (Almuerzo)', price: 'Precio (€)', starters: 'Entrantes', mains: 'Platos Principales', drink: 'Bebida y Café', saveLunch: 'Guardar y Publicar Almuerzo', s2: '2. Añadir Plato / Bebida / Oferta', editH: 'Editar Artículo', name: 'Nombre', desc: 'Descripción', pricePts: 'Precio € o Puntos', savePub: 'Guardar y Publicar', update: 'Actualizar', pub: 'Publicados', delAsk: '¿Eliminar?', openChat: 'Abrir Chat', back: 'Volver', msgPh: 'Escribir mensaje...' },
+  fr: { s1: '1. Menu Déjeuner (Exécutif)', price: 'Prix (€)', starters: 'Entrées', mains: 'Plats Principaux', drink: 'Boisson & Café', saveLunch: 'Enregistrer & Publier Déjeuner', s2: '2. Ajouter Plat / Boisson / Offre', editH: 'Modifier Article', name: 'Nom', desc: 'Description', pricePts: 'Prix € ou Points', savePub: 'Enregistrer & Publier', update: 'Mettre à jour', pub: 'Publiés', delAsk: 'Supprimer ?', openChat: 'Ouvrir Chat', back: 'Retour', msgPh: 'Écrire un message...' },
+  de: { s1: '1. Mittagsmenü (Executive)', price: 'Preis (€)', starters: 'Vorspeisen', mains: 'Hauptgerichte', drink: 'Getränk & Kaffee', saveLunch: 'Mittagsmenü speichern', s2: '2. Gericht / Getränk / Angebot hinzufügen', editH: 'Artikel bearbeiten', name: 'Name', desc: 'Beschreibung', pricePts: 'Preis € oder Punkte', savePub: 'Speichern & Veröffentlichen', update: 'Aktualisieren', pub: 'Veröffentlicht', delAsk: 'Löschen?', openChat: 'Chat öffnen', back: 'Zurück', msgPh: 'Nachricht schreiben...' },
+  pl: { s1: '1. Menu Obiadowe (Executive)', price: 'Cena (€)', starters: 'Przystawki', mains: 'Dania Główne', drink: 'Napój i Kawa', saveLunch: 'Zapisz i Opublikuj Obiad', s2: '2. Dodaj Danie / Napój / Ofertę', editH: 'Edytuj Pozycję', name: 'Nazwa', desc: 'Opis', pricePts: 'Cena € lub Punkty', savePub: 'Zapisz i Opublikuj', update: 'Zaktualizuj', pub: 'Opublikowane', delAsk: 'Usunąć?', openChat: 'Otwórz Czat', back: 'Wróć', msgPh: 'Napisz wiadomość...' },
+};
+
+const formatLunchTitle = (title, cat, lang) => {
+  if (cat === 'lunch_today' || Object.values(LUNCH_TITLE).includes(title)) {
+    return LUNCH_TITLE[lang] || LUNCH_TITLE.en;
+  }
+  return title;
 };
 export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
-  const txt = M_TEXT[lang] || M_TEXT.en;
-
+  const ui = TXT[lang] || TXT.en;
+  const [items, setItems] = useState([]);
   const [lPrice, setLPrice] = useState('');
   const [lStart, setLStart] = useState('');
   const [lMain, setLMain] = useState('');
   const [lDrink, setLDrink] = useState('');
-  const [lunchMsg, setLunchMsg] = useState('');
 
-  const selectCategories = [
-    ...FULL_CAT_KEYS.filter((k) => k !== 'secondi'),
-    'offer',
-    'bonus',
-  ];
-
+  const selectCats = Object.keys(CATS).filter((k) => k !== 'secondi');
   const [editId, setEditId] = useState(null);
-  const [cat, setCat] = useState(selectCategories[0] || 'aperitivo');
+  const [cat, setCat] = useState('aperitivo');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [price, setPrice] = useState('');
-  const [ptsReq, setPtsReq] = useState('');
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [val, setVal] = useState('');
 
-  const fetchItems = async () => {
+  const loadList = async () => {
     if (!restId) return;
-    const { data } = await supabase
-      .from('menu_items')
-      .select('*')
-      .eq('restaurant_id', restId)
-      .order('id', { ascending: false });
+    const { data } = await supabase.from('items').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
     if (data) {
       setItems(data);
-      const currentLunch = data.find((i) => i.category === 'lunch_today');
-      if (currentLunch) {
-        setLPrice(String(currentLunch.price || ''));
-        const parts = (currentLunch.description || '').split('|').map((s) => s.trim());
-        setLStart(parts[0] || '');
-        setLMain(parts[1] || '');
-        setLDrink(parts[2] || '');
+      const lunch = data.find((x) => x.category === 'lunch_today');
+      if (lunch) {
+        setLPrice(String(lunch.price || '').replace('.', ','));
+        const p = (lunch.description || '').split('|').map((s) => s.trim());
+        setLStart(p[0] || '');
+        setLMain(p[1] || '');
+        setLDrink(p[2] || '');
       }
     }
   };
 
-  useEffect(() => {
-    fetchItems();
-  }, [restId]);
+  useEffect(() => { loadList(); }, [restId]);
 
-  const handleSaveLunch = async (e) => {
+  const saveLunch = async (e) => {
     e.preventDefault();
     if (!restId) return;
-    setLoading(true);
-
-    await supabase
-      .from('menu_items')
-      .delete()
-      .eq('restaurant_id', restId)
-      .eq('category', 'lunch_today');
-
-    const lunchName = formatDishTitle('', 'lunch_today', lang);
-    const lunchDesc = `${lStart} | ${lMain} | ${lDrink}`;
-
-    await supabase.from('menu_items').insert([
-      {
-        restaurant_id: restId,
-        category: 'lunch_today',
-        title: lunchName,
-        description: lunchDesc,
-        price: parseFloat(lPrice) || 0,
-        points_required: 0,
-      },
-    ]);
-
-    setLoading(false);
-    setLunchMsg(txt.lunchSaved);
-    setTimeout(() => setLunchMsg(''), 3000);
-    await fetchItems();
+    const numPrice = parseFloat(String(lPrice).replace(',', '.')) || 0;
+    await supabase.from('items').delete().eq('restaurant_id', restId).eq('category', 'lunch_today');
+    await supabase.from('items').insert([{
+      restaurant_id: restId,
+      category: 'lunch_today',
+      title: LUNCH_TITLE[lang] || LUNCH_TITLE.en,
+      description: `${lStart} | ${lMain} | ${lDrink}`,
+      price: numPrice,
+    }]);
+    await loadList();
     if (reloadItems) await reloadItems();
   };
 
-  const resetItemForm = () => {
-    setEditId(null);
-    setCat(selectCategories[0] || 'aperitivo');
-    setTitle('');
-    setDesc('');
-    setPrice('');
-    setPtsReq('');
-  };
-
-  const handleSaveItem = async (e) => {
+  const saveItem = async (e) => {
     e.preventDefault();
     if (!restId || !title.trim()) return;
-    setLoading(true);
-
+    const numVal = parseFloat(String(val).replace(',', '.')) || 0;
     const payload = {
       restaurant_id: restId,
       category: cat,
       title: title.trim(),
       description: desc.trim(),
-      price: parseFloat(price) || 0,
-      points_required: parseInt(ptsReq, 10) || 0,
+      price: cat === 'bonus' ? 0 : numVal,
+      points_required: cat === 'bonus' ? Math.round(numVal) : 0,
     };
-
-    if (editId) {
-      await supabase.from('menu_items').update(payload).eq('id', editId);
-    } else {
-      await supabase.from('menu_items').insert([payload]);
-    }
-
-    setLoading(false);
-    resetItemForm();
-    await fetchItems();
+    if (editId) await supabase.from('items').update(payload).eq('id', editId);
+    else await supabase.from('items').insert([payload]);
+    setEditId(null); setTitle(''); setDesc(''); setVal('');
+    await loadList();
     if (reloadItems) await reloadItems();
   };
 
-  const startEdit = (item) => {
-    setEditId(item.id);
-    setCat(item.category === 'secondi' ? 'secondi_carne' : item.category);
-    setTitle(item.title || '');
-    setDesc(item.description || '');
-    setPrice(item.price !== undefined && item.price !== null ? String(item.price) : '');
-    setPtsReq(item.points_required ? String(item.points_required) : '');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const startEdit = (it) => {
+    setEditId(it.id);
+    setCat(it.category === 'secondi' ? 'secondi_carne' : it.category);
+    setTitle(it.title || '');
+    setDesc(it.description || '');
+    setVal(it.category === 'bonus' ? String(it.points_required || '') : String(it.price || ''));
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm(txt.confirmDel)) return;
-    await supabase.from('menu_items').delete().eq('id', id);
-    await fetchItems();
+  const delItem = async (id) => {
+    if (!confirm(ui.delAsk)) return;
+    await supabase.from('items').delete().eq('id', id);
+    await loadList();
     if (reloadItems) await reloadItems();
   };
 
-  const allDisplayCats = [...FULL_CAT_KEYS, 'offer', 'bonus'];
-  const nonLunchItems = items.filter((i) => i.category !== 'lunch_today');
+  const lunchItem = items.find((x) => x.category === 'lunch_today');
+
   return (
-    <div className="space-y-6 pb-8">
-      <form onSubmit={handleSaveLunch} className="rounded-2xl bg-zinc-900 border border-amber-500/30 p-4 space-y-3">
-        <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-          <Utensils className="h-4 w-4" />
-          <h3>{txt.lunchTitle}</h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input
-            type="number"
-            step="0.01"
-            placeholder={txt.price}
-            value={lPrice}
-            onChange={(e) => setLPrice(e.target.value)}
-            required
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-          <input
-            type="text"
-            placeholder={txt.starters}
-            value={lStart}
-            onChange={(e) => setLStart(e.target.value)}
-            required
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-          <input
-            type="text"
-            placeholder={txt.mains}
-            value={lMain}
-            onChange={(e) => setLMain(e.target.value)}
-            required
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-          <input
-            type="text"
-            placeholder={txt.drinkCoffee}
-            value={lDrink}
-            onChange={(e) => setLDrink(e.target.value)}
-            required
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-extrabold text-zinc-950 hover:bg-amber-400 transition"
-        >
-          {txt.saveLunch}
-        </button>
-        {lunchMsg && <p className="text-xs font-semibold text-emerald-400 text-center">{lunchMsg}</p>}
+    <div className="stack">
+      <form onSubmit={saveLunch} className="card-box stack">
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52" /> {ui.s1}</strong>
+        <input type="text" placeholder={ui.price} value={lPrice} onChange={(e) => setLPrice(e.target.value)} required />
+        <input type="text" placeholder={ui.starters} value={lStart} onChange={(e) => setLStart(e.target.value)} required />
+        <input type="text" placeholder={ui.mains} value={lMain} onChange={(e) => setLMain(e.target.value)} required />
+        <input type="text" placeholder={ui.drink} value={lDrink} onChange={(e) => setLDrink(e.target.value)} required />
+        <button type="submit" className="btn-dark" style={{ width: '100%' }}>{ui.saveLunch}</button>
       </form>
 
-      <form onSubmit={handleSaveItem} className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-white font-bold text-sm">
-            <PlusCircle className="h-4 w-4 text-emerald-400" />
-            <h3>{editId ? txt.editItemTitle : txt.addItemTitle}</h3>
+      <form onSubmit={saveItem} className="card-box stack">
+        <div className="row-between">
+          <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} color="#C06C52" /> {editId ? ui.editH : ui.s2}</strong>
+          {editId && <button type="button" onClick={() => { setEditId(null); setTitle(''); setDesc(''); setVal(''); }} style={{ fontSize: 11 }}>✕</button>}
+        </div>
+        <select value={cat} onChange={(e) => setCat(e.target.value)}>
+          {selectCats.map((k) => <option key={k} value={k}>{CATS[k][lang] || CATS[k].en}</option>)}
+        </select>
+        <input type="text" placeholder={ui.name} value={title} onChange={(e) => setTitle(e.target.value)} required />
+        <input type="text" placeholder={ui.desc} value={desc} onChange={(e) => setDesc(e.target.value)} />
+        <input type="text" placeholder={ui.pricePts} value={val} onChange={(e) => setVal(e.target.value)} />
+        <button type="submit" className="btn-dark" style={{ width: '100%' }}>{editId ? ui.update : ui.savePub}</button>
+      </form>
+      <div className="card-box stack">
+        <strong style={{ fontSize: 16 }}>{ui.pub} ({items.length})</strong>
+
+        {lunchItem && (
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="c-sage-light" style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 700 }}>
+              🍽️ {LUNCH_TITLE[lang] || LUNCH_TITLE.en}
+            </div>
+            <div className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
+              <span style={{ fontSize: 13 }}><strong>{formatLunchTitle(lunchItem.title, 'lunch_today', lang)}</strong> — {lunchItem.price}€</span>
+              <button type="button" onClick={() => delItem(lunchItem.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
+            </div>
           </div>
-          {editId && (
-            <button
-              type="button"
-              onClick={resetItemForm}
-              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" /> {txt.cancelEdit}
-            </button>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-[11px] text-zinc-400 mb-1">{txt.category}</label>
-          <select
-            value={cat}
-            onChange={(e) => setCat(e.target.value)}
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-white"
-          >
-            {selectCategories.map((k) => (
-              <option key={k} value={k}>
-                {getCatLabel(k, lang)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <input
-          type="text"
-          placeholder={txt.itemName}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-        />
-
-        <textarea
-          rows={2}
-          placeholder={txt.description}
-          value={desc}
-          onChange={(e) => setDesc(e.target.value)}
-          className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-        />
-
-        <div className="grid grid-cols-2 gap-3">
-          <input
-            type="number"
-            step="0.01"
-            placeholder={txt.price}
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-          <input
-            type="number"
-            placeholder={txt.pointsReq}
-            value={ptsReq}
-            onChange={(e) => setPtsReq(e.target.value)}
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-500 transition"
-        >
-          <Check className="h-4 w-4" />
-          {editId ? txt.updateItem : txt.saveItem}
-        </button>
-      </form>
-
-      <div className="space-y-4">
-        <h3 className="text-sm font-bold text-zinc-200">{txt.publishedList}</h3>
-        {nonLunchItems.length === 0 ? (
-          <p className="text-xs text-zinc-500">{txt.noItems}</p>
-        ) : (
-          allDisplayCats.map((catKey) => {
-            const group = nonLunchItems.filter((i) => i.category === catKey);
-            if (group.length === 0) return null;
-            return (
-              <div key={catKey} className="space-y-2">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
-                  {getCatLabel(catKey, lang)}
-                </h4>
-                {group.map((it) => (
-                  <div
-                    key={it.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-zinc-900 border border-zinc-800 p-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-white truncate">
-                        {formatDishTitle(it.title, it.category, lang)}
-                      </p>
-                      {it.description && (
-                        <p className="text-xs text-zinc-400 truncate">{it.description}</p>
-                      )}
-                      <div className="flex items-center gap-2 mt-1">
-                        {Number(it.price) > 0 && (
-                          <span className="text-xs font-semibold text-amber-300">
-                            €{Number(it.price).toFixed(2)}
-                          </span>
-                        )}
-                        {Number(it.points_required) > 0 && (
-                          <span className="text-[11px] font-semibold text-emerald-400">
-                            {it.points_required} PTS
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(it)}
-                        className="rounded-lg bg-zinc-800 p-2 text-zinc-300 hover:text-amber-400"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(it.id)}
-                        className="rounded-lg bg-zinc-800 p-2 text-zinc-300 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            );
-          })
         )}
+
+        {Object.keys(CATS).map((k) => {
+          const group = items.filter((i) => i.category === k);
+          if (group.length === 0) return null;
+          return (
+            <div key={k} className="stack" style={{ gap: 6 }}>
+              <div className="c-sage-light" style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 700 }}>
+                {CATS[k][lang] || CATS[k].en}
+              </div>
+              {group.map((it) => (
+                <div key={it.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
+                  <span style={{ fontSize: 13 }}>
+                    <strong>{formatLunchTitle(it.title, it.category, lang)}</strong> — {it.category === 'bonus' ? `${it.points_required} pts` : `${it.price}€`}
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button type="button" onClick={() => startEdit(it)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>
+                    <button type="button" onClick={() => delItem(it.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
-export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = 'en' }) {
-  const txt = M_TEXT[lang] || M_TEXT.en;
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
-  const bottomRef = useRef(null);
 
-  const loadMessages = async () => {
+export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = 'en' }) {
+  const ui = TXT[lang] || TXT.en;
+  const [open, setOpen] = useState(!isMerchant);
+  const [msgs, setMsgs] = useState([]);
+  const [text, setText] = useState('');
+  const endRef = useRef(null);
+
+  const loadMsgs = async () => {
     if (!restId || !clientQr) return;
-    const { data } = await supabase
-      .from('messages')
-      .select('*')
-      .eq('restaurant_id', restId)
-      .eq('client_qr', clientQr)
-      .order('created_at', { ascending: true });
+    const { data } = await supabase.from('messages').select('*').eq('restaurant_id', restId).eq('client_qr', clientQr).order('created_at', { ascending: true });
     if (data) {
-      setMessages(data);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+      setMsgs(data);
+      setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     }
   };
 
   useEffect(() => {
-    loadMessages();
-    const interval = setInterval(loadMessages, 4000);
-    return () => clearInterval(interval);
-  }, [restId, clientQr]);
+    if (!open) return;
+    loadMsgs();
+    const timer = setInterval(loadMsgs, 4000);
+    return () => clearInterval(timer);
+  }, [open, restId, clientQr]);
 
-  const handleSend = async (e) => {
+  const sendMsg = async (e) => {
     e.preventDefault();
-    if (!input.trim() || sending || !restId || !clientQr) return;
-    setSending(true);
-    const senderRole = isMerchant ? 'merchant' : 'client';
-    const textToSend = input.trim();
-    setInput('');
-
-    await supabase.from('messages').insert([
-      {
-        restaurant_id: restId,
-        client_qr: clientQr,
-        sender: senderRole,
-        message: textToSend,
-      },
-    ]);
-
-    setSending(false);
-    await loadMessages();
+    if (!text.trim() || !restId || !clientQr) return;
+    const msg = text.trim();
+    setText('');
+    await supabase.from('messages').insert([{ restaurant_id: restId, client_qr: clientQr, sender: isMerchant ? 'merchant' : 'client', message: msg }]);
+    await loadMsgs();
   };
 
+  if (isMerchant && !open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="card-box" style={{ width: '100%', textAlign: 'center', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <MessageCircle size={16} /> {ui.openChat}
+      </button>
+    );
+  }
+
   return (
-    <div className="flex flex-col h-[70vh] rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden">
-      <div className="flex items-center justify-between bg-zinc-950 px-4 py-3 border-b border-zinc-800">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {txt.back}
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center gap-2 text-sm font-bold text-white">
-          <MessageSquare className="h-4 w-4 text-cyan-400" />
-          <span>{txt.chatTitle}</span>
-        </div>
-        <span className="font-mono text-[11px] text-zinc-400">{clientQr}</span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-        {messages.length === 0 ? (
-          <p className="text-center text-xs text-zinc-500 mt-10">{txt.noMsgs}</p>
-        ) : (
-          messages.map((m) => {
-            const isMine = isMerchant ? m.sender === 'merchant' : m.sender === 'client';
-            return (
-              <div
-                key={m.id}
-                className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                    isMine
-                      ? 'bg-amber-500 text-zinc-950 font-semibold rounded-br-sm'
-                      : 'bg-zinc-800 text-zinc-100 rounded-bl-sm'
-                  }`}
-                >
-                  <p>{m.message}</p>
-                  {m.created_at && (
-                    <span
-                      className={`block text-[9px] mt-1 ${
-                        isMine ? 'text-zinc-800' : 'text-zinc-400'
-                      }`}
-                    >
-                      {new Date(m.created_at).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
-        <div ref={bottomRef} />
-      </div>
-
-      <form onSubmit={handleSend} className="flex items-center gap-2 bg-zinc-950 p-3 border-t border-zinc-800">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={txt.typeMsg}
-          className="flex-1 rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-        />
-        <button
-          type="submit"
-          disabled={sending}
-          className="flex items-center justify-center rounded-xl bg-amber-500 p-2.5 text-zinc-950 hover:bg-amber-400 transition"
-        >
-          <Send className="h-4 w-4" />
+    <div className="card-box stack" style={{ height: '65vh' }}>
+      <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8 }}>
+        <button type="button" onClick={() => (onBack ? onBack() : setOpen(false))} style={{ fontSize: 12, fontWeight: 700 }}>
+          <ArrowLeft size={14} style={{ verticalAlign: 'middle' }} /> {ui.back}
         </button>
+        <strong style={{ fontSize: 14 }}>Chat ({clientQr})</strong>
+        <span />
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {msgs.map((m) => {
+          const mine = isMerchant ? m.sender === 'merchant' : m.sender === 'client';
+          return (
+            <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', background: mine ? '#355245' : '#EFE6DD', color: mine ? '#fff' : '#1C2420', padding: '8px 12px', borderRadius: 12, maxWidth: '80%', fontSize: 13 }}>
+              {m.message}
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+      <form onSubmit={sendMsg} style={{ display: 'flex', gap: 6 }}>
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={ui.msgPh} style={{ flex: 1, marginTop: 0 }} />
+        <button type="submit" className="btn-dark"><Send size={15} /></button>
       </form>
     </div>
   );

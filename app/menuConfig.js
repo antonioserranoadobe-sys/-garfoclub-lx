@@ -90,3 +90,144 @@ export const ALL_CATS = {
     de: '🍰 Desserts',
     pl: '🍰 Desery',
   },
+  vino_bianco: {
+    en: '🥂 White Wines',
+    pt: '🥂 Vinhos Brancos',
+    it: '🥂 Vini Bianchi',
+    es: '🥂 Vinos Blancos',
+    fr: '🥂 Vins Blancs',
+    de: '🥂 Weißweine',
+    pl: '🥂 Wina Białe',
+  },
+  vino_rosso: {
+    en: '🍷 Red Wines',
+    pt: '🍷 Vinhos Tintos',
+    it: '🍷 Vini Rossi',
+    es: '🍷 Vinos Tintos',
+    fr: '🍷 Vins Rouges',
+    de: '🍷 Rotweine',
+    pl: '🍷 Wina Czerwone',
+  },
+  birre: {
+    en: '🍺 Beers',
+    pt: '🍺 Cervejas',
+    it: '🍺 Birre',
+    es: '🍺 Cervezas',
+    fr: '🍺 Bières',
+    de: '🍺 Biere',
+    pl: '🍺 Piwa',
+  },
+  liquori: {
+    en: '🥃 Liqueurs',
+    pt: '🥃 Licores',
+    it: '🥃 Liquori',
+    es: '🥃 Licores',
+    fr: '🥃 Liqueurs',
+    de: '🥃 Liköre',
+    pl: '🥃 Likiery',
+  },
+  amari: {
+    en: '🌿 Bitters & Digestifs',
+    pt: '🌿 Amargos & Digestivos',
+    it: '🌿 Amari',
+    es: '🌿 Amargos y Digestivos',
+    fr: '🌿 Amers & Digestifs',
+    de: '🌿 Bitter & Digestifs',
+    pl: '🌿 Gorzkie i Nalewki',
+  },
+  superalcolici: {
+    en: '🍸 Spirits',
+    pt: '🍸 Destilados',
+    it: '🍸 Superalcolici',
+    es: '🍸 Destilados',
+    fr: '🍸 Spiritueux',
+    de: '🍸 Spirituosen',
+    pl: '🍸 Alkohole Mocne',
+  },
+  bibite: {
+    en: '🥤 Soft Drinks & Water',
+    pt: '🥤 Bebidas & Água',
+    it: '🥤 Bibite & Acqua',
+    es: '🥤 Refrescos y Agua',
+    fr: '🥤 Boissons & Eau',
+    de: '🥤 Softdrinks & Wasser',
+    pl: '🥤 Napoje i Woda',
+  },
+  dinner: {
+    en: '🌙 Dinner Menu',
+    pt: '🌙 Menu Jantar',
+    it: '🌙 Menu Cena',
+    es: '🌙 Menú Cena',
+    fr: '🌙 Menu Dîner',
+    de: '🌙 Abendmenü',
+    pl: '🌙 Menu Kolacyjne',
+  },
+  offer: {
+    en: '🔥 Special Offer',
+    pt: '🔥 Oferta Especial',
+    it: '🔥 Offerta Speciale',
+    es: '🔥 Oferta Especial',
+    fr: '🔥 Offre Spéciale',
+    de: '🔥 Sonderangebot',
+    pl: '🔥 Oferta Specjalna',
+  },
+  bonus: {
+    en: '🎁 Points Voucher / Reward',
+    pt: '🎁 Vale / Prémio Pontos',
+    it: '🎁 Buono / Premio Punti',
+    es: '🎁 Vale / Premio Puntos',
+    fr: '🎁 Bon / Récompense Points',
+    de: '🎁 Gutschein / Punkteprämie',
+    pl: '🎁 Bon / Nagroda Punktowa',
+  },
+  menu: {
+    en: '🍴 Other Dishes',
+    pt: '🍴 Outros Pratos',
+    it: '🍴 Altri Piatti',
+    es: '🍴 Otros Platos',
+    fr: '🍴 Autres Plats',
+    de: '🍴 Weitere Gerichte',
+    pl: '🍴 Inne Dania',
+  },
+};
+
+export const FULL_CAT_KEYS = [
+  'aperitivo',
+  'entradas',
+  'primi',
+  'secondi_carne',
+  'secondi_pesce',
+  'secondi_veg',
+  'secondi',
+  'contorni',
+  'dessert',
+  'vino_bianco',
+  'vino_rosso',
+  'birre',
+  'liquori',
+  'amari',
+  'superalcolici',
+  'bibite',
+  'dinner',
+  'menu',
+];
+
+export function getCatLabel(key, lang = 'en') {
+  const safeLang = LUNCH_NAMES[lang] ? lang : 'en';
+  const entry = ALL_CATS[key];
+  if (!entry) return key || '';
+  return entry[safeLang] || entry.en || key;
+}
+
+export function formatDishTitle(title, category, lang = 'en') {
+  const safeLang = LUNCH_NAMES[lang] ? lang : 'en';
+  const isLunchTitle =
+    category === 'lunch_today' ||
+    title === 'Menu Almoço Executivo' ||
+    Object.values(LUNCH_NAMES).includes(title);
+
+  if (isLunchTitle) {
+    return LUNCH_NAMES[safeLang] || LUNCH_NAMES.en;
+  }
+  return title || '';
+}

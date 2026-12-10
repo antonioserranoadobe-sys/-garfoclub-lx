@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState } from 'react';
 import {
   QrCode,
@@ -10,665 +9,277 @@ import {
   Tag,
   ArrowLeft,
   ShoppingBag,
-  CheckCircle2,
   X,
   Trophy,
-  Clock,
 } from 'lucide-react';
 import LunchSection from './LunchBox';
 import { supabase } from './db';
 import { FULL_CAT_KEYS, getCatLabel, formatDishTitle } from './menuConfig';
 
-const UI_TEXT = {
-  en: {
-    offers: 'Offers',
-    myCard: 'My Card',
-    bonus: 'Rewards',
-    menu: 'Menu',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'All',
-    orderNow: 'Order Now',
-    redeem: 'Redeem',
-    notEnoughPts: 'Not enough points',
-    redeemedOk: 'Reward redeemed! Show it at the cashier.',
-    orderSent: 'Order sent to the kitchen/cashier!',
-    noItems: 'No items available at the moment.',
-    noOrders: 'No orders yet.',
-    spinTitle: 'Try Your Luck!',
-    spinDesc: 'Tap the button to win from 5 to 19 instant loyalty points.',
-    spinBtn: 'Spin & Win Points',
-    spinning: 'Spinning...',
-    wonMsg: 'Congratulations! You won',
-    alreadySpun: 'You already played this session! Come back later.',
-    close: 'Close',
-    vipMember: 'VIP MEMBER',
-    yourOrders: 'My Orders',
-  },
-  pt: {
-    offers: 'Ofertas',
-    myCard: 'Cartão',
-    bonus: 'Prémios',
-    menu: 'Menu',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'Todos',
-    orderNow: 'Pedir Agora',
-    redeem: 'Resgatar',
-    notEnoughPts: 'Pontos insuficientes',
-    redeemedOk: 'Prémio resgatado! Mostre no caixa.',
-    orderSent: 'Pedido enviado para o restaurante!',
-    noItems: 'Nenhum item disponível no momento.',
-    noOrders: 'Ainda não há pedidos.',
-    spinTitle: 'Tente a sua Sorte!',
-    spinDesc: 'Toque no botão para ganhar de 5 a 19 pontos instantâneos.',
-    spinBtn: 'Girar e Ganhar Pontos',
-    spinning: 'A girar...',
-    wonMsg: 'Parabéns! Ganhou',
-    alreadySpun: 'Já jogou nesta sessão! Volte mais tarde.',
-    close: 'Fechar',
-    vipMember: 'MEMBRO VIP',
-    yourOrders: 'Os Meus Pedidos',
-  },
-  it: {
-    offers: 'Offerte',
-    myCard: 'Tessera',
-    bonus: 'Premi',
-    menu: 'Menu',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'Tutti',
-    orderNow: 'Ordina Ora',
-    redeem: 'Riscatta',
-    notEnoughPts: 'Punti insufficienti',
-    redeemedOk: 'Premio riscattato! Mostralo in cassa.',
-    orderSent: 'Ordine inviato in cassa!',
-    noItems: 'Nessun articolo disponibile al momento.',
-    noOrders: 'Nessun ordine effettuato.',
-    spinTitle: 'Tenta la Fortuna!',
-    spinDesc: 'Premi il pulsante per vincere da 5 a 19 punti immediati.',
-    spinBtn: 'Gioca e Vinci Punti',
-    spinning: 'Estrazione...',
-    wonMsg: 'Complimenti! Hai vinto',
-    alreadySpun: 'Hai già giocato in questa sessione! Riprova più tardi.',
-    close: 'Chiudi',
-    vipMember: 'CLIENTE VIP',
-    yourOrders: 'I Miei Ordini',
-  },
-  es: {
-    offers: 'Ofertas',
-    myCard: 'Tarjeta',
-    bonus: 'Premios',
-    menu: 'Menú',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'Todos',
-    orderNow: 'Pedir Ahora',
-    redeem: 'Canjear',
-    notEnoughPts: 'Puntos insuficientes',
-    redeemedOk: '¡Premio canjeado! Muéstralo en caja.',
-    orderSent: '¡Pedido enviado a caja!',
-    noItems: 'No hay artículos disponibles en este momento.',
-    noOrders: 'Aún no tienes pedidos.',
-    spinTitle: '¡Prueba tu Suerte!',
-    spinDesc: 'Pulsa el botón para ganar de 5 a 19 puntos al instante.',
-    spinBtn: 'Jugar y Ganar Puntos',
-    spinning: 'Girando...',
-    wonMsg: '¡Felicidades! Has ganado',
-    alreadySpun: '¡Ya jugaste en esta sesión! Vuelve más tarde.',
-    close: 'Cerrar',
-    vipMember: 'MIEMBRO VIP',
-    yourOrders: 'Mis Pedidos',
-  },
-  fr: {
-    offers: 'Offres',
-    myCard: 'Carte',
-    bonus: 'Cadeaux',
-    menu: 'Menu',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'Tous',
-    orderNow: 'Commander',
-    redeem: 'Échanger',
-    notEnoughPts: 'Points insuffisants',
-    redeemedOk: 'Récompense échangée ! Présentez-la en caisse.',
-    orderSent: 'Commande envoyée en caisse !',
-    noItems: 'Aucun article disponible pour le moment.',
-    noOrders: 'Aucune commande pour le moment.',
-    spinTitle: 'Tentez votre Chance !',
-    spinDesc: 'Appuyez pour gagner de 5 à 19 points instantanés.',
-    spinBtn: 'Jouer et Gagner des Points',
-    spinning: 'Tirage...',
-    wonMsg: 'Félicitations ! Vous avez gagné',
-    alreadySpun: 'Vous avez déjà joué ! Revenez plus tard.',
-    close: 'Fermer',
-    vipMember: 'MEMBRE VIP',
-    yourOrders: 'Mes Commandes',
-  },
-  de: {
-    offers: 'Angebote',
-    myCard: 'Karte',
-    bonus: 'Prämien',
-    menu: 'Menü',
-    instaWin: 'InstaWin',
-    chat: 'Chat',
-    all: 'Alle',
-    orderNow: 'Jetzt Bestellen',
-    redeem: 'Einlösen',
-    notEnoughPts: 'Nicht genügend Punkte',
-    redeemedOk: 'Prämie eingelöst! Bitte an der Kasse vorzeigen.',
-    orderSent: 'Bestellung an die Kasse gesendet!',
-    noItems: 'Derzeit keine Artikel verfügbar.',
-    noOrders: 'Noch keine Bestellungen.',
-    spinTitle: 'Versuche dein Glück!',
-    spinDesc: 'Tippe auf den Button und gewinne 5 bis 19 Sofort-Punkte.',
-    spinBtn: 'Drehen & Punkte gewinnen',
-    spinning: 'Dreht...',
-    wonMsg: 'Glückwunsch! Du hast gewonnen:',
-    alreadySpun: 'Du hast bereits gespielt! Komm später wieder.',
-    close: 'Schließen',
-    vipMember: 'VIP-MITGLIED',
-    yourOrders: 'Meine Bestellungen',
-  },
-  pl: {
-    offers: 'Oferty',
-    myCard: 'Karta',
-    bonus: 'Nagrody',
-    menu: 'Menu',
-    instaWin: 'InstaWin',
-    chat: 'Czat',
-    all: 'Wszystkie',
-    orderNow: 'Zamów Teraz',
-    redeem: 'Odbierz',
-    notEnoughPts: 'Za mało punktów',
-    redeemedOk: 'Nagroda odebrana! Pokaż ją przy kasie.',
-    orderSent: 'Zamówienie wysłane do kasy!',
-    noItems: 'Brak dostępnych pozycji.',
-    noOrders: 'Brak zamówień.',
-    spinTitle: 'Spróbuj Szczęścia!',
-    spinDesc: 'Kliknij, aby wygrać od 5 do 19 natychmiastowych punktów.',
-    spinBtn: 'Zakręć i Wygraj Punkty',
-    spinning: 'Losowanie...',
-    wonMsg: 'Gratulacje! Wygrałeś',
-    alreadySpun: 'Już grałeś w tej sesji! Wróć później.',
-    close: 'Zamknij',
-    vipMember: 'KLIENT VIP',
-    yourOrders: 'Moje Zamówienia',
-  },
+const TAB_UI = {
+  en: { all: 'All', order: 'Order', redeem: 'Redeem', lowPts: 'Not enough points', redeemed: 'Reward redeemed! Show at cashier.', ordered: 'Order sent!', empty: 'No items yet.', noOrders: 'No orders yet.', spinTitle: 'InstaWin', spinDesc: 'Tap to win 5 to 19 instant points!', spinBtn: 'Spin & Win', won: 'You won', close: 'Close' },
+  pt: { all: 'Todos', order: 'Pedir', redeem: 'Resgatar', lowPts: 'Pontos insuficientes', redeemed: 'Prémio resgatado! Mostre no caixa.', ordered: 'Pedido enviado!', empty: 'Sem itens.', noOrders: 'Sem pedidos.', spinTitle: 'InstaWin', spinDesc: 'Toque para ganhar de 5 a 19 pontos!', spinBtn: 'Girar & Ganhar', won: 'Ganhou', close: 'Fechar' },
+  it: { all: 'Tutti', order: 'Ordina', redeem: 'Riscatta', lowPts: 'Punti insufficienti', redeemed: 'Premio riscattato! Mostralo in cassa.', ordered: 'Ordine inviato!', empty: 'Nessun articolo.', noOrders: 'Nessun ordine.', spinTitle: 'InstaWin', spinDesc: 'Tocca per vincere da 5 a 19 punti!', spinBtn: 'Gioca & Vinci', won: 'Hai vinto', close: 'Chiudi' },
+  es: { all: 'Todos', order: 'Pedir', redeem: 'Canjear', lowPts: 'Puntos insuficientes', redeemed: '¡Premio canjeado! Muéstralo en caja.', ordered: '¡Pedido enviado!', empty: 'Sin artículos.', noOrders: 'Sin pedidos.', spinTitle: 'InstaWin', spinDesc: '¡Toca para ganar de 5 a 19 puntos!', spinBtn: 'Girar y Ganar', won: 'Ganaste', close: 'Cerrar' },
+  fr: { all: 'Tous', order: 'Commander', redeem: 'Échanger', lowPts: 'Points insuffisants', redeemed: 'Récompense échangée ! Présentez en caisse.', ordered: 'Commande envoyée !', empty: 'Aucun article.', noOrders: 'Aucune commande.', spinTitle: 'InstaWin', spinDesc: 'Appuyez pour gagner 5 à 19 points !', spinBtn: 'Jouer & Gagner', won: 'Vous avez gagné', close: 'Fermer' },
+  de: { all: 'Alle', order: 'Bestellen', redeem: 'Einlösen', lowPts: 'Nicht genug Punkte', redeemed: 'Prämie eingelöst! An der Kasse zeigen.', ordered: 'Bestellung gesendet!', empty: 'Keine Artikel.', noOrders: 'Keine Bestellungen.', spinTitle: 'InstaWin', spinDesc: 'Tippen und 5 bis 19 Punkte gewinnen!', spinBtn: 'Drehen & Gewinnen', won: 'Gewonnen:', close: 'Schließen' },
+  pl: { all: 'Wszystkie', order: 'Zamów', redeem: 'Odbierz', lowPts: 'Za mało punktów', redeemed: 'Nagroda odebrana! Pokaż przy kasie.', ordered: 'Zamówienie wysłane!', empty: 'Brak pozycji.', noOrders: 'Brak zamówień.', spinTitle: 'InstaWin', spinDesc: 'Kliknij, aby wygrać 5 do 19 punktów!', spinBtn: 'Zakręć i Wygraj', won: 'Wygrałeś', close: 'Zamknij' },
 };
-export function ClientHome({
-  client,
-  restName,
-  restId,
-  items = [],
-  setTab,
-  loadAll,
-  t = {},
-  lang = 'en',
-}) {
-  const ui = UI_TEXT[lang] || UI_TEXT.en;
+
+export function ClientHome({ client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const lunchItem = items.find((i) => i.category === 'lunch_today');
 
-  const handleOrderLunch = async () => {
+  const orderLunch = async () => {
     if (!lunchItem || !client) return;
-    const dishTitle = formatDishTitle(lunchItem.title, 'lunch_today', lang);
-    const { error } = await supabase.from('orders').insert([
-      {
-        restaurant_id: restId || client.restaurant_id,
-        client_qr: client.qr_code,
-        client_name: client.name,
-        item_title: dishTitle,
-        price: lunchItem.price || 0,
-        status: t.pending || 'Pending',
-      },
-    ]);
-    if (!error) {
-      if (loadAll) await loadAll();
-      setTab('orders');
-    }
+    const title = formatDishTitle(lunchItem.title, 'lunch_today', lang);
+    await supabase.from('orders').insert([{
+      restaurant_id: restId || client.restaurant_id,
+      client_qr: client.qr_code,
+      client_name: client.full_name,
+      item_title: title,
+      price: lunchItem.price || 0,
+      status: t.pending || 'Pending',
+    }]);
+    if (loadAll) await loadAll();
+    setTab('orders');
   };
 
-  const gridButtons = [
-    { id: 'offers', label: t.offers || ui.offers, icon: Tag, color: 'from-rose-500 to-orange-500' },
-    { id: 'card', label: t.myCard || ui.myCard, icon: QrCode, color: 'from-amber-500 to-yellow-600' },
-    { id: 'bonus', label: t.bonus || ui.bonus, icon: Gift, color: 'from-emerald-500 to-teal-600' },
-    { id: 'menu', label: t.menu || ui.menu, icon: UtensilsCrossed, color: 'from-blue-500 to-indigo-600' },
-    { id: 'instawin', label: t.instaWin || ui.instaWin, icon: Sparkles, color: 'from-purple-500 to-fuchsia-600' },
-    { id: 'chat', label: t.chat || ui.chat, icon: MessageCircle, color: 'from-cyan-500 to-sky-600' },
+  const grid = [
+    { id: 'offers', label: t.offers || 'Offers', icon: Tag },
+    { id: 'card', label: t.myCard || 'My Card', icon: QrCode },
+    { id: 'bonus', label: t.bonus || 'Bonus', icon: Gift },
+    { id: 'menu', label: t.menu || 'Menu', icon: UtensilsCrossed },
+    { id: 'instawin', label: t.instaWin || 'InstaWin', icon: Sparkles },
+    { id: 'chat', label: t.chat || 'Chat', icon: MessageCircle },
   ];
 
   return (
-    <div className="space-y-5 pb-6">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-zinc-900 via-neutral-900 to-amber-950 border border-amber-500/30 p-5 text-white shadow-xl">
-        <div className="flex items-start justify-between">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="card" style={{ background: 'linear-gradient(135deg, #18181b 0%, #27272a 100%)', border: '1px solid #f59e0b55' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-amber-300 border border-amber-400/30">
-              {ui.vipMember}
-            </span>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-white">
-              {restName || 'Restaurant VIP'}
-            </h2>
-            <p className="text-sm text-zinc-300 mt-0.5">{client?.name}</p>
+            <span className="badge-lx" style={{ fontSize: 10 }}>VIP</span>
+            <h2 style={{ margin: '8px 0 2px', fontSize: 18 }}>{restName}</h2>
+            <p style={{ margin: 0, fontSize: 13, color: '#a1a1aa' }}>{client?.full_name}</p>
           </div>
-          <div className="text-right">
-            <div className="text-3xl font-extrabold text-amber-400">
-              {client?.points ?? 0}
-            </div>
-            <div className="text-xs uppercase tracking-wider text-amber-200/80">
-              {t.pts || 'PTS'}
-            </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#f59e0b' }}>{client?.points || 0}</div>
+            <div style={{ fontSize: 11, color: '#fbbf24', fontWeight: 700 }}>{t.pts || 'PTS'}</div>
           </div>
         </div>
-
-        <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3">
-          <span className="font-mono text-xs text-zinc-400">
-            ID: {client?.qr_code}
-          </span>
-          <button
-            onClick={() => setTab('card')}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow hover:bg-amber-400 transition"
-          >
-            <QrCode className="h-4 w-4" />
+        <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid #3f3f46', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 12, color: '#a1a1aa', fontFamily: 'monospace' }}>{client?.qr_code}</span>
+          <button className="btn-gold" onClick={() => setTab('card')} style={{ padding: '6px 12px', fontSize: 12 }}>
+            <QrCode size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />
             {t.showQr || 'Show QR'}
           </button>
         </div>
       </div>
 
       {lunchItem && (
-        <LunchSection
-          lunch={lunchItem}
-          onOrder={handleOrderLunch}
-          t={t}
-          lang={lang}
-        />
+        <LunchSection lunch={lunchItem} onOrder={orderLunch} t={t} lang={lang} />
       )}
 
-      <div className="grid grid-cols-3 gap-3">
-        {gridButtons.map((btn) => {
-          const IconComponent = btn.icon;
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+        {grid.map((g) => {
+          const Icon = g.icon;
           return (
             <button
-              key={btn.id}
-              onClick={() => setTab(btn.id)}
-              className="flex flex-col items-center justify-center rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 text-center shadow-md hover:border-amber-500/40 active:scale-95 transition"
+              key={g.id}
+              onClick={() => setTab(g.id)}
+              className="card"
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, cursor: 'pointer' }}
             >
-              <div className={`mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br \${btn.color} text-white shadow`}>
-                <IconComponent className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-semibold text-zinc-200">{btn.label}</span>
+              <Icon size={22} color="#f59e0b" />
+              <span style={{ fontSize: 12, fontWeight: 700 }}>{g.label}</span>
             </button>
           );
         })}
       </div>
 
-      <button
-        onClick={() => setTab('orders')}
-        className="w-full flex items-center justify-between rounded-xl bg-zinc-900 border border-zinc-800 px-4 py-3 text-sm font-semibold text-zinc-200 hover:border-zinc-700 transition"
-      >
-        <span className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4 text-amber-400" />
-          {t.myOrders || ui.yourOrders}
-        </span>
-        <span className="text-xs text-amber-400">→</span>
+      <button className="btn-ghost" onClick={() => setTab('orders')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+        <span><ShoppingBag size={15} style={{ marginRight: 6, verticalAlign: 'middle' }} />{t.myOrders || 'My Orders'}</span>
+        <span>→</span>
       </button>
     </div>
   );
 }
-export function SubTabs({
-  tab,
-  setTab,
-  client,
-  items = [],
-  orders = [],
-  loadAll,
-  t = {},
-  lang = 'en',
-}) {
-  const ui = UI_TEXT[lang] || UI_TEXT.en;
-  const [selectedCat, setSelectedCat] = useState('all');
-  const [selectedDish, setSelectedDish] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const [spinning, setSpinning] = useState(false);
-  const [wonPoints, setWonPoints] = useState(null);
+export function SubTabs({ tab, setTab, client, items = [], orders = [], loadAll, t = {}, lang = 'en' }) {
+  const ui = TAB_UI[lang] || TAB_UI.en;
+  const [catFilter, setCatFilter] = useState('all');
+  const [dishModal, setDishModal] = useState(null);
+  const [won, setWon] = useState(null);
 
-  const showToast = (msg) => {
-    setFeedback(msg);
-    setTimeout(() => setFeedback(''), 3500);
-  };
-
-  const handleOrderItem = async (item) => {
-    if (!client || busy) return;
-    setBusy(true);
+  const placeOrder = async (item) => {
+    if (!client) return;
     const title = formatDishTitle(item.title, item.category, lang);
-    const { error } = await supabase.from('orders').insert([
-      {
-        restaurant_id: client.restaurant_id,
-        client_qr: client.qr_code,
-        client_name: client.name,
-        item_title: title,
-        price: item.price || 0,
-        status: t.pending || 'Pending',
-      },
-    ]);
-    setBusy(false);
-    if (!error) {
-      setSelectedDish(null);
-      showToast(ui.orderSent);
-      if (loadAll) await loadAll();
-    }
+    await supabase.from('orders').insert([{
+      restaurant_id: client.restaurant_id,
+      client_qr: client.qr_code,
+      client_name: client.full_name,
+      item_title: title,
+      price: item.price || 0,
+      status: t.pending || 'Pending',
+    }]);
+    setDishModal(null);
+    alert(ui.ordered);
+    if (loadAll) await loadAll();
   };
 
-  const handleRedeemBonus = async (bonusItem) => {
-    if (!client || busy) return;
-    const reqPts = Number(bonusItem.points_required || 0);
-    const currentPts = Number(client.points || 0);
-    if (currentPts < reqPts) {
-      showToast(ui.notEnoughPts);
-      return;
-    }
-
-    setBusy(true);
-    const newPts = currentPts - reqPts;
-
-    const { error: updErr } = await supabase
-      .from('clients')
-      .update({ points: newPts })
-      .eq('id', client.id);
-
-    if (!updErr) {
-      await supabase.from('orders').insert([
-        {
-          restaurant_id: client.restaurant_id,
-          client_qr: client.qr_code,
-          client_name: client.name,
-          item_title: 'BONUS: ' + bonusItem.title,
-          price: 0,
-          status: t.activeCash || 'Active at Cashier',
-        },
-      ]);
-      showToast(ui.redeemedOk);
-      if (loadAll) await loadAll();
-    }
-    setBusy(false);
+  const redeemBonus = async (b) => {
+    const req = Number(b.points_required || 0);
+    const cur = Number(client?.points || 0);
+    if (cur < req) return alert(ui.lowPts);
+    await supabase.from('clients').update({ points: cur - req }).eq('id', client.id);
+    await supabase.from('orders').insert([{
+      restaurant_id: client.restaurant_id,
+      client_qr: client.qr_code,
+      client_name: client.full_name,
+      item_title: 'BONUS: ' + b.title,
+      price: 0,
+      status: t.activeCash || 'Active at Cashier',
+    }]);
+    alert(ui.redeemed);
+    if (loadAll) await loadAll();
   };
 
-  const handleInstaWin = async () => {
-    if (!client || spinning || wonPoints !== null) return;
-    setSpinning(true);
+  const playInstaWin = async () => {
+    if (won !== null || !client) return;
     const prize = Math.floor(Math.random() * 15) + 5;
-
-    setTimeout(async () => {
-      const updatedPoints = Number(client.points || 0) + prize;
-      const { error } = await supabase
-        .from('clients')
-        .update({ points: updatedPoints })
-        .eq('id', client.id);
-
-      setSpinning(false);
-      if (!error) {
-        setWonPoints(prize);
-        if (loadAll) await loadAll();
-      }
-    }, 1200);
+    await supabase.from('clients').update({ points: Number(client.points || 0) + prize }).eq('id', client.id);
+    setWon(prize);
+    if (loadAll) await loadAll();
   };
 
-  const getHeaderTitle = () => {
-    if (tab === 'offers') return t.offers || ui.offers;
-    if (tab === 'bonus') return t.bonus || ui.bonus;
-    if (tab === 'menu') return t.menu || ui.menu;
-    if (tab === 'orders') return t.myOrders || ui.yourOrders;
-    if (tab === 'instawin') return t.instaWin || ui.instaWin;
-    return '';
-  };
-
-  const offerItems = items.filter((i) => i.category === 'offer');
-  const bonusItems = items.filter((i) => i.category === 'bonus');
-  const menuItems = items.filter(
-    (i) => i.category !== 'offer' && i.category !== 'bonus' && i.category !== 'lunch_today'
-  );
-
-  const availableCats = FULL_CAT_KEYS.filter((k) =>
-    menuItems.some((item) => item.category === k)
-  );
-
-  const filteredMenu =
-    selectedCat === 'all' ? menuItems : menuItems.filter((i) => i.category === selectedCat);
+  const offers = items.filter((i) => i.category === 'offer');
+  const bonuses = items.filter((i) => i.category === 'bonus');
+  const menuList = items.filter((i) => !['offer', 'bonus', 'lunch_today'].includes(i.category));
+  const usedCats = FULL_CAT_KEYS.filter((k) => menuList.some((m) => m.category === k));
+  const shownMenu = catFilter === 'all' ? menuList : menuList.filter((m) => m.category === catFilter);
 
   return (
-    <div className="space-y-4 pb-8">
-      <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-        <button
-          onClick={() => setTab('home')}
-          className="flex items-center gap-2 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-800 transition"
-        >
-          <ArrowLeft className="h-4 w-4 text-amber-400" />
-          <span>{t.back || 'Back'}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <button className="btn-ghost" onClick={() => setTab('home')}>
+          <ArrowLeft size={16} /> {t.back || 'Back'}
         </button>
-        <h2 className="text-lg font-bold text-white">{getHeaderTitle()}</h2>
-        <div className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-400">
-          {client?.points ?? 0} {t.pts || 'PTS'}
-        </div>
+        <span style={{ fontWeight: 800, color: '#f59e0b' }}>{client?.points || 0} {t.pts || 'PTS'}</span>
       </div>
 
-      {feedback && (
-        <div className="flex items-center gap-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-4 py-3 text-xs font-semibold text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-          <span>{feedback}</span>
-        </div>
-      )}
-
       {tab === 'offers' && (
-        <div className="space-y-3">
-          {offerItems.length === 0 ? (
-            <p className="text-center text-sm text-zinc-400 py-8">{ui.noItems}</p>
-          ) : (
-            offerItems.map((item) => (
-              <div key={item.id} className="rounded-2xl bg-zinc-900 border border-rose-500/30 p-4 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-semibold text-rose-400">{getCatLabel('offer', lang)}</span>
-                    <h3 className="text-base font-bold text-white">{formatDishTitle(item.title, item.category, lang)}</h3>
-                  </div>
-                  {Number(item.price) > 0 && (
-                    <span className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-sm font-bold text-rose-300">
-                      €{Number(item.price).toFixed(2)}
-                    </span>
-                  )}
-                </div>
-                {item.description && <p className="text-xs text-zinc-300 leading-relaxed">{item.description}</p>}
-                <button
-                  disabled={busy}
-                  onClick={() => handleOrderItem(item)}
-                  className="mt-2 w-full rounded-xl bg-rose-600 py-2 text-xs font-bold text-white hover:bg-rose-500 transition"
-                >
-                  {ui.orderNow}
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+        offers.length === 0 ? <p className="card">{ui.empty}</p> :
+        offers.map((it) => (
+          <div key={it.id} className="card">
+            <small style={{ color: '#f59e0b' }}>{getCatLabel('offer', lang)}</small>
+            <h3 style={{ margin: '4px 0' }}>{formatDishTitle(it.title, it.category, lang)}</h3>
+            {it.description && <p style={{ fontSize: 13, color: '#a1a1aa' }}>{it.description}</p>}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+              {Number(it.price) > 0 && <strong>€{Number(it.price).toFixed(2)}</strong>}
+              <button className="btn-gold" onClick={() => placeOrder(it)}>{ui.order}</button>
+            </div>
+          </div>
+        ))
       )}
 
       {tab === 'bonus' && (
-        <div className="space-y-3">
-          {bonusItems.length === 0 ? (
-            <p className="text-center text-sm text-zinc-400 py-8">{ui.noItems}</p>
-          ) : (
-            bonusItems.map((b) => {
-              const req = Number(b.points_required || 0);
-              const canRedeem = Number(client?.points || 0) >= req;
-              return (
-                <div key={b.id} className="rounded-2xl bg-zinc-900 border border-emerald-500/30 p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] font-semibold text-emerald-400">{getCatLabel('bonus', lang)}</span>
-                      <h3 className="text-base font-bold text-white">{b.title}</h3>
-                    </div>
-                    <span className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-xs font-extrabold text-amber-300">
-                      {req} {t.pts || 'PTS'}
-                    </span>
-                  </div>
-                  {b.description && <p className="text-xs text-zinc-300">{b.description}</p>}
-                  <button
-                    disabled={!canRedeem || busy}
-                    onClick={() => handleRedeemBonus(b)}
-                    className={`mt-2 w-full rounded-xl py-2 text-xs font-bold transition ${
-                      canRedeem ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {canRedeem ? ui.redeem : ui.notEnoughPts}
-                  </button>
-                </div>
-              );
-            })
-          )}
-        </div>
+        bonuses.length === 0 ? <p className="card">{ui.empty}</p> :
+        bonuses.map((b) => (
+          <div key={b.id} className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <strong>{b.title}</strong>
+              <span style={{ color: '#f59e0b', fontWeight: 800 }}>{b.points_required} {t.pts || 'PTS'}</span>
+            </div>
+            {b.description && <p style={{ fontSize: 13, color: '#a1a1aa' }}>{b.description}</p>}
+            <button className="btn-gold" onClick={() => redeemBonus(b)} style={{ width: '100%', marginTop: 8 }}>
+              {ui.redeem}
+            </button>
+          </div>
+        ))
       )}
       {tab === 'menu' && (
-        <div className="space-y-4">
-          <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+        <>
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6 }}>
             <button
-              onClick={() => setSelectedCat('all')}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                selectedCat === 'all' ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'
-              }`}
+              className={catFilter === 'all' ? 'btn-gold' : 'btn-ghost'}
+              onClick={() => setCatFilter('all')}
+              style={{ whiteSpace: 'nowrap', fontSize: 12, padding: '6px 12px' }}
             >
               {ui.all}
             </button>
-            {availableCats.map((catKey) => (
+            {usedCats.map((k) => (
               <button
-                key={catKey}
-                onClick={() => setSelectedCat(catKey)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                  selectedCat === catKey ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'
-                }`}
+                key={k}
+                className={catFilter === k ? 'btn-gold' : 'btn-ghost'}
+                onClick={() => setCatFilter(k)}
+                style={{ whiteSpace: 'nowrap', fontSize: 12, padding: '6px 12px' }}
               >
-                {getCatLabel(catKey, lang)}
+                {getCatLabel(k, lang)}
               </button>
             ))}
           </div>
 
-          {filteredMenu.length === 0 ? (
-            <p className="text-center text-sm text-zinc-400 py-8">{ui.noItems}</p>
-          ) : (
-            <div className="space-y-2.5">
-              {filteredMenu.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => setSelectedDish(item)}
-                  className="cursor-pointer rounded-2xl bg-zinc-900 border border-zinc-800 p-4 hover:border-amber-500/40 transition"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="text-[11px] font-medium text-amber-400/90">{getCatLabel(item.category, lang)}</span>
-                      <h3 className="text-sm font-bold text-white mt-0.5">{formatDishTitle(item.title, item.category, lang)}</h3>
-                      {item.description && <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{item.description}</p>}
-                    </div>
-                    <span className="shrink-0 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-bold text-amber-400">
-                      €{Number(item.price || 0).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {selectedDish && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-              <div className="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-700 p-5 space-y-4">
-                <div className="flex items-start justify-between">
+          {shownMenu.length === 0 ? <p className="card">{ui.empty}</p> :
+            shownMenu.map((it) => (
+              <div key={it.id} className="card" onClick={() => setDishModal(it)} style={{ cursor: 'pointer' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   <div>
-                    <span className="text-xs font-semibold text-amber-400">{getCatLabel(selectedDish.category, lang)}</span>
-                    <h3 className="text-lg font-bold text-white mt-0.5">
-                      {formatDishTitle(selectedDish.title, selectedDish.category, lang)}
-                    </h3>
+                    <small style={{ color: '#f59e0b' }}>{getCatLabel(it.category, lang)}</small>
+                    <h4 style={{ margin: '4px 0' }}>{formatDishTitle(it.title, it.category, lang)}</h4>
+                    {it.description && <p style={{ fontSize: 12, color: '#a1a1aa', margin: 0 }}>{it.description}</p>}
                   </div>
-                  <button
-                    onClick={() => setSelectedDish(null)}
-                    className="rounded-lg bg-zinc-800 p-1.5 text-zinc-400 hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                {selectedDish.description && (
-                  <p className="text-sm text-zinc-300 leading-relaxed">{selectedDish.description}</p>
-                )}
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
-                  <span className="text-lg font-extrabold text-amber-400">
-                    €{Number(selectedDish.price || 0).toFixed(2)}
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setSelectedDish(null)}
-                      className="rounded-xl bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-300"
-                    >
-                      {ui.close}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => handleOrderItem(selectedDish)}
-                      className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition"
-                    >
-                      {ui.orderNow}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === 'orders' && (
-        <div className="space-y-2.5">
-          {orders.length === 0 ? (
-            <p className="text-center text-sm text-zinc-400 py-8">{ui.noOrders}</p>
-          ) : (
-            orders.map((ord) => (
-              <div key={ord.id} className="flex items-center justify-between rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
-                <div>
-                  <h4 className="text-sm font-bold text-white">{ord.item_title}</h4>
-                  <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-1">
-                    <Clock className="h-3 w-3" />
-                    <span>{ord.created_at ? new Date(ord.created_at).toLocaleString() : ''}</span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="inline-block rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
-                    {ord.status}
-                  </span>
-                  {Number(ord.price) > 0 && (
-                    <div className="text-xs font-bold text-zinc-300 mt-1">€{Number(ord.price).toFixed(2)}</div>
-                  )}
+                  <strong style={{ color: '#f59e0b' }}>€{Number(it.price || 0).toFixed(2)}</strong>
                 </div>
               </div>
             ))
+          }
+
+          {dishModal && (
+            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }}>
+              <div className="card" style={{ width: '100%', maxWidth: 400 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <small style={{ color: '#f59e0b' }}>{getCatLabel(dishModal.category, lang)}</small>
+                  <button className="btn-ghost" onClick={() => setDishModal(null)}><X size={16} /></button>
+                </div>
+                <h3>{formatDishTitle(dishModal.title, dishModal.category, lang)}</h3>
+                {dishModal.description && <p style={{ fontSize: 13, color: '#d4d4d8' }}>{dishModal.description}</p>}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                  <strong style={{ fontSize: 18, color: '#f59e0b' }}>€{Number(dishModal.price || 0).toFixed(2)}</strong>
+                  <button className="btn-gold" onClick={() => placeOrder(dishModal)}>{ui.order}</button>
+                </div>
+              </div>
+            </div>
           )}
-        </div>
+        </>
+      )}
+
+      {tab === 'orders' && (
+        orders.length === 0 ? <p className="card">{ui.noOrders}</p> :
+        orders.map((o) => (
+          <div key={o.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <strong>{o.item_title}</strong>
+              <div style={{ fontSize: 11, color: '#a1a1aa' }}>{o.created_at ? new Date(o.created_at).toLocaleString() : ''}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <span style={{ fontSize: 11, color: '#f59e0b', fontWeight: 700 }}>{o.status}</span>
+              {Number(o.price) > 0 && <div style={{ fontSize: 12 }}>€{Number(o.price).toFixed(2)}</div>}
+            </div>
+          </div>
+        ))
       )}
 
       {tab === 'instawin' && (
-        <div className="rounded-2xl bg-zinc-900 border border-purple-500/30 p-6 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-lg">
-            <Trophy className="h-8 w-8" />
-          </div>
-          <h3 className="text-xl font-extrabold text-white">{ui.spinTitle}</h3>
-          <p className="text-xs text-zinc-300 max-w-xs mx-auto">{ui.spinDesc}</p>
-          {wonPoints !== null ? (
-            <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 p-4">
-              <p className="text-base font-extrabold text-emerald-300">
-                {ui.wonMsg} +{wonPoints} {t.pts || 'PTS'}!
-              </p>
-              <p className="text-[11px] text-zinc-400 mt-1">{ui.alreadySpun}</p>
-            </div>
+        <div className="card" style={{ textAlign: 'center', padding: 24 }}>
+          <Trophy size={40} color="#f59e0b" style={{ margin: '0 auto 10px' }} />
+          <h3>{ui.spinTitle}</h3>
+          <p style={{ fontSize: 13, color: '#a1a1aa' }}>{ui.spinDesc}</p>
+          {won !== null ? (
+            <p style={{ color: '#22c55e', fontWeight: 800, fontSize: 16 }}>
+              {ui.won} +{won} {t.pts || 'PTS'}!
+            </p>
           ) : (
-            <button
-              disabled={spinning}
-              onClick={handleInstaWin}
-              className="w-full rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 py-3 text-sm font-bold text-white shadow-lg hover:opacity-95 transition"
-            >
-              {spinning ? ui.spinning : ui.spinBtn}
+            <button className="btn-gold" onClick={playInstaWin} style={{ width: '100%', marginTop: 10 }}>
+              {ui.spinBtn}
             </button>
           )}
         </div>

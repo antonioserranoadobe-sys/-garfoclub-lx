@@ -171,6 +171,10 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     setEditId(null); setTitle(''); setDesc(''); setVal(''); loadMyItems(); reloadItems(); alert(t.savedAlert);
   };
 
+  const cancelEdit = () => {
+    setEditId(null); setTitle(''); setDesc(''); setVal(''); setCat('aperitivo');
+  };
+
   const startEdit = (it) => {
     setEditId(it.id); setCat(it.category); setTitle(it.title); setDesc(it.description || '');
     setVal(String(it.price || it.points_required || ''));
@@ -196,7 +200,14 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
       </form>
 
       <form ref={editFormRef} onSubmit={saveItem} className="card-box stack">
-        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? t.editItem : t.addItem}</strong>
+        <div className="row-between">
+          <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Award size={16} color="#C06C52"/> {editId ? t.editItem : t.addItem}</strong>
+          {editId && (
+            <button type="button" onClick={cancelEdit} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: '#E6ECE8', borderRadius: 8, fontSize: 12, fontWeight: 700 }}>
+              <ArrowLeft size={14}/> Back
+            </button>
+          )}
+        </div>
         <select value={cat} onChange={e => setCat(e.target.value)}>
           {SELECT_CATS.map(k => <option key={k} value={k}>{t.cats[k]}</option>)}
         </select>

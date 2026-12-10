@@ -149,8 +149,11 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
 
   const saveLunchMenu = async (e) => {
     e.preventDefault();
-    if (!restId) return;
-    await supabase.from('items').delete().eq('restaurant_id', restId).eq('category', 'lunch_today');
+    if (!restId) return alert('Error: missing restaurant ID');
+    const oldLunch = myItems.filter(i => i.category === 'lunch_today');
+    for (const item of oldLunch) {
+      await supabase.from('items').delete().eq('id', item.id);
+    }
     const { error } = await supabase.from('items').insert([{
       restaurant_id: restId, title: 'Menu Almoço Executivo',
       description: `${lStart} | ${lMain} | ${lDrink}`, price: parseFloat(lPrice) || 11.90, category: 'lunch_today'

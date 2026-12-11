@@ -92,27 +92,39 @@ export async function POST(req) {
 
     let res = await runSb(table, method, query, body);
 
-    // Fallback automatico se una colonna extra su orders o messages non esiste nel DB
     if (res.error && method === 'POST' && Array.isArray(body) && body.length > 0) {
       const row = body[0];
       if (table === 'orders') {
-        const minimalOrder = {
+        res = await runSb(table, method, query, [{
           restaurant_id: row.restaurant_id,
           client_qr: row.client_qr,
           item_title: row.item_title,
           price: row.price ?? 0,
           status: row.status || 'Pending',
-        };
-        res = await runSb(table, method, query, [minimalOrder]);
+        }]);
       } else if (table === 'messages') {
-        const altMsg = {
-          restaurant_id: row.restaurant_id,
-          client_qr: row.client_qr,
-          sender: row.sender,
-          message: row.message,
-        };
-        res = await runSb(table, method, query, [altMsg]);
+        const attempts = [
+          { restaurant_id: row.restaurant_id, client_qr: row.client_qr, sender: row.sender, text: row.message },
+          { restaurant_id: row.restaurant_id, qr_code: row.client_qr, sender: row.sender, message: row.message },
+          { restaurant_id: row.restaurant_id, qr_code: row.client_qr, sender: row.sender, text: row.message },
+        ];
+        for (const attempt of attempts) {
+          const retry = await runSb(table, method, query, [attempt]);
+          if (!retry.error) {
+            res = retry;
+            break;
+          }
+        }
       }
+    }
+
+    if (table === 'messages' && Array.isArray(res.data)) {
+      res.data = res.data.map((m) => ({
+        ...m,
+        client_qr: m.client_qr || m.qr_code || '',
+        message: m.message || m.text || m.content || '',
+        sender: m.sender || m.role || 'client',
+      }));
     }
 
     if (table === 'restaurants' && Array.isArray(res.data)) {

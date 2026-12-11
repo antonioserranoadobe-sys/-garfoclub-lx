@@ -26,3 +26,39 @@ button { border: none; cursor: pointer; font-family: inherit; }
 .card-box { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
 .btn-dark { background: #355245; color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 12px; }
 input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 6px; font-size: 14px; }
+/* Ingrandisce e rende ben visibile il pulsante Start Scanning dello scanner QR */
+#reader button,
+#html5-qrcode-button-camera-start,
+#html5-qrcode-button-camera-stop,
+#html5-qrcode-button-camera-permission {
+  display: block !important;
+  width: 100% !important;
+  margin: 12px auto !important;
+  padding: 14px 18px !important;
+  background: #355245 !important;
+  color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+}
+
+#reader a,
+#html5-qrcode-anchor-scan-type-change {
+  display: inline-block !important;
+  margin-top: 10px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #355245 !important;
+}
+
+#reader select {
+  width: 100% !important;
+  padding: 10px !important;
+  font-size: 14px !important;
+  border-radius: 10px !important;
+  margin-bottom: 8px !important;
+}
+

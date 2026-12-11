@@ -72,7 +72,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
   const loadList = async () => {
     if (!restId) return;
     const { data } = await supabase.from('items').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
-    if (data) {
+    if (Array.isArray(data)) {
       setItems(data);
       const lunch = data.find((x) => x.category === 'lunch_today');
       if (lunch) {
@@ -163,6 +163,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
         <input type="text" placeholder={ui.pricePts} value={val} onChange={(e) => setVal(e.target.value)} />
         <button type="submit" className="btn-dark" style={{ width: '100%' }}>{editId ? ui.update : ui.savePub}</button>
       </form>
+
       <div className="card-box stack">
         <strong style={{ fontSize: 16 }}>{ui.pub} ({items.length})</strong>
 
@@ -204,7 +205,6 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     </div>
   );
 }
-
 export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = 'en' }) {
   const ui = TXT[lang] || TXT.en;
   const [open, setOpen] = useState(!isMerchant);
@@ -212,7 +212,9 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   const [text, setText] = useState('');
   const [activeQr, setActiveQr] = useState(clientQr || '');
   const [chatClients, setChatClients] = useState([]);
+  const [chatError, setChatError] = useState('');
   const endRef = useRef(null);
+  const prevCountRef = useRef(0);
 
   useEffect(() => {
     if (clientQr) setActiveQr(clientQr);
@@ -229,8 +231,7 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
 
       if (Array.isArray(recentMsgs) && recentMsgs.length > 0 && recentMsgs[0].client_qr) {
         setActiveQr(recentMsgs[0].client_qr);
-        const uniqueQrs = [...new Set(recentMsgs.map((m) => m.client_qr).filter(Boolean))];
-        setChatClients(uniqueQrs);
+        setChatClients([...new Set(recentMsgs.map((m) => m.client_qr).filter(Boolean))]);
         return;
       }
 
@@ -249,23 +250,31 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
 
   const loadMsgs = async () => {
     if (!restId || !activeQr) return;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('messages')
       .select()
       .eq('restaurant_id', restId)
       .order('created_at', { ascending: true });
 
+    if (error) {
+      setChatError(error.message);
+      return;
+    }
+
     if (Array.isArray(data)) {
       const filtered = data.filter((m) => m.client_qr === activeQr);
       setMsgs(filtered);
-      setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+      if (filtered.length > prevCountRef.current) {
+        prevCountRef.current = filtered.length;
+        setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
+      }
     }
   };
 
   useEffect(() => {
     if (!open || !activeQr) return;
     loadMsgs();
-    const timer = setInterval(loadMsgs, 4000);
+    const timer = setInterval(loadMsgs, 5000);
     return () => clearInterval(timer);
   }, [open, restId, activeQr]);
 
@@ -274,12 +283,20 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
     if (!text.trim() || !restId || !activeQr) return;
     const msg = text.trim();
     setText('');
-    await supabase.from('messages').insert([{
+    setChatError('');
+
+    const { error } = await supabase.from('messages').insert([{
       restaurant_id: restId,
       client_qr: activeQr,
       sender: isMerchant ? 'merchant' : 'client',
       message: msg,
     }]);
+
+    if (error) {
+      setChatError(error.message);
+      return;
+    }
+
     await loadMsgs();
   };
 
@@ -292,13 +309,13 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   }
 
   return (
-    <div className="card-box stack" style={{ height: '65vh' }}>
+    <div className="card-box stack" style={{ height: '62vh', maxHeight: '62dvh' }}>
       <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8, gap: 8 }}>
         <button type="button" onClick={() => (onBack ? onBack() : setOpen(false))} style={{ fontSize: 12, fontWeight: 700 }}>
           <ArrowLeft size={14} style={{ verticalAlign: 'middle' }} /> {ui.back}
         </button>
         {isMerchant && chatClients.length > 1 ? (
-          <select value={activeQr} onChange={(e) => setActiveQr(e.target.value)} style={{ fontSize: 12, padding: '4px 8px', borderRadius: 8 }}>
+          <select value={activeQr} onChange={(e) => { prevCountRef.current = 0; setActiveQr(e.target.value); }} style={{ fontSize: 12, padding: '4px 8px', borderRadius: 8 }}>
             {chatClients.map((qr) => (
               <option key={qr} value={qr}>{qr}</option>
             ))}
@@ -308,6 +325,13 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         )}
         <span />
       </div>
+
+      {chatError && (
+        <div style={{ background: '#FEE2E2', color: '#B91C1C', padding: '6px 10px', borderRadius: 8, fontSize: 12 }}>
+          {chatError}
+        </div>
+      )}
+
       <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {msgs.map((m) => {
           const mine = isMerchant ? m.sender === 'merchant' : m.sender === 'client';
@@ -319,8 +343,9 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         })}
         <div ref={endRef} />
       </div>
+
       <form onSubmit={sendMsg} style={{ display: 'flex', gap: 6 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={ui.msgPh} style={{ flex: 1, marginTop: 0 }} />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={ui.msgPh} style={{ flex: 1, marginTop: 0, fontSize: 16 }} />
         <button type="submit" className="btn-dark" disabled={!activeQr}><Send size={15} /></button>
       </form>
     </div>

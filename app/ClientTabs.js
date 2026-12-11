@@ -12,7 +12,7 @@ import {
   X,
   Trophy,
 } from 'lucide-react';
-import LunchSection from './LunchBox';
+import { LunchSection }from './LunchBox';
 import { supabase } from './db';
 
 const LUNCH_TITLE = {

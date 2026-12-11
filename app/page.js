@@ -135,8 +135,14 @@ function GarfoClubAppContent() {
           .eq('restaurant_id', targetRestId)
           .order('created_at', { ascending: false });
 
-        if (Array.isArray(itemsData)) setItems(itemsData);
-      }
+        if (Array.isArray(ordData)) {
+  setOrders(
+    ordData.filter(
+      (o) => o.status !== 'Archived' && !String(o.status || '').startsWith('CHAT_')
+    )
+  );
+}
+
 
       if (targetQr) {
         const { data: clData } = await supabase

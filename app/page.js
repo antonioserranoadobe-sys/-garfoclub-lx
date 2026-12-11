@@ -151,7 +151,8 @@ function GarfoClubAppContent() {
             const { data: ordData } = await supabase
               .from('orders')
               .select()
-              .eq('client_id', clData.id)
+              .eq('client_qr', clData.qr_code)
+
               .order('created_at', { ascending: false });
 
             if (Array.isArray(ordData)) setOrders(ordData);

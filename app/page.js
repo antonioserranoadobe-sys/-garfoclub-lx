@@ -1,43 +1,62 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { User, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { supabase } from './db';
 import { MerchantPanel } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
-import { supabase } from './db';
 import { T } from './lang';
 import { CLIENT_PREFIXES } from './prefixes';
 
-const LANG_OPTIONS = [
-  { code: 'en', label: '🇬🇧 EN' }, { code: 'pt', label: '🇵🇹 PT' },
-  { code: 'it', label: '🇮🇹 IT' }, { code: 'es', label: '🇪🇸 ES' },
-  { code: 'fr', label: '🇫🇷 FR' }, { code: 'de', label: '🇩🇪 DE' },
-  { code: 'pl', label: '🇵🇱 PL' }
-];
-
-const isStrongPassword = (pwd) => {
-  const s = (pwd || '').trim();
-  return s.length >= 10 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s);
+// 1. Protezione localStorage per Safari Privato / WebView Fotocamera
+const safeStorage = {
+  get: (key) => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  },
+  set: (key, value) => {
+    try {
+      if (typeof window !== 'undefined') window.localStorage.setItem(key, value);
+    } catch {}
+  },
+  remove: (key) => {
+    try {
+      if (typeof window !== 'undefined') window.localStorage.removeItem(key);
+    } catch {}
+  },
 };
 
-class DebugBoundary extends React.Component {
+// 2. ErrorBoundary per catturare l'eventuale errore esatto senza schermata nera
+class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { err: null };
+    this.state = { hasError: false, errorMsg: '' };
   }
   static getDerivedStateFromError(error) {
-    return { err: error };
+    return { hasError: true, errorMsg: error?.message || 'Errore imprevisto' };
   }
   render() {
-    if (this.state.err) {
+    if (this.state.hasError) {
       return (
-        <div style={{ padding: 20, background: '#fee', color: '#900', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
-          <strong>ERRORE REALE:</strong>
-          {'\n\n' + (this.state.err?.message || String(this.state.err))}
-          {'\n\n' + (this.state.err?.stack || '')}
+        <div style={{ padding: 24, background: '#111', color: '#fff', minHeight: '100vh', fontFamily: 'sans-serif' }}>
+          <h2 style={{ color: '#f59e0b', marginBottom: 8 }}>GarfoClub — Ripristino</h2>
+          <p style={{ fontSize: 13, color: '#ccc', marginBottom: 16 }}>Dettaglio tecnico: {this.state.errorMsg}</p>
+          <button
+            onClick={() => {
+              safeStorage.remove('garfo_qr');
+              window.location.href = window.location.pathname;
+            }}
+            style={{ padding: '10px 16px', background: '#f59e0b', color: '#000', border: 'none', borderRadius: 8, fontWeight: 'bold' }}
+          >
+            Ricarica App
+          </button>
         </div>
       );
     }
@@ -45,104 +64,233 @@ class DebugBoundary extends React.Component {
   }
 }
 
-function GarfoClubApp() {
-  const [lang, setLang] = useState('en');
+const DEFAULT_LANGS = [
+  { code: 'pt', label: 'PT' },
+  { code: 'it', label: 'IT' },
+  { code: 'en', label: 'EN' },
+];
+
+const DEFAULT_PREFIXES = ['+351', '+39', '+34', '+33', '+44', '+1'];
+
+function GarfoClubAppContent() {
   const [role, setRole] = useState('client');
-  const [hasValidQr, setHasValidQr] = useState(false);
-  const [taps, setTaps] = useState(0);
+  const [lang, setLang] = useState('pt');
   const [tab, setTab] = useState('home');
+  const [taps, setTaps] = useState(0);
+
   const [restId, setRestId] = useState('');
-  const [restName, setRestName] = useState('TheYep');
+  const [restName, setRestName] = useState('');
   const [client, setClient] = useState(null);
+  const [hasValidQr, setHasValidQr] = useState(false);
+  const [scannedQr, setScannedQr] = useState('');
+
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
+
+  // Stati form registrazione cliente
   const [regName, setRegName] = useState('');
-  const [regPrefix, setRegPrefix] = useState('351');
+  const [regPrefix, setRegPrefix] = useState('+351');
   const [regPhone, setRegPhone] = useState('');
   const [regPwd, setRegPwd] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
-  const [regSegs, setRegSegs] = useState(['Almoco']);
+  const [regSegments, setRegSegments] = useState([]);
+
+  // Fallback sicuri per dizionario e opzioni
+  const t = (T && (T[lang] || T.pt || T.it || Object.values(T)[0])) || {};
+  const safePrefixes = Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES;
 
   const changeLang = (newLang) => {
     setLang(newLang);
-    localStorage.setItem('garfo_lang', newLang);
+    safeStorage.set('garfo_lang', newLang);
   };
 
-  const loadAll = async (qr, rId) => {
-    const activeRest = rId || restId;
-    if (activeRest) {
-      const { data: it } = await supabase.from('items').select('*').eq('restaurant_id', activeRest).order('created_at', { ascending: false });
-      if (it) setItems(it);
-    }
-    if (qr) {
-      const { data: cl } = await supabase.from('clients').select('*').eq('qr_code', qr).single();
-      if (cl) {
-        setClient(cl);
-        if (!activeRest && cl.restaurant_id) {
-          setRestId(cl.restaurant_id);
-          const { data: rData } = await supabase.from('restaurants').select('*').eq('id', cl.restaurant_id).single();
-          if (rData) setRestName(rData.name);
+  const toggleSeg = (seg) => {
+    setRegSegments((prev) =>
+      prev.includes(seg) ? prev.filter((s) => s !== seg) : [...prev, seg]
+    );
+  };
+
+  const loadAll = useCallback(async (customQr = null, customRestId = null) => {
+    try {
+      const targetRestId = customRestId || restId || safeStorage.get('garfo_rest_id');
+      const targetQr = customQr || client?.qr_code || safeStorage.get('garfo_qr');
+
+      if (targetRestId) {
+        const { data: rData } = await supabase
+          .from('restaurants')
+          .select()
+          .eq('id', targetRestId)
+          .maybeSingle();
+
+        if (rData) {
+          setRestId(rData.id);
+          setRestName(rData.name || '');
+          safeStorage.set('garfo_rest_id', String(rData.id));
+          if (rData.name) safeStorage.set('garfo_rest_name', rData.name);
+        }
+
+        const { data: itemsData } = await supabase
+          .from('items')
+          .select()
+          .eq('restaurant_id', targetRestId)
+          .order('created_at', { ascending: false });
+
+        if (Array.isArray(itemsData)) setItems(itemsData);
+      }
+
+      if (targetQr) {
+        const { data: clData } = await supabase
+          .from('clients')
+          .select()
+          .eq('qr_code', targetQr)
+          .maybeSingle();
+
+        if (clData) {
+          setClient(clData);
+          if (clData.id) {
+            const { data: ordData } = await supabase
+              .from('orders')
+              .select()
+              .eq('client_id', clData.id)
+              .order('created_at', { ascending: false });
+
+            if (Array.isArray(ordData)) setOrders(ordData);
+          }
         }
       }
-      const { data: od } = await supabase.from('orders').select('*').eq('client_qr', qr).order('created_at', { ascending: false });
-      if (od) setOrders(od);
+    } catch (err) {
+      console.error('Errore loadAll:', err);
     }
-  };
+  }, [client?.qr_code, restId]);
+
   useEffect(() => {
-    const savedLang = localStorage.getItem('garfo_lang');
-    if (savedLang && T[savedLang]) setLang(savedLang);
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('partner') === '1' || params.get('mode') === 'partner') {
-      const savedR = localStorage.getItem('garfo_rest_id');
-      if (localStorage.getItem('garfo_is_merchant') === '1' && savedR) {
-        setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep');
-        setRole('merchant'); loadAll(null, savedR); return;
+    async function init() {
+      const savedLang = safeStorage.get('garfo_lang');
+      if (savedLang) setLang(savedLang);
+
+      const isMerchant = safeStorage.get('garfo_is_merchant');
+      const deviceRole = safeStorage.get('garfo_device_role');
+      const savedRestId = safeStorage.get('garfo_rest_id') || '';
+      const savedRestName = safeStorage.get('garfo_rest_name') || '';
+
+      if (isMerchant === '1' && savedRestId) {
+        setRestId(savedRestId);
+        setRestName(savedRestName);
+        setRole('merchant');
+        setTab('home');
+        await loadAll(null, savedRestId);
+        return;
       }
-      setRole('partner'); return;
+
+      if (deviceRole === 'restaurant') {
+        setRole('partner');
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlQr = params.get('qr') || params.get('c') || safeStorage.get('garfo_qr') || '';
+        const urlRest = params.get('r') || params.get('rest') || savedRestId || '';
+
+        if (urlRest) {
+          setRestId(urlRest);
+          safeStorage.set('garfo_rest_id', urlRest);
+          const { data: rData } = await supabase
+            .from('restaurants')
+            .select()
+            .eq('id', urlRest)
+            .maybeSingle();
+          if (rData?.name) setRestName(rData.name);
+        }
+
+        if (urlQr) {
+          setScannedQr(urlQr);
+          safeStorage.set('garfo_qr', urlQr);
+          const { data: clData } = await supabase
+            .from('clients')
+            .select()
+            .eq('qr_code', urlQr)
+            .maybeSingle();
+
+          if (clData) {
+            setClient(clData);
+            const rId = clData.restaurant_id || urlRest;
+            if (rId) {
+              setRestId(rId);
+              await loadAll(clData.qr_code, rId);
+            }
+          } else if (urlRest) {
+            setHasValidQr(true);
+          }
+        }
+      } catch (err) {
+        console.error('Errore parsing URL:', err);
+      }
     }
-    const paramR = params.get('r');
-    if (paramR) {
-      setHasValidQr(true); setRestId(paramR);
-      const n = params.get('name') || 'Restaurante'; setRestName(n);
-      localStorage.setItem('garfo_rest_id', paramR); localStorage.setItem('garfo_rest_name', n);
-      loadAll(localStorage.getItem('garfo_qr'), paramR);
-      if (params.get('staff') === '1') askPin(paramR);
-      return;
-    }
-    const savedQr = localStorage.getItem('garfo_qr');
-    const savedR = localStorage.getItem('garfo_rest_id');
-    if (savedR) { setRestId(savedR); setRestName(localStorage.getItem('garfo_rest_name') || 'TheYep'); }
-    if (savedQr) loadAll(savedQr, savedR);
-    if (params.get('staff') === '1' && savedR) askPin(savedR);
-  }, []);
+
+    init();
+  }, [loadAll]);
 
   const askPin = async (targetRest) => {
-    const p = prompt('Restaurant Password:');
+    const p = typeof window !== 'undefined' ? window.prompt('PIN Ristoratore:') : null;
     if (!p) return;
-    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }) });
-    const { data } = await res.json();
-    if (data && data.id === targetRest) { localStorage.setItem('garfo_is_merchant', '1'); setRole('merchant'); setTab('home'); }
-    else alert('Wrong password!');
+    try {
+      const res = await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'partner_login', contact: targetRest, pin: p }),
+      });
+      const json = await res.json();
+      if (json?.data && String(json.data.id) === String(targetRest)) {
+        safeStorage.set('garfo_device_role', 'restaurant');
+        safeStorage.set('garfo_is_merchant', '1');
+        safeStorage.set('garfo_rest_id', String(json.data.id));
+        if (json.data.name) safeStorage.set('garfo_rest_name', json.data.name);
+        setRestId(String(json.data.id));
+        setRestName(json.data.name || '');
+        setRole('merchant');
+        setTab('home');
+        loadAll(null, json.data.id);
+      }
+    } catch (err) {
+      console.error('Errore askPin:', err);
+    }
   };
 
   const registerClient = async (e) => {
     e.preventDefault();
-    if (!hasValidQr || !restId) return alert('Scan restaurant QR Code first.');
-    if (!isStrongPassword(regPwd)) return alert('Password min. 10 chars (A-Z, a-z, 0-9, !@#)');
-    const qr = 'LX-' + Math.floor(1000 + Math.random() * 9000);
-    const fullPhone = '+' + regPrefix + regPhone.replace(/[^0-9]/g, '').replace(/^0+/, '');
-    const segs = regPrefix === '351' ? regSegs : [...regSegs, 'Turista'];
-    const { data, error } = await supabase.from('clients').insert([{
-      restaurant_id: restId, qr_code: qr, full_name: regName, phone: fullPhone,
-      password: regPwd.trim(), birth_date: regBday || null, segments: segs
-    }]).select().single();
-    if (error) return alert('Error DB: ' + error.message);
-    if (data) { localStorage.setItem('garfo_qr', qr); setClient(data); loadAll(qr, restId); }
-  };
+    try {
+      const qrCodeValue = scannedQr || `GC-${Date.now()}`;
+      const newClient = {
+        name: regName.trim(),
+        phone: `${regPrefix}${regPhone.trim()}`,
+        password: regPwd,
+        birthday: regBday || null,
+        segments: regSegments,
+        qr_code: qrCodeValue,
+        restaurant_id: restId,
+        points: 0,
+        lunch_stamps: 0,
+      };
 
-  const toggleSeg = (s) => setRegSegs(regSegs.includes(s) ? regSegs.filter(x => x !== s) : [...regSegs, s]);
-  const t = T[lang] || T.en;
+      const { data, error } = await supabase
+        .from('clients')
+        .insert([newClient])
+        .select()
+        .single();
+
+      if (!error && data) {
+        safeStorage.set('garfo_qr', data.qr_code);
+        if (data.restaurant_id) safeStorage.set('garfo_rest_id', String(data.restaurant_id));
+        setClient(data);
+        setHasValidQr(false);
+        await loadAll(data.qr_code, data.restaurant_id);
+      }
+    } catch (err) {
+      console.error('Errore registrazione cliente:', err);
+    }
+  };
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -158,14 +306,14 @@ function GarfoClubApp() {
           }}
         >
           <span className="badge-lx">Y!</span>
-          <strong>{role === 'partner' ? 'TheYep PRO' : restName}</strong>
+          <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'GarfoClub'}</strong>
         </div>
 
         <div className="top-actions">
-          <select value={lang} onChange={e => changeLang(e.target.value)}>
-            {LANG_OPTIONS.map(opt => (
-              <option key={opt.code || opt} value={opt.code || opt}>
-                {opt.label || opt}
+          <select value={lang} onChange={(e) => changeLang(e.target.value)}>
+            {DEFAULT_LANGS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -173,13 +321,16 @@ function GarfoClubApp() {
           {role === 'merchant' && (
             <button
               onClick={() => {
-                localStorage.removeItem('garfo_is_merchant');
+                safeStorage.remove('garfo_is_merchant');
+                safeStorage.remove('garfo_qr');
+                safeStorage.remove('garfo_rest_id');
+                safeStorage.remove('garfo_rest_name');
                 setRole('partner');
                 setTab('home');
               }}
               className="btn-role"
             >
-              <User size={14} /> {t.mExit}
+              <User size={14} /> {t?.mExit || 'Esci'}
             </button>
           )}
         </div>
@@ -193,9 +344,12 @@ function GarfoClubApp() {
             lang={lang}
             onGoClient={() => setRole('client')}
             onLoginSuccess={(id, name) => {
-              localStorage.setItem('garfo_is_merchant', '1');
+              safeStorage.set('garfo_device_role', 'restaurant');
+              safeStorage.set('garfo_is_merchant', '1');
+              safeStorage.set('garfo_rest_id', String(id));
+              if (name) safeStorage.set('garfo_rest_name', name);
               setRestId(id);
-              setRestName(name);
+              setRestName(name || '');
               setRole('merchant');
               setTab('home');
               loadAll(null, id);
@@ -205,29 +359,28 @@ function GarfoClubApp() {
 
         {role === 'client' && !client && hasValidQr && (
           <form onSubmit={registerClient} className="card-box stack">
-            <h2>{t.welcome} — {restName}</h2>
+            <h2>{t?.welcome || 'Benvenuto'} — {restName}</h2>
 
             <input
               value={regName}
-              onChange={e => setRegName(e.target.value)}
+              onChange={(e) => setRegName(e.target.value)}
+              placeholder={t?.namePlaceholder || 'Nome'}
               required
             />
 
             <div className="phone-row">
-              
-
-                <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)}>
-  {CLIENT_PREFIXES.map(pref => (
-    <option key={pref.code} value={pref.code}>
-      {pref.label}
-    </option>
-  ))}
-</select>
-                
+              <select value={regPrefix} onChange={(e) => setRegPrefix(e.target.value)}>
+                {safePrefixes.map((pref) => (
+                  <option key={pref} value={pref}>
+                    {pref}
+                  </option>
+                ))}
+              </select>
               <input
                 type="tel"
                 value={regPhone}
-                onChange={e => setRegPhone(e.target.value)}
+                onChange={(e) => setRegPhone(e.target.value)}
+                placeholder={t?.phonePlaceholder || 'Telefono'}
                 required
               />
             </div>
@@ -236,7 +389,8 @@ function GarfoClubApp() {
               <input
                 type={showRegPwd ? 'text' : 'password'}
                 value={regPwd}
-                onChange={e => setRegPwd(e.target.value)}
+                onChange={(e) => setRegPwd(e.target.value)}
+                placeholder={t?.pwdPlaceholder || 'Password'}
                 required
               />
               <button type="button" onClick={() => setShowRegPwd(!showRegPwd)}>
@@ -247,15 +401,16 @@ function GarfoClubApp() {
             <input
               type="date"
               value={regBday}
-              onChange={e => setRegBday(e.target.value)}
+              onChange={(e) => setRegBday(e.target.value)}
             />
 
             <div className="seg-row">
-              {['Almoco', 'Aperitivo', 'Jantar'].map(seg => (
+              {['Almoco', 'Aperitivo', 'Jantar'].map((seg) => (
                 <button
                   key={seg}
                   type="button"
                   onClick={() => toggleSeg(seg)}
+                  className={regSegments.includes(seg) ? 'active' : ''}
                 >
                   {seg}
                 </button>
@@ -263,7 +418,7 @@ function GarfoClubApp() {
             </div>
 
             <button type="submit" className="btn-qr">
-              {t.activateVip}
+              {t?.activateVip || 'Attiva VIP'}
             </button>
           </form>
         )}
@@ -272,8 +427,9 @@ function GarfoClubApp() {
           <ClientNoQrGate
             lang={lang}
             onLoginClient={(cl) => {
-              localStorage.setItem('garfo_qr', cl.qr_code);
-              if (cl.restaurant_id) localStorage.setItem('garfo_rest_id', cl.restaurant_id);
+              if (!cl) return;
+              if (cl.qr_code) safeStorage.set('garfo_qr', cl.qr_code);
+              if (cl.restaurant_id) safeStorage.set('garfo_rest_id', String(cl.restaurant_id));
               setClient(cl);
               loadAll(cl.qr_code, cl.restaurant_id);
             }}
@@ -299,11 +455,13 @@ function GarfoClubApp() {
             <button type="button" onClick={() => setTab('home')}>
               <ArrowLeft size={18} />
             </button>
-            <h2>{t.cardTitle}</h2>
-            <QRCodeSVG value={client.qr_code} size={190} fgColor="#1C2420" />
-            <p>{client.qr_code}</p>
+            <h2>{t?.cardTitle || 'La tua Card'}</h2>
+            {client?.qr_code ? (
+              <QRCodeSVG value={String(client.qr_code)} size={190} fgColor="#1C2420" />
+            ) : null}
+            <p>{client?.qr_code || ''}</p>
             <p>
-              {t.bal}: {client.points} {t.pts} | {t.segLunch}: {client.lunch_stamps}/5
+              {t?.bal || 'Saldo'}: {client?.points ?? 0} {t?.pts || 'pt'} | {t?.segLunch || 'Pranzo'}: {client?.lunch_stamps ?? 0}/5
             </p>
           </div>
         )}
@@ -324,7 +482,7 @@ function GarfoClubApp() {
 
         {role === 'client' && client && tab === 'chat' && (
           <ChatBox
-            clientQr={client.qr_code}
+            clientQr={client?.qr_code || ''}
             restId={restId}
             isMerchant={false}
             onBack={() => setTab('home')}
@@ -354,10 +512,11 @@ function GarfoClubApp() {
     </div>
   );
 }
-export default function SafeApp() {
+
+export default function GarfoClubApp() {
   return (
-    <DebugBoundary>
-      <GarfoClubApp />
-    </DebugBoundary>
+    <AppErrorBoundary>
+      <GarfoClubAppContent />
+    </AppErrorBoundary>
   );
 }

@@ -212,7 +212,7 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   const [text, setText] = useState('');
   const [activeQr, setActiveQr] = useState(clientQr || '');
   const [chatClients, setChatClients] = useState([]);
-  const [chatError, setChatError] = useState('');
+  const [sending, setSending] = useState(false);
   const endRef = useRef(null);
   const prevCountRef = useRef(0);
 
@@ -223,18 +223,6 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   useEffect(() => {
     if (!isMerchant || !restId || activeQr) return;
     (async () => {
-      const { data: recentMsgs } = await supabase
-        .from('messages')
-        .select()
-        .eq('restaurant_id', restId)
-        .order('created_at', { ascending: false });
-
-      if (Array.isArray(recentMsgs) && recentMsgs.length > 0 && recentMsgs[0].client_qr) {
-        setActiveQr(recentMsgs[0].client_qr);
-        setChatClients([...new Set(recentMsgs.map((m) => m.client_qr).filter(Boolean))]);
-        return;
-      }
-
       const { data: clList } = await supabase
         .from('clients')
         .select()
@@ -250,22 +238,24 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
 
   const loadMsgs = async () => {
     if (!restId || !activeQr) return;
-    const { data, error } = await supabase
-      .from('messages')
+    const { data } = await supabase
+      .from('orders')
       .select()
       .eq('restaurant_id', restId)
       .order('created_at', { ascending: true });
 
-    if (error) {
-      setChatError(error.message);
-      return;
-    }
-
     if (Array.isArray(data)) {
-      const filtered = data.filter((m) => m.client_qr === activeQr);
-      setMsgs(filtered);
-      if (filtered.length > prevCountRef.current) {
-        prevCountRef.current = filtered.length;
+      const chatRows = data
+        .filter((r) => r.client_qr === activeQr && (r.status === 'CHAT_CLIENT' || r.status === 'CHAT_MERCHANT'))
+        .map((r) => ({
+          id: r.id,
+          sender: r.status === 'CHAT_MERCHANT' ? 'merchant' : 'client',
+          message: r.item_title,
+        }));
+
+      setMsgs(chatRows);
+      if (chatRows.length > prevCountRef.current) {
+        prevCountRef.current = chatRows.length;
         setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 80);
       }
     }
@@ -274,29 +264,33 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   useEffect(() => {
     if (!open || !activeQr) return;
     loadMsgs();
-    const timer = setInterval(loadMsgs, 5000);
+    const timer = setInterval(loadMsgs, 4000);
     return () => clearInterval(timer);
   }, [open, restId, activeQr]);
 
   const sendMsg = async (e) => {
     e.preventDefault();
-    if (!text.trim() || !restId || !activeQr) return;
+    if (!text.trim() || !restId || !activeQr || sending) return;
     const msg = text.trim();
     setText('');
-    setChatError('');
+    setSending(true);
 
-    const { error } = await supabase.from('messages').insert([{
-      restaurant_id: restId,
-      client_qr: activeQr,
-      sender: isMerchant ? 'merchant' : 'client',
-      message: msg,
-    }]);
+    const statusTag = isMerchant ? 'CHAT_MERCHANT' : 'CHAT_CLIENT';
+    setMsgs((prev) => [...prev, { id: 'tmp-' + Date.now(), sender: isMerchant ? 'merchant' : 'client', message: msg }]);
 
-    if (error) {
-      setChatError(error.message);
-      return;
-    }
+    await supabase
+      .from('orders')
+      .insert([{
+        restaurant_id: restId,
+        client_qr: activeQr,
+        item_title: msg,
+        price: 0,
+        status: statusTag,
+      }])
+      .select()
+      .single();
 
+    setSending(false);
     await loadMsgs();
   };
 
@@ -309,7 +303,7 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   }
 
   return (
-    <div className="card-box stack" style={{ height: '62vh', maxHeight: '62dvh' }}>
+    <div className="card-box stack" style={{ minHeight: 300, maxHeight: '52dvh', display: 'flex', flexDirection: 'column' }}>
       <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8, gap: 8 }}>
         <button type="button" onClick={() => (onBack ? onBack() : setOpen(false))} style={{ fontSize: 12, fontWeight: 700 }}>
           <ArrowLeft size={14} style={{ verticalAlign: 'middle' }} /> {ui.back}
@@ -326,17 +320,11 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         <span />
       </div>
 
-      {chatError && (
-        <div style={{ background: '#FEE2E2', color: '#B91C1C', padding: '6px 10px', borderRadius: 8, fontSize: 12 }}>
-          {chatError}
-        </div>
-      )}
-
-      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0' }}>
         {msgs.map((m) => {
           const mine = isMerchant ? m.sender === 'merchant' : m.sender === 'client';
           return (
-            <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', background: mine ? '#355245' : '#EFE6DD', color: mine ? '#fff' : '#1C2420', padding: '8px 12px', borderRadius: 12, maxWidth: '80%', fontSize: 13 }}>
+            <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', background: mine ? '#355245' : '#EFE6DD', color: mine ? '#fff' : '#1C2420', padding: '8px 12px', borderRadius: 12, maxWidth: '80%', fontSize: 14 }}>
               {m.message}
             </div>
           );
@@ -344,9 +332,17 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={sendMsg} style={{ display: 'flex', gap: 6 }}>
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={ui.msgPh} style={{ flex: 1, marginTop: 0, fontSize: 16 }} />
-        <button type="submit" className="btn-dark" disabled={!activeQr}><Send size={15} /></button>
+      <form onSubmit={sendMsg} style={{ display: 'flex', gap: 6, paddingTop: 6 }}>
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={ui.msgPh}
+          style={{ flex: 1, marginTop: 0, fontSize: 16 }}
+        />
+        <button type="submit" className="btn-dark" disabled={!activeQr || sending}>
+          <Send size={15} />
+        </button>
       </form>
     </div>
   );

@@ -141,7 +141,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
           <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 360, background: '#fff', padding: 20 }}>
             <div className="row-between"><span style={{ fontSize: 11, fontWeight: 700, color: '#C06C52' }}>{dishInfo.cat}</span><button onClick={() => setDishInfo(null)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button></div>
             <h3 style={{ fontSize: 18 }}>{dishInfo.name}</h3>
-            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{t.modalDesc} {Number(lunchItem.price).toFixed(2)}).</p>
+            <p style={{ fontSize: 13, color: '#4A5550', lineHeight: 1.5 }}>{t.modalDesc} {Number(lunchItem?.price || 0).toFixed(2)}).</p>
             <button onClick={() => setDishInfo(null)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.confirmBtn}</button>
           </div>
         </div>

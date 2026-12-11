@@ -205,13 +205,14 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     </div>
   );
 }
-export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = 'en' }) {
+export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, onBack, lang = 'en' }) {
   const ui = TXT[lang] || TXT.en;
   const [open, setOpen] = useState(!isMerchant);
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [activeQr, setActiveQr] = useState(clientQr || '');
   const [chatClients, setChatClients] = useState([]);
+  const [resolvedRestName, setResolvedRestName] = useState(restName || '');
   const [sending, setSending] = useState(false);
   const endRef = useRef(null);
   const prevCountRef = useRef(0);
@@ -221,7 +222,24 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
   }, [clientQr]);
 
   useEffect(() => {
-    if (!isMerchant || !restId || activeQr) return;
+    if (restName) {
+      setResolvedRestName(restName);
+      return;
+    }
+    if (!isMerchant && restId) {
+      supabase
+        .from('restaurants')
+        .select()
+        .eq('id', restId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.name) setResolvedRestName(data.name);
+        });
+    }
+  }, [isMerchant, restId, restName]);
+
+  useEffect(() => {
+    if (!isMerchant || !restId) return;
     (async () => {
       const { data: clList } = await supabase
         .from('clients')
@@ -230,8 +248,8 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         .order('created_at', { ascending: false });
 
       if (Array.isArray(clList) && clList.length > 0) {
-        setActiveQr(clList[0].qr_code);
-        setChatClients(clList.map((c) => c.qr_code).filter(Boolean));
+        setChatClients(clList);
+        if (!activeQr) setActiveQr(clList[0].qr_code);
       }
     })();
   }, [isMerchant, restId, activeQr]);
@@ -302,6 +320,11 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
     );
   }
 
+  const activeClientObj = chatClients.find((c) => c.qr_code === activeQr);
+  const headerTitle = isMerchant
+    ? (activeClientObj?.full_name || 'Chat')
+    : (resolvedRestName ? `Chat — ${resolvedRestName}` : 'Chat');
+
   return (
     <div className="card-box stack" style={{ minHeight: 300, maxHeight: '52dvh', display: 'flex', flexDirection: 'column' }}>
       <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8, gap: 8 }}>
@@ -310,12 +333,14 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
         </button>
         {isMerchant && chatClients.length > 1 ? (
           <select value={activeQr} onChange={(e) => { prevCountRef.current = 0; setActiveQr(e.target.value); }} style={{ fontSize: 12, padding: '4px 8px', borderRadius: 8 }}>
-            {chatClients.map((qr) => (
-              <option key={qr} value={qr}>{qr}</option>
+            {chatClients.map((c) => (
+              <option key={c.qr_code} value={c.qr_code}>
+                {c.full_name || c.qr_code}
+              </option>
             ))}
           </select>
         ) : (
-          <strong style={{ fontSize: 13 }}>Chat ({activeQr || '—'})</strong>
+          <strong style={{ fontSize: 14 }}>{headerTitle}</strong>
         )}
         <span />
       </div>
@@ -347,3 +372,4 @@ export function ChatBox({ clientQr, restId, isMerchant = false, onBack, lang = '
     </div>
   );
 }
+

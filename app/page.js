@@ -262,7 +262,7 @@ function GarfoClubAppContent() {
     try {
       const qrCodeValue = scannedQr || `GC-${Date.now()}`;
       const newClient = {
-        name: regName.trim(),
+        full_name: regName.trim(),
         phone: `${regPrefix}${regPhone.trim()}`,
         password: regPwd,
         birthday: regBday || null,

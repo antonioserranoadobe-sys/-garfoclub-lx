@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle } from 'lucide-react';
+import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from './db';
 import { QrScanner } from './Scanner';
@@ -20,7 +20,8 @@ const MV_TEXT = {
     pts: 'Points', lunches: 'Lunches', addPts: '+ Points', addLunch: '+ Lunch',
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
     segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
-    defaultWa: 'Hi! We have a special offer for you at'
+    defaultWa: 'Hi! We have a special offer for you at',
+    ordersTitle: 'Incoming Orders', noOrders: 'No orders yet.', markDone: 'Complete', completed: 'Completed'
   },
   pt: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
@@ -32,7 +33,8 @@ const MV_TEXT = {
     pts: 'Pontos', lunches: 'Almoços', addPts: '+ Pontos', addLunch: '+ Almoço',
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
     segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
-    defaultWa: 'Olá! Temos uma oferta especial para ti no'
+    defaultWa: 'Olá! Temos uma oferta especial para ti no',
+    ordersTitle: 'Pedidos Recebidos', noOrders: 'Sem pedidos.', markDone: 'Concluir', completed: 'Concluído'
   },
   it: {
     invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
@@ -44,7 +46,8 @@ const MV_TEXT = {
     pts: 'Punti', lunches: 'Pranzi', addPts: '+ Punti', addLunch: '+ Pranzo',
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
     segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
-    defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da'
+    defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
+    ordersTitle: 'Ordini Ricevuti', noOrders: 'Nessun ordine.', markDone: 'Completa', completed: 'Completato'
   },
   es: {
     invalidWa: 'Número de WhatsApp inválido', notFound: 'Cliente no encontrado: ',
@@ -56,7 +59,8 @@ const MV_TEXT = {
     pts: 'Puntos', lunches: 'Almuerzos', addPts: '+ Puntos', addLunch: '+ Almuerzo',
     waTitle: 'WhatsApp Cumpleaños y Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
     segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
-    defaultWa: '¡Hola! Tenemos una oferta especial para ti en'
+    defaultWa: '¡Hola! Tenemos una oferta especial para ti en',
+    ordersTitle: 'Pedidos Recibidos', noOrders: 'Sin pedidos.', markDone: 'Completar', completed: 'Completado'
   },
   fr: {
     invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
@@ -68,7 +72,8 @@ const MV_TEXT = {
     pts: 'Points', lunches: 'Déjeuners', addPts: '+ Points', addLunch: '+ Déjeuner',
     waTitle: 'WhatsApp Anniversaires & Segments', allClients: 'Tous les Clients', bdayToday: "🎂 Anniversaires Aujourd'hui",
     segLunch: '🥗 Déjeuner', segAperitivo: '🍷 Apéritif', segDinner: '🍽️ Dîner', openChat: 'Ouvrir le Chat',
-    defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez'
+    defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez',
+    ordersTitle: 'Commandes Reçues', noOrders: 'Aucune commande.', markDone: 'Terminer', completed: 'Terminé'
   },
   de: {
     invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
@@ -80,7 +85,8 @@ const MV_TEXT = {
     pts: 'Punkte', lunches: 'Mittagessen', addPts: '+ Punkte', addLunch: '+ Mittag',
     waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
     segLunch: '🥗 Mittagessen', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
-    defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei'
+    defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei',
+    ordersTitle: 'Eingegangene Bestellungen', noOrders: 'Keine Bestellungen.', markDone: 'Abschließen', completed: 'Abgeschlossen'
   },
   pl: {
     invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
@@ -92,7 +98,8 @@ const MV_TEXT = {
     pts: 'Punkty', lunches: 'Obiady', addPts: '+ Punkty', addLunch: '+ Obiad',
     waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dzisiaj',
     segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
-    defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w'
+    defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w',
+    ordersTitle: 'Otrzymane Zamówienia', noOrders: 'Brak zamówień.', markDone: 'Zakończ', completed: 'Zakończono'
   }
 };
 const openWa = (rawPhone, text, errMsg) => {
@@ -102,10 +109,10 @@ const openWa = (rawPhone, text, errMsg) => {
   if (!num) return alert(errMsg);
   window.location.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(text)}`;
 };
-
 export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [showTableQr, setShowTableQr] = useState(true);
   const [activeClient, setActiveClient] = useState(null);
@@ -116,10 +123,28 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
 
   const loadClients = async () => {
+    if (!restId) return;
     const { data } = await supabase.from('clients').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
-    if (data) setClients(data);
+    if (Array.isArray(data)) setClients(data);
   };
-  useEffect(() => { loadClients(); }, [restId]);
+
+  const loadOrders = async () => {
+    if (!restId) return;
+    const { data } = await supabase.from('orders').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
+    if (Array.isArray(data)) setOrders(data);
+  };
+
+  useEffect(() => {
+    loadClients();
+    loadOrders();
+    const timer = setInterval(loadOrders, 5000);
+    return () => clearInterval(timer);
+  }, [restId]);
+
+  const completeOrder = async (orderId) => {
+    await supabase.from('orders').update({ status: t.completed }).eq('id', orderId);
+    await loadOrders();
+  };
 
   const handleScanCode = (code) => {
     setScanOpen(false);
@@ -159,10 +184,51 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
         <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
       </div>
+
+      {/* SEZIONE ORDINI RICEVUTI IN TEMPO REALE */}
+      <div className="card-box stack">
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
+          <ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})
+        </strong>
+        {orders.length === 0 ? (
+          <span style={{ fontSize: 13, opacity: 0.7 }}>{t.noOrders}</span>
+        ) : (
+          orders.slice(0, 15).map((o) => {
+            const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
+            return (
+              <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
+                <div style={{ fontSize: 13 }}>
+                  <strong>{o.item_title}</strong>
+                  <div style={{ fontSize: 11, opacity: 0.75 }}>
+                    {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
+                  {isDone ? (
+                    <span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => completeOrder(o.id)}
+                      className="btn-dark"
+                      style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}
+                    >
+                      <Check size={12} /> {t.markDone}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>
+
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
@@ -177,6 +243,7 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
           </div>
         </div>
       )}
+
       <div className="card-box stack">
         <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? t.closeCam : t.scanClient}</button>
         {scanOpen && <QrScanner onScan={handleScanCode} />}
@@ -195,7 +262,9 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
           </div>
         )}
       </div>
+
       <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
+
       <div className="card-box stack">
         <strong>{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
@@ -210,10 +279,8 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
           </div>
         ))}
       </div>
+
       <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.openChat}</button>
     </div>
   );
 }
-
-
-

@@ -108,10 +108,26 @@ export function ClientHome({ client, restName, restId, items = [], setTab, loadA
           <span className="btn-qr"><QrCode size={14} /> {t.showQr || 'Show QR'}</span>
         </div>
       </div>
-
-      {translatedLunch && (
-        <LunchSection lunch={translatedLunch} onOrder={orderLunch} t={t} lang={lang} />
-      )}
+{lunchItem && (
+  <LunchSection
+    stamps={Number(client?.lunch_stamps || 0)}
+    lunchItem={translatedLunch}
+    onOrderLunch={async (summaryTitle, customPrice) => {
+      if (!client) return;
+      await supabase.from('orders').insert([{
+        restaurant_id: restId || client.restaurant_id,
+        client_qr: client.qr_code,
+        client_name: client.full_name,
+        item_title: summaryTitle || translatedLunch.title,
+        price: customPrice ?? (translatedLunch.price || 0),
+        status: t.pending || 'Pending',
+      }]);
+      if (loadAll) await loadAll();
+      setTab('orders');
+    }}
+    lang={lang}
+  />
+)}
 
       <div className="grid-3">
         {tiles.map((tl) => {

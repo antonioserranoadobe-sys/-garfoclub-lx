@@ -140,7 +140,8 @@ const openWa = (rawPhone, text, errMsg) => {
     if (!restId) return;
     const { data } = await supabase.from('orders').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
     if (Array.isArray(data)) {
-      setOrders(data.filter((o) => o.status !== 'Archived'));
+      setOrders(data.filter((o) => o.status !== 'Archived' && !String(o.status || '').startsWith('CHAT_')));
+
     }
   };
 

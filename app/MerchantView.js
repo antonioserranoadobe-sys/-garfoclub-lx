@@ -21,7 +21,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
     segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
     defaultWa: 'Hi! We have a special offer for you at',
-    ordersTitle: 'Incoming Orders', noOrders: 'No orders yet.', markDone: 'Complete', completed: 'Completed'
+    ordersTitle: 'Incoming Orders', noOrders: 'No orders yet.', markDone: 'Complete', completed: 'Completed',
+    clearDone: 'Archive Completed'
   },
   pt: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
@@ -34,7 +35,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
     segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
     defaultWa: 'Olá! Temos uma oferta especial para ti no',
-    ordersTitle: 'Pedidos Recebidos', noOrders: 'Sem pedidos.', markDone: 'Concluir', completed: 'Concluído'
+    ordersTitle: 'Pedidos Recebidos', noOrders: 'Sem pedidos.', markDone: 'Concluir', completed: 'Concluído',
+    clearDone: 'Arquivar Concluídos'
   },
   it: {
     invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
@@ -47,7 +49,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
     segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
     defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
-    ordersTitle: 'Ordini Ricevuti', noOrders: 'Nessun ordine.', markDone: 'Completa', completed: 'Completato'
+    ordersTitle: 'Ordini Ricevuti', noOrders: 'Nessun ordine.', markDone: 'Completa', completed: 'Completato',
+    clearDone: 'Archivia Completati'
   },
   es: {
     invalidWa: 'Número de WhatsApp inválido', notFound: 'Cliente no encontrado: ',
@@ -60,7 +63,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Cumpleaños y Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
     segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
     defaultWa: '¡Hola! Tenemos una oferta especial para ti en',
-    ordersTitle: 'Pedidos Recibidos', noOrders: 'Sin pedidos.', markDone: 'Completar', completed: 'Completado'
+    ordersTitle: 'Pedidos Recibidos', noOrders: 'Sin pedidos.', markDone: 'Completar', completed: 'Completado',
+    clearDone: 'Archivar Completados'
   },
   fr: {
     invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
@@ -73,7 +77,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Anniversaires & Segments', allClients: 'Tous les Clients', bdayToday: "🎂 Anniversaires Aujourd'hui",
     segLunch: '🥗 Déjeuner', segAperitivo: '🍷 Apéritif', segDinner: '🍽️ Dîner', openChat: 'Ouvrir le Chat',
     defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez',
-    ordersTitle: 'Commandes Reçues', noOrders: 'Aucune commande.', markDone: 'Terminer', completed: 'Terminé'
+    ordersTitle: 'Commandes Reçues', noOrders: 'Aucune commande.', markDone: 'Terminer', completed: 'Terminé',
+    clearDone: 'Archiver Terminés'
   },
   de: {
     invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
@@ -86,7 +91,8 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
     segLunch: '🥗 Mittagessen', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
     defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei',
-    ordersTitle: 'Eingegangene Bestellungen', noOrders: 'Keine Bestellungen.', markDone: 'Abschließen', completed: 'Abgeschlossen'
+    ordersTitle: 'Eingegangene Bestellungen', noOrders: 'Keine Bestellungen.', markDone: 'Abschließen', completed: 'Abgeschlossen',
+    clearDone: 'Erledigte archivieren'
   },
   pl: {
     invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
@@ -99,9 +105,11 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dzisiaj',
     segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
     defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w',
-    ordersTitle: 'Otrzymane Zamówienia', noOrders: 'Brak zamówień.', markDone: 'Zakończ', completed: 'Zakończono'
+    ordersTitle: 'Otrzymane Zamówienia', noOrders: 'Brak zamówień.', markDone: 'Zakończ', completed: 'Zakończono',
+    clearDone: 'Archiwizuj Zakończone'
   }
 };
+
 const openWa = (rawPhone, text, errMsg) => {
   let num = (rawPhone || '').replace(/[^0-9]/g, '');
   if (num.startsWith('00')) num = num.slice(2);
@@ -109,7 +117,7 @@ const openWa = (rawPhone, text, errMsg) => {
   if (!num) return alert(errMsg);
   window.location.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(text)}`;
 };
-export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
+ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -131,7 +139,9 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
   const loadOrders = async () => {
     if (!restId) return;
     const { data } = await supabase.from('orders').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
-    if (Array.isArray(data)) setOrders(data);
+    if (Array.isArray(data)) {
+      setOrders(data.filter((o) => o.status !== 'Archived'));
+    }
   };
 
   useEffect(() => {
@@ -141,8 +151,20 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
     return () => clearInterval(timer);
   }, [restId]);
 
+  const isOrderDone = (status) =>
+    ['Completed', 'Concluído', 'Completato', 'Completado', 'Terminé', 'Abgeschlossen', 'Zakończono', t.completed].includes(status);
+
   const completeOrder = async (orderId) => {
     await supabase.from('orders').update({ status: t.completed }).eq('id', orderId);
+    await loadOrders();
+  };
+
+  const archiveCompletedOrders = async () => {
+    const doneOrders = orders.filter((o) => isOrderDone(o.status));
+    if (doneOrders.length === 0) return;
+    for (const o of doneOrders) {
+      await supabase.from('orders').update({ status: 'Archived' }).eq('id', o.id);
+    }
     await loadOrders();
   };
 
@@ -177,7 +199,6 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
-
   return (
     <div className="stack">
       <div className="vip-card row-between" style={{ padding: 16 }}>
@@ -185,22 +206,50 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
         <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
       </div>
 
-      {/* SEZIONE ORDINI RICEVUTI IN TEMPO REALE */}
       <div className="card-box stack">
-        <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
-          <ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})
-        </strong>
+        <div className="row-between" style={{ gap: 8 }}>
+          <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
+            <ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})
+          </strong>
+          {orders.some((o) => isOrderDone(o.status)) && (
+            <button
+              type="button"
+              onClick={archiveCompletedOrders}
+              style={{
+                background: '#EFE6DD',
+                color: '#1C2420',
+                padding: '5px 10px',
+                borderRadius: 8,
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
+              {t.clearDone || 'Archivia Completati'}
+            </button>
+          )}
+        </div>
+
         {orders.length === 0 ? (
           <span style={{ fontSize: 13, opacity: 0.7 }}>{t.noOrders}</span>
         ) : (
-          orders.slice(0, 15).map((o) => {
-            const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
+          orders.map((o) => {
+            const isDone = isOrderDone(o.status);
             return (
-              <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
+              <div
+                key={o.id}
+                className="row-between"
+                style={{
+                  borderTop: '1px solid #eee',
+                  paddingTop: 8,
+                  gap: 8,
+                  opacity: isDone ? 0.65 : 1,
+                }}
+              >
                 <div style={{ fontSize: 13 }}>
                   <strong>{o.item_title}</strong>
                   <div style={{ fontSize: 11, opacity: 0.75 }}>
-                    {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} •{' '}
+                    {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -268,13 +317,16 @@ export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'e
       <div className="card-box stack">
         <strong>{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
-          <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
-          <option value="Almoco">{t.segLunch}</option><option value="Aperitivo">{t.segAperitivo}</option><option value="Jantar">{t.segDinner}</option>
+          <option value="ALL">{t.allClients}</option>
+          <option value="BDAY">{t.bdayToday}</option>
+          <option value="Almoco">{t.segLunch}</option>
+          <option value="Aperitivo">{t.segAperitivo}</option>
+          <option value="Jantar">{t.segDinner}</option>
         </select>
         <input type="text" value={waText} onChange={e => setWaText(e.target.value)} />
         {filtered.map(c => (
           <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
-            <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
+            <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments || []).join(', ')})</span>
             <button type="button" onClick={() => openWa(c.phone, waText, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>WhatsApp</button>
           </div>
         ))}

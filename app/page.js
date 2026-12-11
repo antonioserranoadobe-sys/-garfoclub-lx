@@ -22,7 +22,30 @@ const isStrongPassword = (pwd) => {
   const s = (pwd || '').trim();
   return s.length >= 10 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s);
 };
-export default function GarfoClubApp() {
+
+class DebugBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { err: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { err: error };
+  }
+  render() {
+    if (this.state.err) {
+      return (
+        <div style={{ padding: 20, background: '#fee', color: '#900', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>
+          <strong>ERRORE REALE:</strong>
+          {'\n\n' + (this.state.err?.message || String(this.state.err))}
+          {'\n\n' + (this.state.err?.stack || '')}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function GarfoClubApp() {
   const [lang, setLang] = useState('en');
   const [role, setRole] = useState('client');
   const [hasValidQr, setHasValidQr] = useState(false);
@@ -326,5 +349,12 @@ export default function GarfoClubApp() {
         )}
       </main>
     </div>
+  );
+}
+export default function SafeApp() {
+  return (
+    <DebugBoundary>
+      <GarfoClubApp />
+    </DebugBoundary>
   );
 }

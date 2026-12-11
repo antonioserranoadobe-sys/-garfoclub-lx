@@ -12,7 +12,6 @@ import { InstallBanner } from './InstallBanner';
 import { T } from './lang';
 import { CLIENT_PREFIXES } from './prefixes';
 
-// 1. Protezione localStorage per Safari Privato / WebView Fotocamera
 const safeStorage = {
   get: (key) => {
     try {
@@ -33,7 +32,6 @@ const safeStorage = {
   },
 };
 
-// 2. ErrorBoundary per catturare l'eventuale errore esatto senza schermata nera
 class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -46,7 +44,7 @@ class AppErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div style={{ padding: 24, background: '#111', color: '#fff', minHeight: '100vh', fontFamily: 'sans-serif' }}>
-          <h2 style={{ color: '#f59e0b', marginBottom: 8 }}>GarfoClub — Ripristino</h2>
+          <h2 style={{ color: '#f59e0b', marginBottom: 8 }}>TheYep — Ripristino</h2>
           <p style={{ fontSize: 13, color: '#ccc', marginBottom: 16 }}>Dettaglio tecnico: {this.state.errorMsg}</p>
           <button
             onClick={() => {
@@ -64,10 +62,13 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
-const DEFAULT_LANGS = [
-  { code: 'pt', label: 'PT' },
-  { code: 'it', label: 'IT' },
-  { code: 'en', label: 'EN' },
+const LANG_OPTIONS = [
+  { code: 'pt', label: '🇵🇹 PT' },
+  { code: 'en', label: '🇬🇧 EN' },
+  { code: 'it', label: '🇮🇹 IT' },
+  { code: 'es', label: '🇪🇸 ES' },
+  { code: 'fr', label: '🇫🇷 FR' },
+  { code: 'de', label: '🇩🇪 DE' },
 ];
 
 const DEFAULT_PREFIXES = ['+351', '+39', '+34', '+33', '+44', '+1'];
@@ -87,7 +88,6 @@ function GarfoClubAppContent() {
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
 
-  // Stati form registrazione cliente
   const [regName, setRegName] = useState('');
   const [regPrefix, setRegPrefix] = useState('+351');
   const [regPhone, setRegPhone] = useState('');
@@ -96,7 +96,6 @@ function GarfoClubAppContent() {
   const [regBday, setRegBday] = useState('');
   const [regSegments, setRegSegments] = useState([]);
 
-  // Fallback sicuri per dizionario e opzioni
   const t = (T && (T[lang] || T.pt || T.it || Object.values(T)[0])) || {};
   const safePrefixes = Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES;
 
@@ -231,7 +230,6 @@ function GarfoClubAppContent() {
 
     init();
   }, [loadAll]);
-
   const askPin = async (targetRest) => {
     const p = typeof window !== 'undefined' ? window.prompt('PIN Ristoratore:') : null;
     if (!p) return;
@@ -291,6 +289,7 @@ function GarfoClubAppContent() {
       console.error('Errore registrazione cliente:', err);
     }
   };
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -306,12 +305,12 @@ function GarfoClubAppContent() {
           }}
         >
           <span className="badge-lx">Y!</span>
-          <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'GarfoClub'}</strong>
+          <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'TheYep'}</strong>
         </div>
 
         <div className="top-actions">
           <select value={lang} onChange={(e) => changeLang(e.target.value)}>
-            {DEFAULT_LANGS.map((opt) => (
+            {LANG_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
                 {opt.label}
               </option>

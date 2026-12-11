@@ -214,13 +214,16 @@ function GarfoClubApp() {
             />
 
             <div className="phone-row">
-              <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)}>
-                {CLIENT_PREFIXES.map(pref => (
-                  <option key={pref} value={pref}>
-                    {pref}
-                  </option>
-                ))}
-              </select>
+              
+
+                <select value={regPrefix} onChange={e => setRegPrefix(e.target.value)}>
+  {CLIENT_PREFIXES.map(pref => (
+    <option key={pref.code} value={pref.code}>
+      {pref.label}
+    </option>
+  ))}
+</select>
+                
               <input
                 type="tel"
                 value={regPhone}

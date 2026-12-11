@@ -10,24 +10,41 @@ export function QrScanner({ onScan }) {
     const html5Qr = new Html5Qrcode('qr-reader');
     let started = false;
 
-    html5Qr
-      .start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decoded) => {
-          if (scannedRef.current) return;
-          scannedRef.current = true;
-          html5Qr.stop().catch(() => {});
-          onScan(decoded);
-        },
-        () => {}
-      )
-      .then(() => {
+    async function startBackCamera() {
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        let cameraConfig = { facingMode: 'environment' };
+
+        if (Array.isArray(cameras) && cameras.length > 0) {
+          // Cerca l'obiettivo posteriore (evitando ultra-wide se c'è la principale)
+          const backCam =
+            cameras.find((c) => /back|rear|environment|posteriore|traseira/i.test(c.label) && !/ultra|wide|tele/i.test(c.label)) ||
+            cameras.find((c) => /back|rear|environment|posteriore|traseira/i.test(c.label)) ||
+            cameras[cameras.length - 1];
+
+          if (backCam?.id) {
+            cameraConfig = backCam.id;
+          }
+        }
+
+        await html5Qr.start(
+          cameraConfig,
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decoded) => {
+            if (scannedRef.current) return;
+            scannedRef.current = true;
+            html5Qr.stop().catch(() => {});
+            onScan(decoded);
+          },
+          () => {}
+        );
         started = true;
-      })
-      .catch((err) => {
-        console.error('Errore avvio camera posteriore:', err);
-      });
+      } catch (err) {
+        console.error('Errore avvio fotocamera posteriore:', err);
+      }
+    }
+
+    startBackCamera();
 
     return () => {
       if (started) {

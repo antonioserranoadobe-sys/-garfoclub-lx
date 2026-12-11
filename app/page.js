@@ -155,7 +155,10 @@ function GarfoClubAppContent() {
 
               .order('created_at', { ascending: false });
 
-            if (Array.isArray(ordData)) setOrders(ordData);
+            if (Array.isArray(ordData)) {
+  setOrders(ordData.filter((o) => !String(o.status || '').startsWith('CHAT_')));
+}
+
           }
         }
       }

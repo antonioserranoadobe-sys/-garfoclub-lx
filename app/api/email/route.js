@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || 'TheYep PRO <onboarding@resend.dev>';
-const SUPABASE_BASE = ['https:/', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1'].join('/');
-const RESEND_URL = ['https:/', 'https://resend.com', 'emails'].join('/');
+const SUPABASE_BASE = 'https://' + 'bberhpcwqmaurifebswe.supabase.co/rest/v1';
+const RESEND_URL = 'https://' + 'https://resend.com';
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
@@ -65,7 +65,7 @@ const EMAIL_COPY = {
 
 async function sendResendEmail({ to, subject, html }) {
   if (!RESEND_API_KEY || !to) {
-    return { ok: false, skipped: true, reason: 'RESEND_API_KEY non configurata' };
+    return { ok: false, skipped: true, reason: 'RESEND_API_KEY non configurata su Vercel' };
   }
   const res = await fetch(RESEND_URL, {
     method: 'POST',
@@ -83,7 +83,7 @@ export async function POST(req) {
     const body = await req.json();
     const { type, to, restaurantName, restaurantId, plan, trialEndsAt, lang = 'pt' } = body;
     const copy = EMAIL_COPY[lang] || EMAIL_COPY.pt;
-    const origin = req.headers.get('origin') || 'https://vercel.app';
+    const origin = req.headers.get('origin') || ('https://' + 'garfoclub-lx-njt1.vercel.app');
     const appLink =
       plan === 'whitelabel'
         ? `${origin}/r/${encodeURIComponent(restaurantId)}?name=${encodeURIComponent(restaurantName || '')}`

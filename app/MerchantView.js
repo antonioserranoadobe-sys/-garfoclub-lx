@@ -132,12 +132,38 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
 
   useEffect(() => {
+    let saved = [];
     try {
-      const saved = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]');
-      if (Array.isArray(saved) && saved.length > 0) {
-        setMyRestaurants(saved);
-      }
+      saved = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]');
     } catch {}
+    if (Array.isArray(saved) && saved.length > 0) {
+      setMyRestaurants(saved);
+    }
+
+    (async () => {
+      if (!restId) return;
+      const { data: allRests } = await supabase.from('restaurants').select('*').order('created_at', { ascending: false });
+      if (!Array.isArray(allRests) || allRests.length === 0) return;
+
+      const current = allRests.find((r) => String(r.id) === String(restId));
+      if (!current) return;
+
+      const curEmail = (current.owner_email || '').trim().toLowerCase();
+      const linked = allRests.filter((r) => {
+        if (String(r.id) === String(restId)) return true;
+        if (saved.some((s) => String(s.id) === String(r.id))) return true;
+        const rEmail = (r.owner_email || '').trim().toLowerCase();
+        return curEmail.includes('@') && rEmail === curEmail;
+      });
+
+      if (linked.length > 0) {
+        const cleanList = linked.map((r) => ({ id: r.id, name: r.name }));
+        setMyRestaurants(cleanList);
+        try {
+          localStorage.setItem('garfo_my_restaurants', JSON.stringify(cleanList));
+        } catch {}
+      }
+    })();
   }, [restId]);
 
   const loadClients = async () => {
@@ -151,7 +177,11 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const { data } = await supabase.from('orders').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
     if (Array.isArray(data)) {
       const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      const recent = data.filter((o) => !o.created_at || new Date(o.created_at).getTime() >= cutoff);
+      const recent = data.filter((o) => {
+        const isRecent = !o.created_at || new Date(o.created_at).getTime() >= cutoff;
+        const isRealOrder = Boolean(o.client_name) || Number(o.price) > 0;
+        return isRecent && isRealOrder;
+      });
       setOrders(recent);
     }
   };
@@ -235,34 +265,36 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
         {orders.length === 0 ? (
           <span style={{ fontSize: 13, opacity: 0.7 }}>{t.noOrders}</span>
         ) : (
-          orders.map((o) => {
-            const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
-            return (
-              <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
-                <div style={{ fontSize: 13 }}>
-                  <strong>{o.item_title}</strong>
-                  <div style={{ fontSize: 11, opacity: 0.75 }}>
-                    {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+          <div className="stack" style={{ maxHeight: 260, overflowY: 'auto', gap: 8 }}>
+            {orders.map((o) => {
+              const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
+              return (
+                <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
+                  <div style={{ fontSize: 13 }}>
+                    <strong>{o.item_title}</strong>
+                    <div style={{ fontSize: 11, opacity: 0.75 }}>
+                      {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
+                    {isDone ? (
+                      <span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => completeOrder(o.id)}
+                        className="btn-dark"
+                        style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}
+                      >
+                        <Check size={12} /> {t.markDone}
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
-                  {isDone ? (
-                    <span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => completeOrder(o.id)}
-                      className="btn-dark"
-                      style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}
-                    >
-                      <Check size={12} /> {t.markDone}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -305,7 +337,9 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
         )}
       </div>
 
-      <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
+      <div style={{ maxHeight: 420, overflowY: 'auto', borderRadius: 14 }}>
+        <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
+      </div>
 
       <div className="card-box stack">
         <strong>{t.waTitle} ({filtered.length})</strong>

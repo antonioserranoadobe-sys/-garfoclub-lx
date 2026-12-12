@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || 'TheYep <onboarding@resend.dev>';
-const SUPABASE_BASE = 'https://' + 'bberhpcwqmaurifebswe.supabase.co/rest/v1';
-const RESEND_URL = 'https://resend.com';
+const SUPABASE_BASE = ['https://', 'bberhpcwqmaurifebswe', '.supabase.co/rest/v1'].join('');
+const RESEND_URL = ['https://', 'api.', 'resend', '.com/emails'].join('');
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
@@ -161,6 +161,7 @@ const EMAIL_COPY = {
 
 async function sendResendEmail({ to, subject, html }) {
   if (!RESEND_API_KEY || !to) {
+    console.error('Resend skip: manca RESEND_API_KEY o destinatario', { hasKey: Boolean(RESEND_API_KEY), to });
     return { ok: false, skipped: true, reason: 'RESEND_API_KEY non configurata su Vercel' };
   }
   const res = await fetch(RESEND_URL, {
@@ -172,6 +173,9 @@ async function sendResendEmail({ to, subject, html }) {
     body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
   });
   const data = await res.json();
+  if (!res.ok) {
+    console.error('Errore invio Resend:', res.status, data);
+  }
   return { ok: res.ok, status: res.status, data };
 }
 
@@ -195,7 +199,7 @@ export async function POST(req) {
     const targetEmail = to || email;
     const restLabel = restaurantName || restaurant_name || 'TheYep';
     const copy = EMAIL_COPY[lang] || EMAIL_COPY.pt;
-    const origin = req.headers.get('origin') || ('https://' + 'garfoclub-lx-njt1.vercel.app');
+    const origin = req.headers.get('origin') || (['https://', 'garfoclub-lx-njt1', '.vercel.app'].join(''));
 
     if (type === 'welcome_client') {
       const clientLink = `${origin}/?qr=${encodeURIComponent(qr_code || '')}`;

@@ -49,6 +49,7 @@ export async function POST(req) {
       if (error) return NextResponse.json({ data: null, error });
       const clean = (contact || '').trim().toLowerCase();
       const digits = (contact || '').replace(/[^0-9]/g, '').slice(-8);
+
       const found = (data || []).find(
         (r) =>
           (r.staff_pin || '').trim() === (pin || '').trim() &&
@@ -56,10 +57,42 @@ export async function POST(req) {
             (digits.length >= 6 &&
               (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8) === digits) ||
             (r.owner_contact || '').toLowerCase().includes(clean) ||
+            (r.owner_email || '').toLowerCase() === clean ||
             (r.name || '').toLowerCase().includes(clean))
       );
+
+      if (!found) {
+        return NextResponse.json({ data: null, error: null });
+      }
+
+      // Trova tutti i ristoranti dello stesso proprietario (stessa email o stesso WhatsApp)
+      const ownerDigits = (found.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
+      const ownerEmail = (
+        found.owner_email ||
+        (found.owner_contact || '').split('|')[1] ||
+        ''
+      )
+        .trim()
+        .toLowerCase();
+
+      const myRestaurants = (data || [])
+        .filter((r) => {
+          const rDigits = (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
+          const rEmail = (
+            r.owner_email ||
+            (r.owner_contact || '').split('|')[1] ||
+            ''
+          )
+            .trim()
+            .toLowerCase();
+          const samePhone = ownerDigits.length >= 6 && rDigits === ownerDigits;
+          const sameEmail = ownerEmail.includes('@') && rEmail === ownerEmail;
+          return r.id === found.id || samePhone || sameEmail;
+        })
+        .map((r) => ({ id: r.id, name: r.name }));
+
       return NextResponse.json({
-        data: found ? { id: found.id, name: found.name } : null,
+        data: { id: found.id, name: found.name, myRestaurants },
         error: null,
       });
     }
@@ -95,36 +128,23 @@ export async function POST(req) {
     if (res.error && method === 'POST' && Array.isArray(body) && body.length > 0) {
       const row = body[0];
       if (table === 'orders') {
-        res = await runSb(table, method, query, [{
+        const minimalOrder = {
           restaurant_id: row.restaurant_id,
           client_qr: row.client_qr,
           item_title: row.item_title,
           price: row.price ?? 0,
           status: row.status || 'Pending',
-        }]);
+        };
+        res = await runSb(table, method, query, [minimalOrder]);
       } else if (table === 'messages') {
-        const attempts = [
-          { restaurant_id: row.restaurant_id, client_qr: row.client_qr, sender: row.sender, text: row.message },
-          { restaurant_id: row.restaurant_id, qr_code: row.client_qr, sender: row.sender, message: row.message },
-          { restaurant_id: row.restaurant_id, qr_code: row.client_qr, sender: row.sender, text: row.message },
-        ];
-        for (const attempt of attempts) {
-          const retry = await runSb(table, method, query, [attempt]);
-          if (!retry.error) {
-            res = retry;
-            break;
-          }
-        }
+        const altMsg = {
+          restaurant_id: row.restaurant_id,
+          client_qr: row.client_qr,
+          sender: row.sender,
+          message: row.message,
+        };
+        res = await runSb(table, method, query, [altMsg]);
       }
-    }
-
-    if (table === 'messages' && Array.isArray(res.data)) {
-      res.data = res.data.map((m) => ({
-        ...m,
-        client_qr: m.client_qr || m.qr_code || '',
-        message: m.message || m.text || m.content || '',
-        sender: m.sender || m.role || 'client',
-      }));
     }
 
     if (table === 'restaurants' && Array.isArray(res.data)) {

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || 'TheYep PRO <onboarding@resend.dev>';
-const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_URL = ['https:', '', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1'].join('/');
+const RESEND_ENDPOINT = ['https:', '', 'https://resend.com', 'emails'].join('/');
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
@@ -66,7 +67,7 @@ async function sendResendEmail({ to, subject, html }) {
   if (!RESEND_API_KEY || !to) {
     return { ok: false, skipped: true, reason: 'RESEND_API_KEY non configurata' };
   }
-  const res = await fetch('https://resend.com', {
+  const res = await fetch(RESEND_ENDPOINT, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
@@ -77,7 +78,6 @@ async function sendResendEmail({ to, subject, html }) {
   const data = await res.json();
   return { ok: res.ok, data };
 }
-
 export async function POST(req) {
   try {
     const body = await req.json();
@@ -131,7 +131,6 @@ export async function POST(req) {
   }
 }
 
-// Endpoint GET per il Cron Job giornaliero dei promemoria di scadenza a 14 giorni
 export async function GET() {
   try {
     const res = await fetch(`${SUPABASE_URL}/restaurants?select=*`, {
@@ -149,7 +148,6 @@ export async function GET() {
       if (!email || !email.includes('@')) continue;
 
       const diffDays = Math.ceil((new Date(r.trial_ends_at).getTime() - now) / (1000 * 60 * 60 * 24));
-      // Invia promemoria a 3 giorni dalla scadenza e il giorno stesso della scadenza (0 giorni)
       if (diffDays === 3 || diffDays === 0) {
         const copy = EMAIL_COPY.pt;
         const endDateStr = new Date(r.trial_ends_at).toLocaleDateString('pt-PT');

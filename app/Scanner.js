@@ -1,57 +1,70 @@
 'use client';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 
 export function QrScanner({ onScan }) {
   const scannedRef = useRef(false);
+  const [facingMode, setFacingMode] = useState('environment'); // 'environment' = posteriore, 'user' = frontale
+  const [camError, setCamError] = useState('');
 
   useEffect(() => {
     scannedRef.current = false;
+    setCamError('');
     const html5Qr = new Html5Qrcode('qr-reader');
     let started = false;
+    let cancelled = false;
 
-    async function startBackCamera() {
+    async function startCamera() {
       try {
-        const cameras = await Html5Qrcode.getCameras();
-        let cameraConfig = { facingMode: 'environment' };
-
-        if (Array.isArray(cameras) && cameras.length > 0) {
-          // Cerca l'obiettivo posteriore (evitando ultra-wide se c'è la principale)
-          const backCam =
-            cameras.find((c) => /back|rear|environment|posteriore|traseira/i.test(c.label) && !/ultra|wide|tele/i.test(c.label)) ||
-            cameras.find((c) => /back|rear|environment|posteriore|traseira/i.test(c.label)) ||
-            cameras[cameras.length - 1];
-
-          if (backCam?.id) {
-            cameraConfig = backCam.id;
-          }
-        }
-
         await html5Qr.start(
-          cameraConfig,
-          { fps: 10, qrbox: { width: 220, height: 220 } },
+          { facingMode },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
           (decoded) => {
-            if (scannedRef.current) return;
+            if (scannedRef.current || cancelled) return;
             scannedRef.current = true;
             html5Qr.stop().catch(() => {});
             onScan(decoded);
           },
           () => {}
         );
-        started = true;
+        if (!cancelled) started = true;
+        else html5Qr.stop().catch(() => {});
       } catch (err) {
-        console.error('Errore avvio fotocamera posteriore:', err);
+        if (!cancelled) {
+          setCamError('Consenti l’accesso alla fotocamera nelle impostazioni del browser.');
+          console.error('Errore avvio fotocamera:', err);
+        }
       }
     }
 
-    startBackCamera();
+    startCamera();
 
     return () => {
+      cancelled = true;
       if (started) {
         html5Qr.stop().catch(() => {});
       }
     };
-  }, [onScan]);
+  }, [facingMode, onScan]);
 
-  return <div id="qr-reader" style={{ width: '100%', borderRadius: 12, overflow: 'hidden' }} />;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div id="qr-reader" style={{ width: '100%', borderRadius: 12, overflow: 'hidden', background: '#000' }} />
+
+      {camError && (
+        <div style={{ background: '#FEE2E2', color: '#B91C1C', padding: 10, borderRadius: 10, fontSize: 13 }}>
+          {camError}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))}
+        className="btn-dark"
+        style={{ width: '100%', padding: 12, fontSize: 15, fontWeight: 700, justifyContent: 'center' }}
+      >
+        🔄 {facingMode === 'environment' ? 'Camera: Retro (Tocca per Fronte)' : 'Camera: Fronte (Tocca per Retro)'}
+      </button>
+    </div>
+  );
 }

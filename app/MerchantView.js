@@ -117,7 +117,7 @@ const openWa = (rawPhone, text, errMsg) => {
   if (!num) return alert(errMsg);
   window.location.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(text)}`;
 };
- export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
+export function MerchantPanel({ restId, restName, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -141,7 +141,6 @@ const openWa = (rawPhone, text, errMsg) => {
     const { data } = await supabase.from('orders').select('*').eq('restaurant_id', restId).order('created_at', { ascending: false });
     if (Array.isArray(data)) {
       setOrders(data.filter((o) => o.status !== 'Archived' && !String(o.status || '').startsWith('CHAT_')));
-
     }
   };
 
@@ -202,9 +201,21 @@ const openWa = (rawPhone, text, errMsg) => {
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
   return (
     <div className="stack">
-      <div className="vip-card row-between" style={{ padding: 16 }}>
+      <div className="vip-card row-between" style={{ padding: 16, gap: 6 }}>
         <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-        <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            onClick={() => { window.location.href = window.location.pathname + '?v=' + Date.now(); }}
+            className="btn-qr"
+            style={{ fontSize: 11 }}
+          >
+            ↻
+          </button>
+          <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr">
+            <QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}
+          </button>
+        </div>
       </div>
 
       <div className="card-box stack">

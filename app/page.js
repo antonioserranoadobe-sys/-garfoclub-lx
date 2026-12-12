@@ -82,6 +82,7 @@ function GarfoClubAppContent() {
 
   const [restId, setRestId] = useState('');
   const [restName, setRestName] = useState('');
+  const [tableNumber, setTableNumber] = useState('');
   const [client, setClient] = useState(null);
   const [hasValidQr, setHasValidQr] = useState(false);
   const [scannedQr, setScannedQr] = useState('');
@@ -92,6 +93,7 @@ function GarfoClubAppContent() {
   const [regName, setRegName] = useState('');
   const [regPrefix, setRegPrefix] = useState('+351');
   const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
   const [regPwd, setRegPwd] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
@@ -197,16 +199,20 @@ function GarfoClubAppContent() {
         const params = new URLSearchParams(window.location.search);
         const urlQr = params.get('qr') || params.get('c') || safeStorage.get('garfo_qr') || '';
         const urlRest = params.get('r') || params.get('rest') || savedRestId || '';
+        const urlTable = params.get('table') || params.get('t') || safeStorage.get('garfo_table') || '';
+
+        if (urlTable) {
+          setTableNumber(String(urlTable));
+          safeStorage.set('garfo_table', String(urlTable));
+        }
 
         if (urlRest) {
           setRestId(urlRest);
           safeStorage.set('garfo_rest_id', urlRest);
-          const { data: rData } = await supabase
-            .from('restaurants')
-            .select()
-            .eq('id', urlRest)
-            .maybeSingle();
-          if (rData?.name) setRestName(rData.name);
+          await loadAll(null, urlRest);
+          if (urlTable) {
+            setTab('menu');
+          }
         }
 
         if (urlQr) {
@@ -269,8 +275,9 @@ function GarfoClubAppContent() {
       const newClient = {
         full_name: regName.trim(),
         phone: `${regPrefix}${regPhone.trim()}`,
+        email: regEmail.trim() || null,
         password: regPwd,
-        birthday: regBday || null,
+        birth_date: regBday || null,
         segments: regSegments,
         qr_code: qrCodeValue,
         restaurant_id: restId,
@@ -290,6 +297,20 @@ function GarfoClubAppContent() {
         setClient(data);
         setHasValidQr(false);
         await loadAll(data.qr_code, data.restaurant_id);
+
+        if (data.email) {
+          fetch('/api/send-welcome', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'client',
+              name: data.full_name,
+              email: data.email,
+              qr_code: data.qr_code,
+              restaurant_name: restName || 'TheYep',
+            }),
+          }).catch(() => {});
+        }
       }
     } catch (err) {
       console.error('Errore registrazione cliente:', err);
@@ -314,6 +335,11 @@ function GarfoClubAppContent() {
           >
             <span className="badge-lx">Y!</span>
             <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'TheYep'}</strong>
+            {role === 'client' && tableNumber && (
+              <span style={{ fontSize: 11, background: '#f59e0b', color: '#000', padding: '2px 6px', borderRadius: 6, fontWeight: 'bold' }}>
+                Tavolo #{tableNumber}
+              </span>
+            )}
           </div>
 
           {role === 'merchant' && (
@@ -346,7 +372,6 @@ function GarfoClubAppContent() {
       </header>
 
       <InstallBanner lang={lang} />
-
       <main>
         {role === 'partner' && (
           <PartnerPortal
@@ -394,6 +419,13 @@ function GarfoClubAppContent() {
               />
             </div>
 
+            <input
+              type="email"
+              value={regEmail}
+              onChange={(e) => setRegEmail(e.target.value)}
+              placeholder="Email (opzionale)"
+            />
+
             <div className="pwd-row">
               <input
                 type={showRegPwd ? 'text' : 'password'}
@@ -432,7 +464,7 @@ function GarfoClubAppContent() {
           </form>
         )}
 
-        {role === 'client' && !client && !hasValidQr && (
+        {role === 'client' && !client && !hasValidQr && !tableNumber && (
           <ClientNoQrGate
             lang={lang}
             onLoginClient={(cl) => {
@@ -443,6 +475,21 @@ function GarfoClubAppContent() {
               loadAll(cl.qr_code, cl.restaurant_id);
             }}
             onGoPartner={() => setRole('partner')}
+          />
+        )}
+
+        {role === 'client' && !client && tableNumber && restId && (
+          <SubTabs
+            tab="menu"
+            setTab={setTab}
+            client={null}
+            restId={restId}
+            tableNumber={tableNumber}
+            items={items}
+            orders={orders}
+            loadAll={loadAll}
+            t={t}
+            lang={lang}
           />
         )}
 
@@ -481,6 +528,7 @@ function GarfoClubAppContent() {
             setTab={setTab}
             client={client}
             restId={restId}
+            tableNumber={tableNumber}
             items={items}
             orders={orders}
             loadAll={loadAll}

@@ -29,8 +29,8 @@ const SETUP_TEXT = {
     successTitle: 'Account Created Successfully!',
     emailSentNotice: 'We sent a welcome & confirmation email with your 14-day free trial details to:',
     wlReady: 'Your White Label App is ready. Open your exclusive link and install your custom icon:',
-    proReady: 'Your TheYep PRO dashboard is ready. Open your restaurant link to save its icon on your Home Screen:',
-    openWl: 'Open White Label App', openProLink: 'Open Restaurant Link (Install Icon)', goDash: 'Go to Management Dashboard'
+    proReady: 'Your TheYep PRO dashboard is ready:',
+    openWl: 'Open White Label App', openProLink: 'Open Restaurant Link', goDash: 'Go to Management Dashboard'
   },
   pt: {
     trialBanner: '14 dias grátis:', trialSub: 'Cria o teu QR Code, menu e cartão VIP agora!',
@@ -47,8 +47,8 @@ const SETUP_TEXT = {
     successTitle: 'Conta Criada com Sucesso!',
     emailSentNotice: 'Enviámos um email de confirmação e boas-vindas (teste grátis de 14 dias) para:',
     wlReady: 'A tua App White Label está pronta. Abre o teu link exclusivo e instala o ícone personalizado:',
-    proReady: 'O teu painel TheYep PRO está pronto. Abre o link do restaurante para guardar o ícone no ecrã inicial:',
-    openWl: 'Abrir App White Label', openProLink: 'Abrir Link do Restaurante (Instalar Ícone)', goDash: 'Ir para o Painel de Gestão'
+    proReady: 'O teu painel TheYep PRO está pronto:',
+    openWl: 'Abrir App White Label', openProLink: 'Abrir Link do Restaurante', goDash: 'Ir para o Painel de Gestão'
   },
   it: {
     trialBanner: '14 giorni gratis:', trialSub: 'Crea subito il tuo QR Code, menu e carta VIP!',
@@ -65,8 +65,8 @@ const SETUP_TEXT = {
     successTitle: 'Account Creato con Successo!',
     emailSentNotice: 'Abbiamo inviato una mail di conferma e riepilogo funzioni (prova gratuita 14 giorni) a:',
     wlReady: 'La tua App White Label è pronta. Apri il tuo link esclusivo e installa l’icona personalizzata:',
-    proReady: 'Il tuo pannello TheYep PRO è pronto. Apri il link del locale per salvare l’icona sulla Home:',
-    openWl: 'Apri App White Label', openProLink: 'Apri Link Locale (Installa Icona)', goDash: 'Vai al Pannello di Gestione'
+    proReady: 'Il tuo pannello TheYep PRO è pronto:',
+    openWl: 'Apri App White Label', openProLink: 'Apri Link Locale', goDash: 'Vai al Pannello di Gestione'
   },
   es: {
     trialBanner: '14 días gratis:', trialSub: '¡Crea tu código QR, menú y tarjeta VIP ahora!',
@@ -83,8 +83,8 @@ const SETUP_TEXT = {
     successTitle: '¡Cuenta Creada con Éxito!',
     emailSentNotice: 'Hemos enviado un correo de confirmación y bienvenida (prueba de 14 días) a:',
     wlReady: 'Tu App White Label está lista. Abre tu enlace exclusivo e instala el icono personalizado:',
-    proReady: 'Tu panel TheYep PRO está listo. Abre el enlace del restaurante para guardar el icono:',
-    openWl: 'Abrir App White Label', openProLink: 'Abrir Enlace Restaurante (Instalar Icono)', goDash: 'Ir al Panel de Gestión'
+    proReady: 'Tu panel TheYep PRO está listo:',
+    openWl: 'Abrir App White Label', openProLink: 'Abrir Enlace Restaurante', goDash: 'Ir al Panel de Gestión'
   },
   fr: {
     trialBanner: '14 jours gratuits :', trialSub: 'Créez votre QR Code, menu et carte VIP maintenant !',
@@ -101,8 +101,8 @@ const SETUP_TEXT = {
     successTitle: 'Compte Créé avec Succès !',
     emailSentNotice: 'Nous avons envoyé un email de confirmation (essai gratuit de 14 jours) à :',
     wlReady: 'Votre App White Label est prête. Ouvrez votre lien exclusif et installez votre icône :',
-    proReady: 'Votre tableau de bord TheYep PRO est prêt. Ouvrez le lien pour installer votre icône :',
-    openWl: 'Ouvrir App White Label', openProLink: 'Ouvrir Lien Restaurant (Installer Icône)', goDash: 'Aller au Tableau de Bord'
+    proReady: 'Votre tableau de bord TheYep PRO est prêt :',
+    openWl: 'Ouvrir App White Label', openProLink: 'Ouvrir Lien Restaurant', goDash: 'Aller au Tableau de Bord'
   },
   de: {
     trialBanner: '14 Tage gratis:', trialSub: 'Erstelle jetzt deinen QR-Code, Speisekarte und VIP-Karte!',
@@ -119,8 +119,8 @@ const SETUP_TEXT = {
     successTitle: 'Konto erfolgreich erstellt!',
     emailSentNotice: 'Wir haben eine Bestätigungs-E-Mail (14 Tage kostenlos) gesendet an:',
     wlReady: 'Deine White-Label-App ist bereit. Öffne deinen Link und installiere dein eigenes Icon:',
-    proReady: 'Dein TheYep PRO Dashboard ist bereit. Öffne den Link, um das Icon zu speichern:',
-    openWl: 'White-Label-App öffnen', openProLink: 'Restaurant-Link öffnen (Icon installieren)', goDash: 'Zum Verwaltungs-Dashboard'
+    proReady: 'Dein TheYep PRO Dashboard ist bereit:',
+    openWl: 'White-Label-App öffnen', openProLink: 'Restaurant-Link öffnen', goDash: 'Zum Verwaltungs-Dashboard'
   },
   pl: {
     trialBanner: '14 dni za darmo:', trialSub: 'Stwórz swój kod QR, menu i kartę VIP już teraz!',
@@ -137,8 +137,8 @@ const SETUP_TEXT = {
     successTitle: 'Konto Utworzone Pomyślnie!',
     emailSentNotice: 'Wysłaliśmy e-mail z potwierdzeniem (14 dni za darmo) na adres:',
     wlReady: 'Twoja aplikacja White Label jest gotowa. Otwórz swój link i zainstaluj własną ikonę:',
-    proReady: 'Twój panel TheYep PRO jest gotowy. Otwórz link restauracji, aby zapisać ikonę:',
-    openWl: 'Otwórz Aplikację White Label', openProLink: 'Otwórz Link Restauracji (Zainstaluj Ikonę)', goDash: 'Przejdź do Panelu Zarządzania'
+    proReady: 'Twój panel TheYep PRO jest gotowy:',
+    openWl: 'Otwórz Aplikację White Label', openProLink: 'Otwórz Link Restauracji', goDash: 'Przejdź do Panelu Zarządzania'
   }
 };
 const isStrongPassword = (pwd) => {
@@ -182,8 +182,6 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
     const cleanPhone = '+' + prefix + contact.replace(/[^0-9]/g, '').replace(/^0+/, '');
     const cleanEmail = email.trim().toLowerCase();
-
-    // Scadenza prova gratuita a 14 giorni
     const trialEnds = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 
     const { error } = await supabase.from('restaurants').insert([
@@ -198,7 +196,6 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     ]);
 
     if (error) {
-      // Fallback automatico se owner_email o trial_ends_at non sono ancora state aggiunte su Supabase
       const retry = await supabase.from('restaurants').insert([
         {
           id,
@@ -213,7 +210,6 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
       }
     }
 
-    // Invio email di benvenuto/conferma e avviso 14 giorni (non bloccante)
     try {
       await fetch('/api/email', {
         method: 'POST',
@@ -235,6 +231,13 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     localStorage.setItem('garfo_rest_id', id);
     localStorage.setItem('garfo_rest_name', name.trim());
     localStorage.setItem(`garfo_trial_${id}`, trialEnds);
+
+    try {
+      const prevList = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]');
+      const updatedList = [...prevList.filter((x) => x.id !== id), { id, name: name.trim() }];
+      localStorage.setItem('garfo_my_restaurants', JSON.stringify(updatedList));
+    } catch {}
+
     setTrialEndDate(new Date(trialEnds).toLocaleDateString());
     setCreatedId(id);
   };
@@ -253,18 +256,32 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
         <div style={{ background: '#F6F7F4', padding: 10, borderRadius: 10, fontSize: 12, color: '#1C2420' }}>
           <Mail size={15} color="#355245" style={{ verticalAlign: 'middle', marginRight: 4 }} />
           {t.emailSentNotice} <strong>{email}</strong>
-          {trialEndDate && <div style={{ marginTop: 4, color: '#C06C52', fontWeight: 700 }}>14 giorni gratis — Scadenza: {trialEndDate}</div>}
+          {trialEndDate && (
+            <div style={{ marginTop: 4, color: '#C06C52', fontWeight: 700 }}>
+              14 giorni gratis — Scadenza: {trialEndDate}
+            </div>
+          )}
         </div>
 
         <p style={{ fontSize: 13, color: '#555' }}>
           {plan === 'whitelabel' ? t.wlReady : t.proReady}
         </p>
 
-        <a href={appUrl} target="_blank" rel="noopener noreferrer" className="btn-qr" style={{ justifyContent: 'center', padding: 14, textDecoration: 'none' }}>
-          <ExternalLink size={16} /> {plan === 'whitelabel' ? `${t.openWl} (${name.trim()})` : `${t.openProLink} (${name.trim()})`}
-        </a>
+        {plan === 'whitelabel' && (
+          <a
+            href={appUrl}
+            className="btn-qr"
+            style={{ justifyContent: 'center', padding: 14, textDecoration: 'none' }}
+          >
+            <ExternalLink size={16} /> {t.openWl} ({name.trim()})
+          </a>
+        )}
 
-        <button onClick={() => onComplete(createdId, name.trim())} style={{ padding: 12, borderRadius: 10, border: '1px solid #ccc', background: '#fff' }}>
+        <button
+          onClick={() => onComplete(createdId, name.trim())}
+          className="btn-dark"
+          style={{ width: '100%', padding: 14, justifyContent: 'center' }}
+        >
           {t.goDash}
         </button>
       </div>

@@ -110,7 +110,6 @@ function GarfoClubAppContent() {
       prev.includes(seg) ? prev.filter((s) => s !== seg) : [...prev, seg]
     );
   };
-
   const loadAll = useCallback(async (customQr = null, customRestId = null) => {
     try {
       const targetRestId = customRestId || restId || safeStorage.get('garfo_rest_id');
@@ -166,6 +165,14 @@ function GarfoClubAppContent() {
     async function init() {
       const savedLang = safeStorage.get('garfo_lang');
       if (savedLang) setLang(savedLang);
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('pro') === '1') {
+          setRole('partner');
+          return;
+        }
+      } catch {}
 
       const isMerchant = safeStorage.get('garfo_is_merchant');
       const deviceRole = safeStorage.get('garfo_device_role');

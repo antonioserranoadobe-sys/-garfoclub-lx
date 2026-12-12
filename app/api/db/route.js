@@ -12,6 +12,9 @@ const H = {
   Prefer: 'return=representation',
 };
 
+const extractEmail = (r) =>
+  (r?.owner_email || (r?.owner_contact || '').split('|')[1] || '').trim().toLowerCase();
+
 async function runSb(table, method, query, body) {
   const url =
     ['https:', '', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1', table].join('/') +
@@ -57,7 +60,7 @@ export async function POST(req) {
             (digits.length >= 6 &&
               (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8) === digits) ||
             (r.owner_contact || '').toLowerCase().includes(clean) ||
-            (r.owner_email || '').toLowerCase() === clean ||
+            extractEmail(r) === clean ||
             (r.name || '').toLowerCase().includes(clean))
       );
 
@@ -65,26 +68,13 @@ export async function POST(req) {
         return NextResponse.json({ data: null, error: null });
       }
 
-      // Trova tutti i ristoranti dello stesso proprietario (stessa email o stesso WhatsApp)
       const ownerDigits = (found.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
-      const ownerEmail = (
-        found.owner_email ||
-        (found.owner_contact || '').split('|')[1] ||
-        ''
-      )
-        .trim()
-        .toLowerCase();
+      const ownerEmail = extractEmail(found);
 
       const myRestaurants = (data || [])
         .filter((r) => {
           const rDigits = (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
-          const rEmail = (
-            r.owner_email ||
-            (r.owner_contact || '').split('|')[1] ||
-            ''
-          )
-            .trim()
-            .toLowerCase();
+          const rEmail = extractEmail(r);
           const samePhone = ownerDigits.length >= 6 && rDigits === ownerDigits;
           const sameEmail = ownerEmail.includes('@') && rEmail === ownerEmail;
           return r.id === found.id || samePhone || sameEmail;
@@ -96,7 +86,6 @@ export async function POST(req) {
         error: null,
       });
     }
-
     if (action === 'client_login') {
       const digits = (phone || '').replace(/[^0-9]/g, '').slice(-8);
       if (digits.length < 6 || !(password || '').trim()) {
@@ -148,7 +137,10 @@ export async function POST(req) {
     }
 
     if (table === 'restaurants' && Array.isArray(res.data)) {
-      res.data = res.data.map(({ staff_pin, owner_contact, ...safe }) => safe);
+      res.data = res.data.map(({ staff_pin, owner_contact, ...safe }) => ({
+        ...safe,
+        owner_email: extractEmail({ owner_email: safe.owner_email, owner_contact }),
+      }));
     }
     if (table === 'clients' && Array.isArray(res.data)) {
       res.data = res.data.map(({ password: _pwd, ...safe }) => safe);

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || 'TheYep PRO <onboarding@resend.dev>';
-const SUPABASE_URL = ['https:', '', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1'].join('/');
-const RESEND_ENDPOINT = ['https:', '', 'https://resend.com', 'emails'].join('/');
+const SUPABASE_BASE = ['https:/', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1'].join('/');
+const RESEND_URL = ['https:/', 'https://resend.com', 'emails'].join('/');
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.SUPABASE_SECRET_KEY ||
@@ -67,7 +67,7 @@ async function sendResendEmail({ to, subject, html }) {
   if (!RESEND_API_KEY || !to) {
     return { ok: false, skipped: true, reason: 'RESEND_API_KEY non configurata' };
   }
-  const res = await fetch(RESEND_ENDPOINT, {
+  const res = await fetch(RESEND_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
@@ -76,7 +76,7 @@ async function sendResendEmail({ to, subject, html }) {
     body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
   });
   const data = await res.json();
-  return { ok: res.ok, data };
+  return { ok: res.ok, status: res.status, data };
 }
 export async function POST(req) {
   try {
@@ -122,7 +122,7 @@ export async function POST(req) {
         html,
       });
 
-      return NextResponse.json({ ok: true, result });
+      return NextResponse.json({ ok: result.ok, result });
     }
 
     return NextResponse.json({ ok: false, error: 'Tipo email non valido' }, { status: 400 });
@@ -133,7 +133,7 @@ export async function POST(req) {
 
 export async function GET() {
   try {
-    const res = await fetch(`${SUPABASE_URL}/restaurants?select=*`, {
+    const res = await fetch(`${SUPABASE_BASE}/restaurants?select=*`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
     const restaurants = await res.json();

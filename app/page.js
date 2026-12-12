@@ -299,29 +299,22 @@ function GarfoClubAppContent() {
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div
-          onClick={() => {
-            setTab('home');
-            if (role === 'client' && restId) {
-              if (taps + 1 >= 5) {
-                setTaps(0);
-                askPin(restId);
-              } else setTaps(taps + 1);
-            }
-          }}
-        >
-          <span className="badge-lx">Y!</span>
-          <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'TheYep'}</strong>
-        </div>
-
-        <div className="top-actions">
-          <select value={lang} onChange={(e) => changeLang(e.target.value)}>
-            {LANG_OPTIONS.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div
+            onClick={() => {
+              setTab('home');
+              if (role === 'client' && restId) {
+                if (taps + 1 >= 5) {
+                  setTaps(0);
+                  askPin(restId);
+                } else setTaps(taps + 1);
+              }
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+          >
+            <span className="badge-lx">Y!</span>
+            <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'TheYep'}</strong>
+          </div>
 
           {role === 'merchant' && (
             <button
@@ -334,10 +327,21 @@ function GarfoClubAppContent() {
                 setTab('home');
               }}
               className="btn-role"
+              style={{ padding: '4px 8px', fontSize: 11 }}
             >
-              <User size={14} /> {t?.mExit || 'Esci'}
+              <User size={12} /> {t?.mExit || 'Esci'}
             </button>
           )}
+        </div>
+
+        <div className="top-actions">
+          <select value={lang} onChange={(e) => changeLang(e.target.value)}>
+            {LANG_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
       </header>
 
@@ -499,6 +503,13 @@ function GarfoClubAppContent() {
           <MerchantPanel
             restId={restId}
             restName={restName}
+            onSwitchRestaurant={(newId, newName) => {
+              safeStorage.set('garfo_rest_id', String(newId));
+              safeStorage.set('garfo_rest_name', newName);
+              setRestId(String(newId));
+              setRestName(newName);
+              loadAll(null, newId);
+            }}
             reloadItems={() => loadAll(null, restId)}
             setTab={setTab}
             lang={lang}

@@ -21,6 +21,7 @@ const MV_TEXT = {
     pts: 'Points', lunches: 'Lunches', addPts: '+ Points', addLunch: '+ Lunch',
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
     segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
+    sendWaBtn: 'Send on WhatsApp',
     defaultWa: 'Hi! We have a special offer for you at',
     ordersTitle: 'Today Orders (24h)', noOrders: 'No orders in the last 24h.',
     markDone: 'Complete', completed: 'Completed', archiveBtn: 'Archive',
@@ -37,6 +38,7 @@ const MV_TEXT = {
     pts: 'Pontos', lunches: 'Almoços', addPts: '+ Pontos', addLunch: '+ Almoço',
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
     segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
+    sendWaBtn: 'Enviar no WhatsApp',
     defaultWa: 'Olá! Temos uma oferta especial para ti no',
     ordersTitle: 'Pedidos de Hoje (24h)', noOrders: 'Sem pedidos nas últimas 24h.',
     markDone: 'Concluir', completed: 'Concluído', archiveBtn: 'Arquivar',
@@ -53,12 +55,35 @@ const MV_TEXT = {
     pts: 'Punti', lunches: 'Pranzi', addPts: '+ Punti', addLunch: '+ Pranzo',
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
     segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
+    sendWaBtn: 'Invia su WhatsApp',
     defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
     ordersTitle: 'Ordini di Oggi (24h)', noOrders: 'Nessun ordine nelle ultime 24h.',
     markDone: 'Completa', completed: 'Completato', archiveBtn: 'Archivia',
     myLocations: 'I Miei Locali', soundOn: 'Suono ON', soundOff: 'Suono OFF'
   }
 };
+
+const COURSE_ORDER = {
+  PT: ['bebidas', 'água', 'agua', 'couvert', 'entradas', 'sopas', 'peixe', 'carne', 'sobremesas', 'café', 'cafe'],
+  IT: ['bevande', 'acqua', 'antipasti', 'primi', 'secondi', 'contorni', 'dolci', 'caffè', 'caffe'],
+  ES: ['bebidas', 'entrantes', 'primeros', 'segundos', 'postres', 'café', 'cafe'],
+  FR: ['boissons', 'entrées', 'entrees', 'plats', 'fromages', 'desserts', 'café', 'cafe'],
+  DEFAULT: ['drinks', 'starters', 'mains', 'sides', 'desserts', 'coffee']
+};
+
+const sortOrderLinesByCountry = (rawTitle, countryCode) => {
+  if (!rawTitle || !rawTitle.includes('\n')) return rawTitle;
+  const code = (countryCode || 'PT').toUpperCase();
+  const orderList = COURSE_ORDER[code] || COURSE_ORDER.DEFAULT;
+  const lines = rawTitle.split('\n').filter(Boolean);
+  const getRank = (line) => {
+    const lower = line.toLowerCase();
+    const idx = orderList.findIndex((cat) => lower.includes(`[${cat}]`) || lower.startsWith(cat));
+    return idx === -1 ? 99 : idx;
+  };
+  return [...lines].sort((a, b) => getRank(a) - getRank(b)).join('\n');
+};
+
 const playOrderBell = () => {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -83,13 +108,13 @@ const openWa = (rawPhone, text, errMsg) => {
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
   if (!num) return alert(errMsg);
-  window.location.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(text)}`;
+  window.open(`https://wa.me{num}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 };
-
 export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [restCountry, setRestCountry] = useState('PT');
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [showTableQr, setShowTableQr] = useState(true);
@@ -102,6 +127,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const lastOrderCountRef = useRef(null);
 
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
+
   useEffect(() => {
     let saved = [];
     try {
@@ -118,6 +144,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
 
       const current = allRests.find((r) => String(r.id) === String(restId));
       if (!current) return;
+      if (current.country) setRestCountry(current.country);
 
       const curEmail = (current.owner_email || '').trim().toLowerCase();
       const linked = allRests.filter((r) => {
@@ -151,7 +178,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       const recent = data.filter((o) => {
         if (o.status === 'Archived') return false;
         const isRecent = !o.created_at || new Date(o.created_at).getTime() >= cutoff;
-        const isRealOrder = Boolean(o.client_name) || Number(o.price) > 0;
+        const isRealOrder = Boolean(o.client_name) || Number(o.price) > 0 || Boolean(o.items_json);
         return isRecent && isRealOrder;
       });
 
@@ -162,6 +189,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       setOrders(recent);
     }
   };
+
   useEffect(() => {
     lastOrderCountRef.current = null;
     setActiveClient(null);
@@ -204,7 +232,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
     alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
-
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const isWL = (restId || '').startsWith('wl-');
   const tableSuffix = qrTableNum.trim() ? `&tavolo=${encodeURIComponent(qrTableNum.trim())}` : '';
@@ -215,6 +242,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Date().toISOString().slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
+
   return (
     <div className="stack">
       <div className="vip-card stack" style={{ padding: 16, gap: 10 }}>
@@ -267,7 +295,8 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
               const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
               const tableMatch = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
               const tableTag = o.table_number || (tableMatch ? tableMatch[1] : '');
-              const cleanTitle = tableMatch ? tableMatch[2] : o.item_title;
+              const rawTitle = tableMatch ? tableMatch[2] : (o.item_title || '');
+              const sortedTitle = sortOrderLinesByCountry(rawTitle, restCountry);
 
               return (
                 <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, alignItems: 'flex-start' }}>
@@ -277,7 +306,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
                         🪑 {tableTag}
                       </span>
                     )}
-                    <strong style={{ whiteSpace: 'pre-line' }}>{cleanTitle}</strong>
+                    <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
                     <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>
                       {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                     </div>
@@ -303,7 +332,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           </div>
         )}
       </div>
-
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
@@ -355,12 +383,24 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           <option value="Almoco">{t.segLunch}</option><option value="Aperitivo">{t.segAperitivo}</option><option value="Jantar">{t.segDinner}</option>
         </select>
         <input type="text" value={waText} onChange={e => setWaText(e.target.value)} />
-        {filtered.map(c => (
-          <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8 }}>
-            <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-            <button type="button" onClick={() => openWa(c.phone, waText, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>WhatsApp</button>
-          </div>
-        ))}
+        {filtered.map(c => {
+          const isBday = c.birth_date && c.birth_date.slice(5, 10) === todayMD;
+          const finalMsg = isBday && segFilter === 'BDAY'
+            ? `🎂 ${c.full_name}! ${waText}`
+            : waText;
+          return (
+            <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
+              <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
+              <button
+                type="button"
+                onClick={() => openWa(c.phone, finalMsg, t.invalidWa)}
+                style={{ background: '#25D366', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}
+              >
+                {t.sendWaBtn}
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.openChat}</button>

@@ -101,7 +101,11 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_login', contact, pin }) });
+      const res = await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'partner_login', contact, pin }),
+      });
       const { data: found, error } = await res.json();
       setLoading(false);
       if (error) return alert('Error DB: ' + error.message);
@@ -109,38 +113,87 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
       localStorage.setItem('garfo_rest_id', found.id);
       localStorage.setItem('garfo_rest_name', found.name);
       onLoginSuccess(found.id, found.name);
-    } catch (err) { setLoading(false); alert('Error: ' + err.message); }
+    } catch (err) {
+      setLoading(false);
+      alert('Error: ' + err.message);
+    }
   };
 
   return (
     <div className="stack">
-      <button type="button" onClick={onGoClient} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#355245', background: 'transparent', padding: 0 }}>
-        <ArrowLeft size={16}/> {t.backClient}
-      </button>
+      {onGoClient && (
+        <button
+          type="button"
+          onClick={onGoClient}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#355245', background: 'transparent', padding: 0 }}
+        >
+          <ArrowLeft size={16} /> {t.backClient}
+        </button>
+      )}
       <div className="card-box" style={{ background: '#1C2420', color: '#fff' }}>
         <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Store size={20} color="#E3CBB3"/> {t.heroTitle}
+          <Store size={20} color="#E3CBB3" /> {t.heroTitle}
         </strong>
         <p style={{ fontSize: 12, color: '#D0D7D4', marginTop: 6 }}>{t.heroSub}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 11, color: '#E3CBB3' }}>
-          <Smartphone size={14}/> {t.heroTip}
+          <Smartphone size={14} /> {t.heroTip}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => setTab('register')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'register' ? '#355245' : '#E6ECE8', color: tab === 'register' ? '#fff' : '#1C2420' }}>{t.tabNew}</button>
-        <button type="button" onClick={() => setTab('login')} style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'login' ? '#355245' : '#E6ECE8', color: tab === 'login' ? '#fff' : '#1C2420' }}>{t.tabLogin}</button>
+        <button
+          type="button"
+          onClick={() => setTab('register')}
+          style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'register' ? '#355245' : '#E6ECE8', color: tab === 'register' ? '#fff' : '#1C2420' }}
+        >
+          {t.tabNew}
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('login')}
+          style={{ flex: 1, padding: 10, borderRadius: 10, fontWeight: 700, background: tab === 'login' ? '#355245' : '#E6ECE8', color: tab === 'login' ? '#fff' : '#1C2420' }}
+        >
+          {t.tabLogin}
+        </button>
       </div>
-      {tab === 'register' ? <SetupRestaurant lang={lang} onComplete={onLoginSuccess} /> : (
+      {tab === 'register' ? (
+        <SetupRestaurant lang={lang} onComplete={onLoginSuccess} />
+      ) : (
         <form onSubmit={handleLogin} className="card-box stack">
-          <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><LogIn size={18} color="#C06C52"/> {t.loginTitle}</h2>
-          <input type="text" placeholder={t.loginPlaceholder} value={contact} onChange={e => setContact(e.target.value)} required />
+          <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <LogIn size={18} color="#C06C52" /> {t.loginTitle}
+          </h2>
+          <input
+            type="text"
+            placeholder={t.loginPlaceholder}
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            required
+          />
           <div style={{ position: 'relative' }}>
-            <input type={showPin ? 'text' : 'password'} placeholder="Password" value={pin} onChange={e => setPin(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
-            <button type="button" onClick={() => setShowPin(!showPin)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
-              {showPin ? <EyeOff size={16}/> : <Eye size={16}/>}
+            <input
+              type={showPin ? 'text' : 'password'}
+              placeholder="Password"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              style={{ paddingRight: 38, marginTop: 0 }}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPin(!showPin)}
+              style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}
+            >
+              {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
-          <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>{loading ? t.entering : t.enterBtn}</button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-qr"
+            style={{ width: '100%', padding: 14, justifyContent: 'center' }}
+          >
+            {loading ? t.entering : t.enterBtn}
+          </button>
         </form>
       )}
     </div>
@@ -152,32 +205,69 @@ export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const t = PT_TEXT[lang] || PT_TEXT.en;
+
   const handleCheck = async (e) => {
     e.preventDefault();
-    const res = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'client_login', phone, password }) });
-    const { data: found, error } = await res.json();
-    if (error || !found) return alert(t.gateErr);
-    onLoginClient(found);
+    try {
+      const res = await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'client_login', phone, password }),
+      });
+      const { data: found } = await res.json();
+      if (!found) return alert(t.gateErr);
+      onLoginClient(found);
+    } catch {
+      alert(t.gateErr);
+    }
   };
+
   return (
     <div className="stack">
       <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-        <div style={{ padding: 14, background: '#F6F7F4', borderRadius: 16 }}><QrCode size={42} color="#355245"/></div>
+        <div style={{ padding: 14, background: '#F6F7F4', borderRadius: 16 }}>
+          <QrCode size={42} color="#355245" />
+        </div>
         <h2 style={{ fontSize: 18 }}>{t.gateTitle}</h2>
         <p style={{ fontSize: 13, color: '#4A5550' }}>{t.gateSub}</p>
       </div>
       <form onSubmit={handleCheck} className="card-box stack">
         <strong style={{ fontSize: 14 }}>{t.gateHaveCard}</strong>
-        <input type="tel" placeholder="WhatsApp (e.g. +351 912345678)" value={phone} onChange={e => setPhone(e.target.value)} required />
+        <input
+          type="tel"
+          placeholder="WhatsApp (e.g. +351 912345678)"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+        />
         <div style={{ position: 'relative' }}>
-          <input type={showPwd ? 'text' : 'password'} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: 38, marginTop: 0 }} required />
-          <button type="button" onClick={() => setShowPwd(!showPwd)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}>
-            {showPwd ? <EyeOff size={16}/> : <Eye size={16}/>}
+          <input
+            type={showPwd ? 'text' : 'password'}
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ paddingRight: 38, marginTop: 0 }}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShowPwd(!showPwd)}
+            style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}
+          >
+            {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
-        <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>{t.gateBtn}</button>
+        <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>
+          {t.gateBtn}
+        </button>
       </form>
-      <button type="button" onClick={onGoPartner} style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}>{t.gateOwner}</button>
+      <button
+        type="button"
+        onClick={onGoPartner}
+        style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}
+      >
+        {t.gateOwner}
+      </button>
     </div>
   );
 }

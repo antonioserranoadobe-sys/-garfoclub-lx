@@ -73,6 +73,7 @@ const LANG_OPTIONS = [
 ];
 
 const DEFAULT_PREFIXES = ['+351', '+39', '+34', '+33', '+44', '+1'];
+
 function GarfoClubAppContent() {
   const [role, setRole] = useState('client');
   const [lang, setLang] = useState('pt');
@@ -153,13 +154,7 @@ function GarfoClubAppContent() {
             .eq('client_qr', clData.qr_code)
             .order('created_at', { ascending: false });
 
-          if (Array.isArray(ordData)) {
-            setOrders(
-              ordData.filter(
-                (o) => o.status !== 'Archived' && !String(o.status || '').startsWith('CHAT_')
-              )
-            );
-          }
+          if (Array.isArray(ordData)) setOrders(ordData);
         }
       }
     } catch (err) {
@@ -345,7 +340,7 @@ function GarfoClubAppContent() {
         {role === 'partner' && (
           <PartnerPortal
             lang={lang}
-            onGoClient={() => setRole('client')}
+            onGoClient={safeStorage.get('garfo_device_role') === 'restaurant' ? null : () => setRole('client')}
             onLoginSuccess={(id, name) => {
               safeStorage.set('garfo_device_role', 'restaurant');
               safeStorage.set('garfo_is_merchant', '1');
@@ -487,7 +482,6 @@ function GarfoClubAppContent() {
           <ChatBox
             clientQr={client?.qr_code || ''}
             restId={restId}
-            restName={restName}
             isMerchant={false}
             onBack={() => setTab('home')}
             lang={lang}
@@ -507,7 +501,6 @@ function GarfoClubAppContent() {
         {role === 'merchant' && tab === 'chat' && (
           <ChatBox
             restId={restId}
-            restName={restName}
             isMerchant={true}
             onBack={() => setTab('home')}
             lang={lang}

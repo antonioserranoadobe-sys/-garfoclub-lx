@@ -199,7 +199,7 @@ function GarfoClubAppContent() {
         const params = new URLSearchParams(window.location.search);
         const urlQr = params.get('qr') || params.get('c') || safeStorage.get('garfo_qr') || '';
         const urlRest = params.get('r') || params.get('rest') || savedRestId || '';
-        const urlTable = params.get('table') || params.get('t') || safeStorage.get('garfo_table') || '';
+        const urlTable = params.get('table') || params.get('tavolo') || params.get('t') || safeStorage.get('garfo_table') || '';
 
         if (urlTable) {
           setTableNumber(String(urlTable));
@@ -299,15 +299,16 @@ function GarfoClubAppContent() {
         await loadAll(data.qr_code, data.restaurant_id);
 
         if (data.email) {
-          fetch('/api/send-welcome', {
+          fetch('/api/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              type: 'client',
+              type: 'welcome_client',
               name: data.full_name,
-              email: data.email,
+              to: data.email,
               qr_code: data.qr_code,
-              restaurant_name: restName || 'TheYep',
+              restaurantName: restName || 'TheYep',
+              lang,
             }),
           }).catch(() => {});
         }

@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, MessageCircle } from 'lucide-react';
+import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, MessageCircle, X } from 'lucide-react';
 import { supabase } from './db';
 
 const LUNCH_TITLE = {
@@ -39,13 +39,13 @@ const CATS = {
 };
 
 const TXT = {
-  en: { s1: '1. Executive Lunch Menu', price: 'Price (€)', starters: 'Starters', mains: 'Main Courses', drink: 'Drink & Coffee', saveLunch: 'Save & Publish Lunch', s2: '2. Add Dish / Drink / Offer', editH: 'Edit Item', name: 'Name', desc: 'Description', pricePts: 'Price € or Points', savePub: 'Save & Publish', update: 'Update', pub: 'Published', delAsk: 'Delete?', openChat: 'Open Chat', back: 'Back', msgPh: 'Write message...' },
-  pt: { s1: '1. Menu Almoço Executivo', price: 'Preço (€)', starters: 'Entradas', mains: 'Pratos Principais', drink: 'Bebida & Café', saveLunch: 'Guardar & Publicar Almoço', s2: '2. Adicionar Prato / Bebida / Oferta', editH: 'Editar Artigo', name: 'Nome', desc: 'Descrição', pricePts: 'Preço € ou Pontos', savePub: 'Guardar & Publicar', update: 'Atualizar', pub: 'Publicados', delAsk: 'Eliminar?', openChat: 'Abrir Chat', back: 'Voltar', msgPh: 'Escrever mensagem...' },
-  it: { s1: '1. Menu Pranzo (Executive)', price: 'Prezzo (€)', starters: 'Antipasti', mains: 'Piatti Principali', drink: 'Bevanda & Caffè', saveLunch: 'Salva & Pubblica Pranzo', s2: '2. Aggiungi Piatto / Bevanda / Offerta', editH: 'Modifica Articolo', name: 'Nome', desc: 'Descrizione', pricePts: 'Prezzo € o Punti', savePub: 'Salva & Pubblica', update: 'Aggiorna', pub: 'Pubblicati', delAsk: 'Eliminare?', openChat: 'Apri Chat', back: 'Indietro', msgPh: 'Scrivi messaggio...' },
-  es: { s1: '1. Menú Ejecutivo (Almuerzo)', price: 'Precio (€)', starters: 'Entrantes', mains: 'Platos Principales', drink: 'Bebida y Café', saveLunch: 'Guardar y Publicar Almuerzo', s2: '2. Añadir Plato / Bebida / Oferta', editH: 'Editar Artículo', name: 'Nombre', desc: 'Descripción', pricePts: 'Precio € o Puntos', savePub: 'Guardar y Publicar', update: 'Actualizar', pub: 'Publicados', delAsk: '¿Eliminar?', openChat: 'Abrir Chat', back: 'Volver', msgPh: 'Escribir mensaje...' },
-  fr: { s1: '1. Menu Déjeuner (Exécutif)', price: 'Prix (€)', starters: 'Entrées', mains: 'Plats Principaux', drink: 'Boisson & Café', saveLunch: 'Enregistrer & Publier Déjeuner', s2: '2. Ajouter Plat / Boisson / Offre', editH: 'Modifier Article', name: 'Nom', desc: 'Description', pricePts: 'Prix € ou Points', savePub: 'Enregistrer & Publier', update: 'Mettre à jour', pub: 'Publiés', delAsk: 'Supprimer ?', openChat: 'Ouvrir Chat', back: 'Retour', msgPh: 'Écrire un message...' },
-  de: { s1: '1. Mittagsmenü (Executive)', price: 'Preis (€)', starters: 'Vorspeisen', mains: 'Hauptgerichte', drink: 'Getränk & Kaffee', saveLunch: 'Mittagsmenü speichern', s2: '2. Gericht / Getränk / Angebot hinzufügen', editH: 'Artikel bearbeiten', name: 'Name', desc: 'Beschreibung', pricePts: 'Preis € oder Punkte', savePub: 'Speichern & Veröffentlichen', update: 'Aktualisieren', pub: 'Veröffentlicht', delAsk: 'Löschen?', openChat: 'Chat öffnen', back: 'Zurück', msgPh: 'Nachricht schreiben...' },
-  pl: { s1: '1. Menu Obiadowe (Executive)', price: 'Cena (€)', starters: 'Przystawki', mains: 'Dania Główne', drink: 'Napój i Kawa', saveLunch: 'Zapisz i Opublikuj Obiad', s2: '2. Dodaj Danie / Napój / Ofertę', editH: 'Edytuj Pozycję', name: 'Nazwa', desc: 'Opis', pricePts: 'Cena € lub Punkty', savePub: 'Zapisz i Opublikuj', update: 'Zaktualizuj', pub: 'Opublikowane', delAsk: 'Usunąć?', openChat: 'Otwórz Czat', back: 'Wróć', msgPh: 'Napisz wiadomość...' },
+  en: { s1: '1. Executive Lunch Menu', price: 'Price (€)', starters: 'Starters', mains: 'Main Courses', drink: 'Drink & Coffee', saveLunch: 'Save & Publish Lunch', s2: '2. Add Dish / Drink / Offer', editH: 'Edit Item', cancel: 'Cancel', name: 'Name', desc: 'Description', pricePts: 'Price € or Points', savePub: 'Save & Publish', update: 'Save Changes', pub: 'Published', delAsk: 'Delete?', openChat: 'Open Chat', back: 'Back', msgPh: 'Write message...' },
+  pt: { s1: '1. Menu Almoço Executivo', price: 'Preço (€)', starters: 'Entradas', mains: 'Pratos Principais', drink: 'Bebida & Café', saveLunch: 'Guardar & Publicar Almoço', s2: '2. Adicionar Prato / Bebida / Oferta', editH: 'Editar Artigo', cancel: 'Cancelar', name: 'Nome', desc: 'Descrição', pricePts: 'Preço € ou Pontos', savePub: 'Guardar & Publicar', update: 'Guardar Alterações', pub: 'Publicados', delAsk: 'Eliminar?', openChat: 'Abrir Chat', back: 'Voltar', msgPh: 'Escrever mensagem...' },
+  it: { s1: '1. Menu Pranzo (Executive)', price: 'Prezzo (€)', starters: 'Antipasti', mains: 'Piatti Principali', drink: 'Bevanda & Caffè', saveLunch: 'Salva & Pubblica Pranzo', s2: '2. Aggiungi Piatto / Bevanda / Offerta', editH: 'Modifica Articolo', cancel: 'Annulla', name: 'Nome', desc: 'Descrizione', pricePts: 'Prezzo € o Punti', savePub: 'Salva & Pubblica', update: 'Salva Modifiche', pub: 'Pubblicati', delAsk: 'Eliminare?', openChat: 'Apri Chat', back: 'Indietro', msgPh: 'Scrivi messaggio...' },
+  es: { s1: '1. Menú Ejecutivo (Almuerzo)', price: 'Precio (€)', starters: 'Entrantes', mains: 'Platos Principales', drink: 'Bebida y Café', saveLunch: 'Guardar y Publicar Almuerzo', s2: '2. Añadir Plato / Bebida / Oferta', editH: 'Editar Artículo', cancel: 'Cancelar', name: 'Nombre', desc: 'Descripción', pricePts: 'Precio € o Puntos', savePub: 'Guardar y Publicar', update: 'Guardar Cambios', pub: 'Publicados', delAsk: '¿Eliminar?', openChat: 'Abrir Chat', back: 'Volver', msgPh: 'Escribir mensaje...' },
+  fr: { s1: '1. Menu Déjeuner (Exécutif)', price: 'Prix (€)', starters: 'Entrées', mains: 'Plats Principaux', drink: 'Boisson & Café', saveLunch: 'Enregistrer & Publier Déjeuner', s2: '2. Ajouter Plat / Boisson / Offre', editH: 'Modifier Article', cancel: 'Annuler', name: 'Nom', desc: 'Description', pricePts: 'Prix € ou Points', savePub: 'Enregistrer & Publier', update: 'Enregistrer', pub: 'Publiés', delAsk: 'Supprimer ?', openChat: 'Ouvrir Chat', back: 'Retour', msgPh: 'Écrire un message...' },
+  de: { s1: '1. Mittagsmenü (Executive)', price: 'Preis (€)', starters: 'Vorspeisen', mains: 'Hauptgerichte', drink: 'Getränk & Kaffee', saveLunch: 'Mittagsmenü speichern', s2: '2. Gericht / Getränk / Angebot hinzufügen', editH: 'Artikel bearbeiten', cancel: 'Abbrechen', name: 'Name', desc: 'Beschreibung', pricePts: 'Preis € oder Punkte', savePub: 'Speichern & Veröffentlichen', update: 'Änderungen speichern', pub: 'Veröffentlicht', delAsk: 'Löschen?', openChat: 'Chat öffnen', back: 'Zurück', msgPh: 'Nachricht schreiben...' },
+  pl: { s1: '1. Menu Obiadowe (Executive)', price: 'Cena (€)', starters: 'Przystawki', mains: 'Dania Główne', drink: 'Napój i Kawa', saveLunch: 'Zapisz i Opublikuj Obiad', s2: '2. Dodaj Danie / Napój / Ofertę', editH: 'Edytuj Pozycję', cancel: 'Anuluj', name: 'Nazwa', desc: 'Opis', pricePts: 'Cena € lub Punkty', savePub: 'Zapisz i Opublikuj', update: 'Zapisz Zmiany', pub: 'Opublikowane', delAsk: 'Usunąć?', openChat: 'Otwórz Czat', back: 'Wróć', msgPh: 'Napisz wiadomość...' },
 };
 
 const formatLunchTitle = (title, cat, lang) => {
@@ -63,11 +63,20 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
   const [lDrink, setLDrink] = useState('');
 
   const selectCats = Object.keys(CATS).filter((k) => k !== 'secondi');
-  const [editId, setEditId] = useState(null);
+
+  // Stati per aggiunta nuovo articolo
   const [cat, setCat] = useState('aperitivo');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [val, setVal] = useState('');
+
+  // Stati per Finestra Pop-up Modifica Rapida (al tocco della matita)
+  const [editModalItem, setEditModalItem] = useState(null);
+  const [editCat, setEditCat] = useState('aperitivo');
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editVal, setEditVal] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadList = async () => {
     if (!restId) return;
@@ -103,7 +112,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     if (reloadItems) await reloadItems();
   };
 
-  const saveItem = async (e) => {
+  const saveNewItem = async (e) => {
     e.preventDefault();
     if (!restId || !title.trim()) return;
     const numVal = parseFloat(String(val).replace(',', '.')) || 0;
@@ -115,19 +124,43 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
       price: cat === 'bonus' ? 0 : numVal,
       points_required: cat === 'bonus' ? Math.round(numVal) : 0,
     };
-    if (editId) await supabase.from('items').update(payload).eq('id', editId);
-    else await supabase.from('items').insert([payload]);
-    setEditId(null); setTitle(''); setDesc(''); setVal('');
+    await supabase.from('items').insert([payload]);
+    setTitle('');
+    setDesc('');
+    setVal('');
     await loadList();
     if (reloadItems) await reloadItems();
   };
 
-  const startEdit = (it) => {
-    setEditId(it.id);
-    setCat(it.category === 'secondi' ? 'secondi_carne' : it.category);
-    setTitle(it.title || '');
-    setDesc(it.description || '');
-    setVal(it.category === 'bonus' ? String(it.points_required || '') : String(it.price || ''));
+  const openEditModal = (it) => {
+    setEditModalItem(it);
+    setEditCat(it.category === 'secondi' ? 'secondi_carne' : it.category);
+    setEditTitle(it.title || '');
+    setEditDesc(it.description || '');
+    setEditVal(it.category === 'bonus' ? String(it.points_required || '') : String(it.price || ''));
+  };
+
+  const handleSaveModalEdit = async (e) => {
+    e.preventDefault();
+    if (!editModalItem || !editTitle.trim()) return;
+    setSavingEdit(true);
+    try {
+      const numVal = parseFloat(String(editVal).replace(',', '.')) || 0;
+      const isLunch = editModalItem.category === 'lunch_today';
+      const payload = {
+        category: isLunch ? 'lunch_today' : editCat,
+        title: editTitle.trim(),
+        description: editDesc.trim(),
+        price: !isLunch && editCat === 'bonus' ? 0 : numVal,
+        points_required: !isLunch && editCat === 'bonus' ? Math.round(numVal) : 0,
+      };
+      await supabase.from('items').update(payload).eq('id', editModalItem.id);
+      setEditModalItem(null);
+      await loadList();
+      if (reloadItems) await reloadItems();
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const delItem = async (id) => {
@@ -136,7 +169,6 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     await loadList();
     if (reloadItems) await reloadItems();
   };
-
   const lunchItem = items.find((x) => x.category === 'lunch_today');
 
   return (
@@ -150,18 +182,15 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
         <button type="submit" className="btn-dark" style={{ width: '100%' }}>{ui.saveLunch}</button>
       </form>
 
-      <form onSubmit={saveItem} className="card-box stack">
-        <div className="row-between">
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} color="#C06C52" /> {editId ? ui.editH : ui.s2}</strong>
-          {editId && <button type="button" onClick={() => { setEditId(null); setTitle(''); setDesc(''); setVal(''); }} style={{ fontSize: 11 }}>✕</button>}
-        </div>
+      <form onSubmit={saveNewItem} className="card-box stack">
+        <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} color="#C06C52" /> {ui.s2}</strong>
         <select value={cat} onChange={(e) => setCat(e.target.value)}>
           {selectCats.map((k) => <option key={k} value={k}>{CATS[k][lang] || CATS[k].en}</option>)}
         </select>
         <input type="text" placeholder={ui.name} value={title} onChange={(e) => setTitle(e.target.value)} required />
         <input type="text" placeholder={ui.desc} value={desc} onChange={(e) => setDesc(e.target.value)} />
         <input type="text" placeholder={ui.pricePts} value={val} onChange={(e) => setVal(e.target.value)} />
-        <button type="submit" className="btn-dark" style={{ width: '100%' }}>{editId ? ui.update : ui.savePub}</button>
+        <button type="submit" className="btn-dark" style={{ width: '100%' }}>{ui.savePub}</button>
       </form>
 
       <div className="card-box stack">
@@ -174,7 +203,10 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
             </div>
             <div className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
               <span style={{ fontSize: 13 }}><strong>{formatLunchTitle(lunchItem.title, 'lunch_today', lang)}</strong> — {lunchItem.price}€</span>
-              <button type="button" onClick={() => delItem(lunchItem.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" onClick={() => openEditModal(lunchItem)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>
+                <button type="button" onClick={() => delItem(lunchItem.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
+              </div>
             </div>
           </div>
         )}
@@ -193,7 +225,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
                     <strong>{formatLunchTitle(it.title, it.category, lang)}</strong> — {it.category === 'bonus' ? `${it.points_required} pts` : `${it.price}€`}
                   </span>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <button type="button" onClick={() => startEdit(it)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>
+                    <button type="button" onClick={() => openEditModal(it)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>
                     <button type="button" onClick={() => delItem(it.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
                   </div>
                 </div>
@@ -202,6 +234,91 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
           );
         })}
       </div>
+
+      {editModalItem && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.68)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            zIndex: 999,
+          }}
+        >
+          <form
+            onSubmit={handleSaveModalEdit}
+            className="card-box stack"
+            style={{ width: '100%', maxWidth: 400, background: '#fff', boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }}
+          >
+            <div className="row-between">
+              <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: '#1C2420' }}>
+                <Pencil size={16} color="#0284C7" /> {ui.editH}
+              </strong>
+              <button
+                type="button"
+                onClick={() => setEditModalItem(null)}
+                style={{ background: '#F3F4F6', padding: 6, borderRadius: 8, color: '#1C2420' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {editModalItem.category !== 'lunch_today' && (
+              <select value={editCat} onChange={(e) => setEditCat(e.target.value)} style={{ fontSize: 16 }}>
+                {selectCats.map((k) => (
+                  <option key={k} value={k}>
+                    {CATS[k][lang] || CATS[k].en}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <input
+              type="text"
+              placeholder={ui.name}
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              style={{ fontSize: 16 }}
+              required
+            />
+            <input
+              type="text"
+              placeholder={ui.desc}
+              value={editDesc}
+              onChange={(e) => setEditDesc(e.target.value)}
+              style={{ fontSize: 16 }}
+            />
+            <input
+              type="text"
+              placeholder={ui.pricePts}
+              value={editVal}
+              onChange={(e) => setEditVal(e.target.value)}
+              style={{ fontSize: 16 }}
+            />
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setEditModalItem(null)}
+                style={{ flex: 1, padding: 12, borderRadius: 10, background: '#E5E7EB', color: '#1C2420', fontWeight: 700 }}
+              >
+                {ui.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="btn-qr"
+                style={{ flex: 2, padding: 12, justifyContent: 'center' }}
+              >
+                {ui.update}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
@@ -372,4 +489,3 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
     </div>
   );
 }
-

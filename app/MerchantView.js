@@ -108,7 +108,8 @@ const openWa = (rawPhone, text, errMsg) => {
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
   if (!num) return alert(errMsg);
-  window.open(`https://wa.me{num}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  const waHref = 'whatsapp://send?phone=' + num + '&text=' + encodeURIComponent(text);
+  window.location.href = waHref;
 };
 export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
@@ -372,9 +373,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
         )}
       </div>
 
-      <div style={{ maxHeight: 420, overflowY: 'auto', borderRadius: 14 }}>
-        <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
-      </div>
+      <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
 
       <div className="card-box stack">
         <strong>{t.waTitle} ({filtered.length})</strong>

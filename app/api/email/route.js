@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
-const FROM_EMAIL = process.env.EMAIL_FROM || 'TheYep <onboarding@resend.dev>';
+const FROM_EMAIL =
+  process.env.EMAIL_FROM ||
+  process.env.FROM_EMAIL ||
+  'TheYep <noreply@theyepapp.com>';
 const SUPABASE_BASE = ['https://', 'bberhpcwqmaurifebswe', '.supabase.co/rest/v1'].join('');
 const RESEND_URL = ['https://', 'api.', 'resend', '.com/emails'].join('');
 const SUPABASE_KEY =
@@ -178,7 +181,6 @@ async function sendResendEmail({ to, subject, html }) {
   }
   return { ok: res.ok, status: res.status, data };
 }
-
 export async function POST(req) {
   try {
     const body = await req.json();
@@ -199,7 +201,7 @@ export async function POST(req) {
     const targetEmail = to || email;
     const restLabel = restaurantName || restaurant_name || 'TheYep';
     const copy = EMAIL_COPY[lang] || EMAIL_COPY.pt;
-    const origin = req.headers.get('origin') || (['https://', 'garfoclub-lx-njt1', '.vercel.app'].join(''));
+    const origin = req.headers.get('origin') || 'https://theyepapp.com';
 
     if (type === 'welcome_client') {
       const clientLink = `${origin}/?qr=${encodeURIComponent(qr_code || '')}`;
@@ -228,6 +230,7 @@ export async function POST(req) {
 
       return NextResponse.json({ ok: result.ok, result });
     }
+
     const appLink =
       plan === 'whitelabel'
         ? `${origin}/r/${encodeURIComponent(restaurantId)}?name=${encodeURIComponent(restLabel)}`
@@ -315,3 +318,4 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: err.message }, { status: 500 });
   }
 }
+

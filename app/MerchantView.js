@@ -27,7 +27,8 @@ const MV_TEXT = {
     myLocations: 'My Restaurants', soundOn: 'Sound ON', soundOff: 'Sound OFF',
     hallBtn: 'Dining Tables', backBtn: 'Back', toServe: 'To serve at table', servedOut: 'Served',
     alreadyServed: 'Already served at table', tablePay: 'Table Payment', cash: 'Cash', card: 'Card',
-    closeFreeTable: 'Close & Free Table', noTables: 'Create a Table QR or receive an order to see tables.'
+    closeFreeTable: 'Close & Free Table', addTbl: '+ Add Table', selMerge: 'Select to Merge',
+    cancelSel: 'Cancel', mergeBtn: 'Merge Selected', splitBtn: 'Split', freeLbl: 'Free'
   },
   pt: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
@@ -46,7 +47,8 @@ const MV_TEXT = {
     myLocations: 'Os Meus Restaurantes', soundOn: 'Som ON', soundOff: 'Som OFF',
     hallBtn: 'Mesas na Sala', backBtn: 'Voltar', toServe: 'A servir na mesa', servedOut: 'Saiu',
     alreadyServed: 'Já saiu para a mesa', tablePay: 'Pagamento na mesa', cash: 'Dinheiro', card: 'Cartão',
-    closeFreeTable: 'Fechar & Libertar Mesa', noTables: 'Cria um QR de mesa ou recebe um pedido.'
+    closeFreeTable: 'Fechar & Libertar Mesa', addTbl: '+ Adicionar Mesa', selMerge: 'Selecionar p/ Unir',
+    cancelSel: 'Cancelar', mergeBtn: 'Unir Selecionadas', splitBtn: 'Separar', freeLbl: 'Livre'
   },
   it: {
     invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
@@ -65,7 +67,8 @@ const MV_TEXT = {
     myLocations: 'I Miei Locali', soundOn: 'Suono ON', soundOff: 'Suono OFF',
     hallBtn: 'Tavoli in Sala', backBtn: 'Indietro', toServe: 'Da servire al tavolo', servedOut: 'Uscito',
     alreadyServed: 'Già uscito al tavolo', tablePay: 'Pagamento al tavolo', cash: 'Contanti', card: 'Carta',
-    closeFreeTable: 'Chiudi & Libera Tavolo', noTables: 'Crea un QR tavolo o ricevi un ordine per vedere i tavoli.'
+    closeFreeTable: 'Chiudi & Libera Tavolo', addTbl: '+ Aggiungi Tavolo', selMerge: 'Seleziona da unire',
+    cancelSel: 'Annulla', mergeBtn: 'Unisci Selezionati', splitBtn: 'Separa', freeLbl: 'Libero'
   },
   es: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente no encontrado: ',
@@ -84,7 +87,8 @@ const MV_TEXT = {
     myLocations: 'Mis Locales', soundOn: 'Sonido ON', soundOff: 'Sonido OFF',
     hallBtn: 'Mesas en Sala', backBtn: 'Volver', toServe: 'Por servir en mesa', servedOut: 'Salió',
     alreadyServed: 'Ya servido en mesa', tablePay: 'Pago en mesa', cash: 'Efectivo', card: 'Tarjeta',
-    closeFreeTable: 'Cerrar y Liberar Mesa', noTables: 'Crea un QR de mesa o recibe un pedido.'
+    closeFreeTable: 'Cerrar y Liberar Mesa', addTbl: '+ Añadir Mesa', selMerge: 'Seleccionar p/ Unir',
+    cancelSel: 'Cancelar', mergeBtn: 'Unir Seleccionadas', splitBtn: 'Separar', freeLbl: 'Libre'
   },
   fr: {
     invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
@@ -103,7 +107,8 @@ const MV_TEXT = {
     myLocations: 'Mes Établissements', soundOn: 'Son ON', soundOff: 'Son OFF',
     hallBtn: 'Tables en Salle', backBtn: 'Retour', toServe: 'À servir à table', servedOut: 'Sorti',
     alreadyServed: 'Déjà servi à table', tablePay: 'Paiement à table', cash: 'Espèces', card: 'Carte',
-    closeFreeTable: 'Clôturer & Libérer', noTables: 'Créez un QR de table ou recevez une commande.'
+    closeFreeTable: 'Clôturer & Libérer', addTbl: '+ Ajouter Table', selMerge: 'Sélectionner p/ Unir',
+    cancelSel: 'Annuler', mergeBtn: 'Unir Sélectionnées', splitBtn: 'Séparer', freeLbl: 'Libre'
   },
   de: {
     invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
@@ -122,7 +127,8 @@ const MV_TEXT = {
     myLocations: 'Meine Restaurants', soundOn: 'Ton AN', soundOff: 'Ton AUS',
     hallBtn: 'Tische im Saal', backBtn: 'Zurück', toServe: 'Am Tisch servieren', servedOut: 'Raus',
     alreadyServed: 'Bereits serviert', tablePay: 'Tischzahlung', cash: 'Bar', card: 'Karte',
-    closeFreeTable: 'Schließen & Freigeben', noTables: 'Erstelle einen Tisch-QR oder erhalte eine Bestellung.'
+    closeFreeTable: 'Schließen & Freigeben', addTbl: '+ Tisch hinzufügen', selMerge: 'Zum Verbinden wählen',
+    cancelSel: 'Abbrechen', mergeBtn: 'Ausgewählte verbinden', splitBtn: 'Trennen', freeLbl: 'Frei'
   },
   pl: {
     invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
@@ -141,7 +147,8 @@ const MV_TEXT = {
     myLocations: 'Moje Lokale', soundOn: 'Dźwięk WŁ', soundOff: 'Dźwięk WYŁ',
     hallBtn: 'Stoliki na Sali', backBtn: 'Wstecz', toServe: 'Do podania do stolika', servedOut: 'Wydano',
     alreadyServed: 'Już podano do stolika', tablePay: 'Płatność przy stoliku', cash: 'Gotówka', card: 'Karta',
-    closeFreeTable: 'Zamknij i Zwolnij', noTables: 'Utwórz QR stolika lub odbierz zamówienie.'
+    closeFreeTable: 'Zamknij i Zwolnij', addTbl: '+ Dodaj Stolik', selMerge: 'Wybierz do połączenia',
+    cancelSel: 'Anuluj', mergeBtn: 'Połącz wybrane', splitBtn: 'Rozdziel', freeLbl: 'Wolny'
   }
 };
 const COURSE_ORDER = {
@@ -214,32 +221,34 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const [segFilter, setSegFilter] = useState('ALL');
   const [waText, setWaText] = useState(`${t.defaultWa} ${restName}!`);
   const [hallOpen, setHallOpen] = useState(false);
-  const [savedTables, setSavedTables] = useState([]);
+  const [floorTables, setFloorTables] = useState([]);
   const [selectedTable, setSelectedTable] = useState(null);
+  const [mergeMode, setMergeMode] = useState(false);
+  const [mergeList, setMergeList] = useState([]);
   const [servedItemsMap, setServedItemsMap] = useState({});
   const [payMethod, setPayMethod] = useState('card');
   const lastOrderCountRef = useRef(null);
+  const dragRef = useRef(null);
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
+
+  const defaultFloor = () => Array.from({ length: 15 }, (_, i) => ({
+    id: String(i + 1), label: String(i + 1), members: [String(i + 1)],
+    x: (i % 5) * 62 + 8, y: Math.floor(i / 5) * 68 + 10
+  }));
 
   useEffect(() => {
     if (!restId) return;
     try {
-      const st = JSON.parse(localStorage.getItem(`theyep_tables_${restId}`) || '[]');
-      if (Array.isArray(st)) setSavedTables(st);
+      const saved = JSON.parse(localStorage.getItem(`theyep_floor_${restId}`) || 'null');
+      setFloorTables(Array.isArray(saved) && saved.length > 0 ? saved : defaultFloor());
       const sv = JSON.parse(localStorage.getItem(`theyep_served_${restId}`) || '{}');
       if (sv && typeof sv === 'object') setServedItemsMap(sv);
-    } catch {}
+    } catch { setFloorTables(defaultFloor()); }
   }, [restId]);
 
-  const registerTable = (tbl) => {
-    const clean = (tbl || '').trim();
-    if (!clean) return;
-    setSavedTables((prev) => {
-      if (prev.includes(clean)) return prev;
-      const next = [...prev, clean];
-      try { localStorage.setItem(`theyep_tables_${restId}`, JSON.stringify(next)); } catch {}
-      return next;
-    });
+  const saveFloor = (next) => {
+    setFloorTables(next);
+    try { localStorage.setItem(`theyep_floor_${restId}`, JSON.stringify(next)); } catch {}
   };
 
   useEffect(() => {
@@ -298,19 +307,64 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const timer = setInterval(loadOrders, 5000);
     return () => clearInterval(timer);
   }, [restId, soundEnabled]);
-  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
-  const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
-
-  const removeSavedTable = (e, tbl) => {
-    e.stopPropagation();
-    setSavedTables((prev) => {
-      const next = prev.filter((item) => item !== tbl);
-      try { localStorage.setItem(`theyep_tables_${restId}`, JSON.stringify(next)); } catch {}
-      return next;
-    });
-    if (qrTableNum.trim() === tbl) setQrTableNum('');
+  const addNewFloorTable = () => {
+    const nums = floorTables.flatMap(t => t.members.map(Number)).filter(n => !isNaN(n));
+    const nextNum = String((nums.length ? Math.max(...nums) : floorTables.length) + 1);
+    saveFloor([...floorTables, { id: nextNum, label: nextNum, members: [nextNum], x: 12, y: 220 }]);
   };
 
+  const mergeSelectedTables = () => {
+    if (mergeList.length < 2) return;
+    const chosen = mergeList.map(id => floorTables.find(t => t.id === id)).filter(Boolean);
+    const first = chosen[0];
+    const allMembers = [...new Set(chosen.flatMap(t => t.members))];
+    const merged = { id: first.id, label: first.label, members: allMembers, x: first.x, y: first.y };
+    saveFloor([...floorTables.filter(t => !mergeList.includes(t.id)), merged]);
+    setMergeList([]); setMergeMode(false);
+  };
+
+  const splitMergedTable = (tbl) => {
+    const restored = tbl.members.map((m, idx) => ({
+      id: m, label: m, members: [m], x: Math.min(250, tbl.x + idx * 24), y: Math.min(280, tbl.y + idx * 20)
+    }));
+    saveFloor([...floorTables.filter(t => t.id !== tbl.id), ...restored]);
+    setSelectedTable(null);
+  };
+
+  const renameFloorTable = (tbl) => {
+    const newName = prompt('Nome tavolo:', tbl.label);
+    if (newName && newName.trim()) {
+      saveFloor(floorTables.map(t => t.id === tbl.id ? { ...t, label: newName.trim() } : t));
+    }
+  };
+
+  const handlePtrDown = (e, tbl) => {
+    if (mergeMode) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { id: tbl.id, startX: e.clientX, startY: e.clientY, origX: tbl.x, origY: tbl.y, moved: false };
+  };
+
+  const handlePtrMove = (e) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragRef.current.moved = true;
+    const nx = Math.max(4, Math.min(265, dragRef.current.origX + dx));
+    const ny = Math.max(4, Math.min(285, dragRef.current.origY + dy));
+    setFloorTables(prev => prev.map(t => t.id === dragRef.current.id ? { ...t, x: nx, y: ny } : t));
+  };
+
+  const handlePtrUp = (tbl) => {
+    const wasMoved = dragRef.current?.moved;
+    dragRef.current = null;
+    if (wasMoved) { saveFloor(floorTables); return; }
+    if (mergeMode) {
+      setMergeList(prev => prev.includes(tbl.id) ? prev.filter(x => x !== tbl.id) : [...prev, tbl.id]);
+    } else { setSelectedTable(tbl.id); }
+  };
+
+  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
+  const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
   const markLineServed = (itemKey) => {
     setServedItemsMap((prev) => {
       const next = { ...prev, [itemKey]: true };
@@ -318,23 +372,16 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       return next;
     });
   };
-
-  const closeAndFreeTable = async (tbl) => {
-    const tblOrders = orders.filter((o) => extractOrderTable(o) === tbl);
-    for (const o of tblOrders) {
-      await supabase.from('orders').update({ status: 'Archived' }).eq('id', o.id);
-    }
-    setSelectedTable(null);
-    await loadOrders();
+  const closeAndFreeTable = async (tblObj) => {
+    const tblOrders = orders.filter((o) => tblObj.members.includes(extractOrderTable(o)));
+    for (const o of tblOrders) await supabase.from('orders').update({ status: 'Archived' }).eq('id', o.id);
+    setSelectedTable(null); await loadOrders();
   };
-
   const handleScanCode = (code) => {
     setScanOpen(false);
     const found = clients.find(c => c.qr_code === code.trim());
-    if (found) setActiveClient(found);
-    else alert(t.notFound + code);
+    if (found) setActiveClient(found); else alert(t.notFound + code);
   };
-
   const addPoints = async () => {
     if (!activeClient) return;
     const pts = Math.round(parseFloat(euro) || 0);
@@ -343,7 +390,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     setActiveClient({ ...activeClient, points: newPts }); loadClients();
     alert(`+${pts} ${t.ptsAdded} ${activeClient.full_name}!`);
   };
-
   const addLunchStamp = async () => {
     if (!activeClient) return;
     const next = activeClient.lunch_stamps >= 5 ? 0 : activeClient.lunch_stamps + 1;
@@ -351,16 +397,12 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
     alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
-
-  const orderTables = [...new Set(orders.map(extractOrderTable).filter(Boolean))];
-  const allTables = [...new Set([...savedTables, ...orderTables, ...(qrTableNum.trim() ? [qrTableNum.trim()] : [])])];
-
   if (hallOpen) {
-    const tblOrders = selectedTable ? orders.filter((o) => extractOrderTable(o) === selectedTable) : [];
+    const activeTblObj = floorTables.find(t => t.id === selectedTable);
+    const tblOrders = activeTblObj ? orders.filter((o) => activeTblObj.members.includes(extractOrderTable(o))) : [];
     const tblLines = tblOrders.flatMap((o) => {
       const m = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
-      const raw = m ? m[2] : (o.item_title || '');
-      return raw.split('\n').filter(Boolean).map((line, idx) => ({ key: `${o.id}_${idx}`, text: line }));
+      return (m ? m[2] : (o.item_title || '')).split('\n').filter(Boolean).map((line, idx) => ({ key: `${o.id}_${idx}`, text: line }));
     });
     const toServeLines = tblLines.filter((l) => !servedItemsMap[l.key]).sort((a, b) => getCourseRank(a.text, restCountry) - getCourseRank(b.text, restCountry));
     const servedLines = tblLines.filter((l) => servedItemsMap[l.key]);
@@ -368,36 +410,60 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
 
     return (
       <div className="stack">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button type="button" onClick={() => { setSelectedTable(null); setHallOpen(false); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: '4px 0', cursor: 'pointer' }}>
+        <div className="row-between">
+          <button type="button" onClick={() => { setSelectedTable(null); setMergeMode(false); setMergeList([]); setHallOpen(false); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: 0, cursor: 'pointer' }}>
             <ChevronLeft size={16} /> {t.backBtn}
           </button>
-          <strong style={{ fontSize: 15, color: '#1C2420' }}>🪑 {t.hallBtn} ({allTables.length})</strong>
+          <strong style={{ fontSize: 15, color: '#1C2420' }}>🪑 {t.hallBtn} ({floorTables.length})</strong>
         </div>
 
-        {allTables.length === 0 ? (
-          <div className="card-box" style={{ fontSize: 13, opacity: 0.75, textAlign: 'center' }}>{t.noTables}</div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            {allTables.map((tbl) => {
-              const activeCount = orders.filter((o) => extractOrderTable(o) === tbl).length;
-              return (
-                <div key={tbl} onClick={() => setSelectedTable(tbl)} className="card-box" style={{ position: 'relative', padding: 14, textAlign: 'center', border: activeCount > 0 ? '2px solid #C06C52' : '1px solid #ddd', background: activeCount > 0 ? '#FFF7F4' : '#fff', cursor: 'pointer' }}>
-                  {activeCount === 0 && (
-                    <button type="button" onClick={(e) => removeSavedTable(e, tbl)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', color: '#aaa', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 2 }}>✕</button>
-                  )}
-                  <div style={{ fontSize: 16, fontWeight: 800, color: '#1C2420' }}>🪑 {tbl}</div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: activeCount > 0 ? '#C06C52' : '#777', marginTop: 4 }}>{activeCount > 0 ? `${activeCount} ord.` : 'Libero'}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {selectedTable && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" onClick={addNewFloorTable} className="btn-dark" style={{ fontSize: 11, padding: '6px 10px' }}>{t.addTbl}</button>
+          <button type="button" onClick={() => { setMergeMode(!mergeMode); setMergeList([]); }} style={{ fontSize: 11, padding: '6px 10px', borderRadius: 8, fontWeight: 700, border: '1px solid #355245', background: mergeMode ? '#355245' : '#fff', color: mergeMode ? '#fff' : '#355245' }}>
+            {mergeMode ? t.cancelSel : t.selMerge}
+          </button>
+          {mergeMode && mergeList.length >= 2 && (
+            <button type="button" onClick={mergeSelectedTables} style={{ fontSize: 11, padding: '6px 10px', borderRadius: 8, fontWeight: 800, background: '#C06C52', color: '#fff', border: 'none' }}>
+              {t.mergeBtn} ({mergeList.length})
+            </button>
+          )}
+        </div>
+
+        <div onPointerMove={handlePtrMove} style={{ position: 'relative', width: '100%', height: 355, background: '#F6F7F4', border: '2px dashed #CBD5E1', borderRadius: 16, overflow: 'hidden', touchAction: 'none' }}>
+          {floorTables.map((tbl) => {
+            const activeCount = orders.filter((o) => tbl.members.includes(extractOrderTable(o))).length;
+            const isSel = mergeList.includes(tbl.id);
+            const isMerged = tbl.members.length > 1;
+            return (
+              <div key={tbl.id} onPointerDown={(e) => handlePtrDown(e, tbl)} onPointerUp={() => handlePtrUp(tbl)}
+                style={{
+                  position: 'absolute', left: tbl.x, top: tbl.y, width: isMerged ? 86 : 56, height: 56, borderRadius: 12,
+                  background: isSel ? '#355245' : activeCount > 0 ? '#FFF7F4' : '#fff',
+                  color: isSel ? '#fff' : '#1C2420',
+                  border: isSel ? '2px solid #1C2420' : activeCount > 0 ? '2px solid #C06C52' : '1px solid #CBD5E1',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'grab', userSelect: 'none', padding: 4, textAlign: 'center'
+                }}>
+                <strong style={{ fontSize: 12, lineHeight: 1.1 }}>{tbl.label}</strong>
+                <span style={{ fontSize: 9, fontWeight: 700, color: isSel ? '#D5E2DC' : activeCount > 0 ? '#C06C52' : '#888' }}>
+                  {isMerged ? `(${tbl.members.length}x)` : activeCount > 0 ? `${activeCount} ord` : t.freeLbl}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {activeTblObj && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <div className="card-box stack" style={{ width: '100%', maxWidth: 420, maxHeight: '88vh', overflowY: 'auto', background: '#fff', gap: 12 }}>
               <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8 }}>
-                <strong style={{ fontSize: 16 }}>🪑 {selectedTable}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <strong style={{ fontSize: 16 }}>🪑 {activeTblObj.label}</strong>
+                  <button type="button" onClick={() => renameFloorTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#eee', border: 'none' }}>✏️</button>
+                  {activeTblObj.members.length > 1 && (
+                    <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
+                  )}
+                </div>
                 <button type="button" onClick={() => setSelectedTable(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
               </div>
               <div className="stack" style={{ gap: 6 }}>
@@ -424,7 +490,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
                   <button type="button" onClick={() => setPayMethod('cash')} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, border: '1px solid #355245', background: payMethod === 'cash' ? '#355245' : '#fff', color: payMethod === 'cash' ? '#fff' : '#355245', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><Banknote size={14} /> {t.cash}</button>
                   <button type="button" onClick={() => setPayMethod('card')} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, border: '1px solid #355245', background: payMethod === 'card' ? '#355245' : '#fff', color: payMethod === 'card' ? '#fff' : '#355245', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><CreditCard size={14} /> {t.card}</button>
                 </div>
-                <button type="button" onClick={() => closeAndFreeTable(selectedTable)} style={{ width: '100%', padding: 10, borderRadius: 10, background: '#C06C52', color: '#fff', fontWeight: 800, fontSize: 13, border: 'none', cursor: 'pointer' }}>{t.closeFreeTable}</button>
+                <button type="button" onClick={() => closeAndFreeTable(activeTblObj)} style={{ width: '100%', padding: 10, borderRadius: 10, background: '#C06C52', color: '#fff', fontWeight: 800, fontSize: 13, border: 'none', cursor: 'pointer' }}>{t.closeFreeTable}</button>
               </div>
             </div>
           </div>
@@ -449,7 +515,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           <div style={{ display: 'flex', gap: 6 }}>
             <button type="button" onClick={() => setHallOpen(true)} className="btn-qr" style={{ background: '#C06C52', color: '#fff', border: 'none' }}>
               <Utensils size={14}/> {t.hallBtn}
-              <span style={{ background: '#fff', color: '#C06C52', borderRadius: 99, padding: '1px 6px', fontSize: 11, fontWeight: 800, marginLeft: 4 }}>{allTables.length}</span>
+              <span style={{ background: '#fff', color: '#C06C52', borderRadius: 99, padding: '1px 6px', fontSize: 11, fontWeight: 800, marginLeft: 4 }}>{floorTables.length}</span>
             </button>
             <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
           </div>
@@ -492,18 +558,18 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           </div>
         )}
       </div>
+
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>
-
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <input type="text" placeholder={t.tableNumPh} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
             <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
-            <button type="button" onClick={() => { registerTable(qrTableNum); navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
+            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>

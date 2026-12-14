@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX } from 'lucide-react';
+import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from './db';
 import { QrScanner } from './Scanner';
@@ -21,11 +21,13 @@ const MV_TEXT = {
     pts: 'Points', lunches: 'Lunches', addPts: '+ Points', addLunch: '+ Lunch',
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
     segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
-    sendWaBtn: 'Send on WhatsApp',
-    defaultWa: 'Hi! We have a special offer for you at',
+    sendWaBtn: 'Send on WhatsApp', defaultWa: 'Hi! We have a special offer for you at',
     ordersTitle: 'Today Orders (24h)', noOrders: 'No orders in the last 24h.',
     markDone: 'Complete', completed: 'Completed', archiveBtn: 'Archive',
-    myLocations: 'My Restaurants', soundOn: 'Sound ON', soundOff: 'Sound OFF'
+    myLocations: 'My Restaurants', soundOn: 'Sound ON', soundOff: 'Sound OFF',
+    hallBtn: 'Dining Tables', backBtn: 'Back', toServe: 'To serve at table', servedOut: 'Served',
+    alreadyServed: 'Already served at table', tablePay: 'Table Payment', cash: 'Cash', card: 'Card',
+    closeFreeTable: 'Close & Free Table', noTables: 'Create a Table QR or receive an order to see tables.'
   },
   pt: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
@@ -38,11 +40,13 @@ const MV_TEXT = {
     pts: 'Pontos', lunches: 'Almoços', addPts: '+ Pontos', addLunch: '+ Almoço',
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
     segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
-    sendWaBtn: 'Enviar no WhatsApp',
-    defaultWa: 'Olá! Temos uma oferta especial para ti no',
+    sendWaBtn: 'Enviar no WhatsApp', defaultWa: 'Olá! Temos uma oferta especial para ti no',
     ordersTitle: 'Pedidos de Hoje (24h)', noOrders: 'Sem pedidos nas últimas 24h.',
     markDone: 'Concluir', completed: 'Concluído', archiveBtn: 'Arquivar',
-    myLocations: 'Os Meus Restaurantes', soundOn: 'Som ON', soundOff: 'Som OFF'
+    myLocations: 'Os Meus Restaurantes', soundOn: 'Som ON', soundOff: 'Som OFF',
+    hallBtn: 'Mesas na Sala', backBtn: 'Voltar', toServe: 'A servir na mesa', servedOut: 'Saiu',
+    alreadyServed: 'Já saiu para a mesa', tablePay: 'Pagamento na mesa', cash: 'Dinheiro', card: 'Cartão',
+    closeFreeTable: 'Fechar & Libertar Mesa', noTables: 'Cria um QR de mesa ou recebe um pedido.'
   },
   it: {
     invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
@@ -55,14 +59,91 @@ const MV_TEXT = {
     pts: 'Punti', lunches: 'Pranzi', addPts: '+ Punti', addLunch: '+ Pranzo',
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
     segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
-    sendWaBtn: 'Invia su WhatsApp',
-    defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
+    sendWaBtn: 'Invia su WhatsApp', defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
     ordersTitle: 'Ordini di Oggi (24h)', noOrders: 'Nessun ordine nelle ultime 24h.',
     markDone: 'Completa', completed: 'Completato', archiveBtn: 'Archivia',
-    myLocations: 'I Miei Locali', soundOn: 'Suono ON', soundOff: 'Suono OFF'
+    myLocations: 'I Miei Locali', soundOn: 'Suono ON', soundOff: 'Suono OFF',
+    hallBtn: 'Tavoli in Sala', backBtn: 'Indietro', toServe: 'Da servire al tavolo', servedOut: 'Uscito',
+    alreadyServed: 'Già uscito al tavolo', tablePay: 'Pagamento al tavolo', cash: 'Contanti', card: 'Carta',
+    closeFreeTable: 'Chiudi & Libera Tavolo', noTables: 'Crea un QR tavolo o ricevi un ordine per vedere i tavoli.'
+  },
+  es: {
+    invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente no encontrado: ',
+    ptsAdded: 'puntos añadidos a', freeLunch: '¡6º Almuerzo Gratis canjeado!', lunchStamp: 'Sello almuerzo',
+    hideQr: 'Ocultar QR', showQr: 'Ver QR', trainTitle: 'Formación 15 min:', trainSub: '¿Ayuda para configurar?',
+    qrTableTitle: '1. QR Code Mesas & Redes', tableNumPh: 'Nº Mesa opcional (ej. 5 o Terraza)',
+    copyLink: 'Copiar Enlace Cliente', linkCopied: '¡Enlace copiado!',
+    qrStaffTitle: '2. Pase QR Caja —', qrStaffSub: 'Guarda para abrir caja con PIN',
+    closeCam: 'Cerrar Cámara', scanClient: 'Escanear QR Cliente', selectClient: 'Seleccionar cliente',
+    pts: 'Puntos', lunches: 'Almuerzos', addPts: '+ Puntos', addLunch: '+ Almuerzo',
+    waTitle: 'WhatsApp Cumpleaños & Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
+    segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
+    sendWaBtn: 'Enviar por WhatsApp', defaultWa: '¡Hola! Tenemos una oferta especial para ti en',
+    ordersTitle: 'Pedidos de Hoy (24h)', noOrders: 'Sin pedidos en las últimas 24h.',
+    markDone: 'Completar', completed: 'Completado', archiveBtn: 'Archivar',
+    myLocations: 'Mis Locales', soundOn: 'Sonido ON', soundOff: 'Sonido OFF',
+    hallBtn: 'Mesas en Sala', backBtn: 'Volver', toServe: 'Por servir en mesa', servedOut: 'Salió',
+    alreadyServed: 'Ya servido en mesa', tablePay: 'Pago en mesa', cash: 'Efectivo', card: 'Tarjeta',
+    closeFreeTable: 'Cerrar y Liberar Mesa', noTables: 'Crea un QR de mesa o recibe un pedido.'
+  },
+  fr: {
+    invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
+    ptsAdded: 'points ajoutés à', freeLunch: '6e Déjeuner Gratuit obtenu !', lunchStamp: 'Tampon déjeuner',
+    hideQr: 'Masquer QR', showQr: 'Voir QR', trainTitle: 'Formation 15 min :', trainSub: 'Besoin d’aide ?',
+    qrTableTitle: '1. QR Code Tables & Réseaux', tableNumPh: 'N° Table optionnel (ex. 5 ou Terrasse)',
+    copyLink: 'Copier Lien Client', linkCopied: 'Lien copié !',
+    qrStaffTitle: '2. Pass QR Caisse —', qrStaffSub: 'Enregistrer pour ouvrir avec PIN',
+    closeCam: 'Fermer Caméra', scanClient: 'Scanner QR Client', selectClient: 'Choisir un client',
+    pts: 'Points', lunches: 'Déjeuners', addPts: '+ Points', addLunch: '+ Déjeuner',
+    waTitle: 'WhatsApp Anniversaires & Segments', allClients: 'Tous les Clients', bdayToday: '🎂 Anniversaires',
+    segLunch: '🥗 Déjeuner', segAperitivo: '🍷 Apéritif', segDinner: '🍽️ Dîner', openChat: 'Ouvrir Chat',
+    sendWaBtn: 'Envoyer sur WhatsApp', defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez',
+    ordersTitle: 'Commandes (24h)', noOrders: 'Aucune commande ces dernières 24h.',
+    markDone: 'Terminer', completed: 'Terminé', archiveBtn: 'Archiver',
+    myLocations: 'Mes Établissements', soundOn: 'Son ON', soundOff: 'Son OFF',
+    hallBtn: 'Tables en Salle', backBtn: 'Retour', toServe: 'À servir à table', servedOut: 'Sorti',
+    alreadyServed: 'Déjà servi à table', tablePay: 'Paiement à table', cash: 'Espèces', card: 'Carte',
+    closeFreeTable: 'Clôturer & Libérer', noTables: 'Créez un QR de table ou recevez une commande.'
+  },
+  de: {
+    invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
+    ptsAdded: 'Punkte hinzugefügt für', freeLunch: '6. Gratis-Mittagessen eingelöst!', lunchStamp: 'Mittagsstempel',
+    hideQr: 'QR ausblenden', showQr: 'QR zeigen', trainTitle: '15 Min. Schulung:', trainSub: 'Hilfe bei der Einrichtung?',
+    qrTableTitle: '1. Tisch- & Social-QR-Code', tableNumPh: 'Optionale Tischnr. (z.B. 5 oder Terrasse)',
+    copyLink: 'Kundenlink kopieren', linkCopied: 'Link kopiert!',
+    qrStaffTitle: '2. Kassen-QR-Pass —', qrStaffSub: 'Speichern für Kasse mit PIN',
+    closeCam: 'Kamera schließen', scanClient: 'Kunden-QR scannen', selectClient: 'Kunde wählen',
+    pts: 'Punkte', lunches: 'Mittagessen', addPts: '+ Punkte', addLunch: '+ Mittag',
+    waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
+    segLunch: '🥗 Mittag', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
+    sendWaBtn: 'Per WhatsApp senden', defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei',
+    ordersTitle: 'Heutige Bestellungen (24h)', noOrders: 'Keine Bestellungen in den letzten 24h.',
+    markDone: 'Fertig', completed: 'Erledigt', archiveBtn: 'Archivieren',
+    myLocations: 'Meine Restaurants', soundOn: 'Ton AN', soundOff: 'Ton AUS',
+    hallBtn: 'Tische im Saal', backBtn: 'Zurück', toServe: 'Am Tisch servieren', servedOut: 'Raus',
+    alreadyServed: 'Bereits serviert', tablePay: 'Tischzahlung', cash: 'Bar', card: 'Karte',
+    closeFreeTable: 'Schließen & Freigeben', noTables: 'Erstelle einen Tisch-QR oder erhalte eine Bestellung.'
+  },
+  pl: {
+    invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
+    ptsAdded: 'punktów dodano do', freeLunch: '6. Darmowy Obiad odebrany!', lunchStamp: 'Pieczątka obiadowa',
+    hideQr: 'Ukryj QR', showQr: 'Pokaż QR', trainTitle: 'Szkolenie 15 min:', trainSub: 'Pomoc w konfiguracji?',
+    qrTableTitle: '1. Kod QR Stolików i Social', tableNumPh: 'Opcjonalny nr stolika (np. 5)',
+    copyLink: 'Kopiuj Link Klienta', linkCopied: 'Link skopiowany!',
+    qrStaffTitle: '2. Przepustka QR Kasy —', qrStaffSub: 'Zapisz, aby otworzyć kasę PIN-em',
+    closeCam: 'Zamknij Kamerę', scanClient: 'Skanuj QR Klienta', selectClient: 'Wybierz klienta',
+    pts: 'Punkty', lunches: 'Obiady', addPts: '+ Punkty', addLunch: '+ Obiad',
+    waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dziś',
+    segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
+    sendWaBtn: 'Wyślij na WhatsApp', defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w',
+    ordersTitle: 'Dzisiejsze Zamówienia (24h)', noOrders: 'Brak zamówień z ostatnich 24h.',
+    markDone: 'Zakończ', completed: 'Zakończono', archiveBtn: 'Archiwizuj',
+    myLocations: 'Moje Lokale', soundOn: 'Dźwięk WŁ', soundOff: 'Dźwięk WYŁ',
+    hallBtn: 'Stoliki na Sali', backBtn: 'Wstecz', toServe: 'Do podania do stolika', servedOut: 'Wydano',
+    alreadyServed: 'Już podano do stolika', tablePay: 'Płatność przy stoliku', cash: 'Gotówka', card: 'Karta',
+    closeFreeTable: 'Zamknij i Zwolnij', noTables: 'Utwórz QR stolika lub odbierz zamówienie.'
   }
 };
-
 const COURSE_ORDER = {
   PT: ['bebidas', 'água', 'agua', 'couvert', 'entradas', 'sopas', 'peixe', 'carne', 'sobremesas', 'café', 'cafe'],
   IT: ['bevande', 'acqua', 'antipasti', 'primi', 'secondi', 'contorni', 'dolci', 'caffè', 'caffe'],
@@ -71,17 +152,24 @@ const COURSE_ORDER = {
   DEFAULT: ['drinks', 'starters', 'mains', 'sides', 'desserts', 'coffee']
 };
 
-const sortOrderLinesByCountry = (rawTitle, countryCode) => {
-  if (!rawTitle || !rawTitle.includes('\n')) return rawTitle;
+const getCourseRank = (line, countryCode) => {
   const code = (countryCode || 'PT').toUpperCase();
   const orderList = COURSE_ORDER[code] || COURSE_ORDER.DEFAULT;
+  const lower = (line || '').toLowerCase();
+  const idx = orderList.findIndex((cat) => lower.includes(`[${cat}]`) || lower.startsWith(cat));
+  return idx === -1 ? 99 : idx;
+};
+
+const sortOrderLinesByCountry = (rawTitle, countryCode) => {
+  if (!rawTitle || !rawTitle.includes('\n')) return rawTitle;
   const lines = rawTitle.split('\n').filter(Boolean);
-  const getRank = (line) => {
-    const lower = line.toLowerCase();
-    const idx = orderList.findIndex((cat) => lower.includes(`[${cat}]`) || lower.startsWith(cat));
-    return idx === -1 ? 99 : idx;
-  };
-  return [...lines].sort((a, b) => getRank(a) - getRank(b)).join('\n');
+  return [...lines].sort((a, b) => getCourseRank(a, countryCode) - getCourseRank(b, countryCode)).join('\n');
+};
+
+const extractOrderTable = (o) => {
+  if (o?.table_number) return String(o.table_number).trim();
+  const m = (o?.item_title || '').match(/^\[([^\]]+)\]/);
+  return m ? m[1].trim() : '';
 };
 
 const playOrderBell = () => {
@@ -108,9 +196,9 @@ const openWa = (rawPhone, text, errMsg) => {
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
   if (!num) return alert(errMsg);
-  const waHref = 'whatsapp://send?phone=' + num + '&text=' + encodeURIComponent(text);
-  window.location.href = waHref;
+  window.location.href = 'whatsapp://send?phone=' + num + '&text=' + encodeURIComponent(text);
 };
+
 export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
@@ -125,42 +213,56 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const [euro, setEuro] = useState('15');
   const [segFilter, setSegFilter] = useState('ALL');
   const [waText, setWaText] = useState(`${t.defaultWa} ${restName}!`);
+  const [hallOpen, setHallOpen] = useState(false);
+  const [savedTables, setSavedTables] = useState([]);
+  const [selectedTable, setSelectedTable] = useState(null);
+  const [servedItemsMap, setServedItemsMap] = useState({});
+  const [payMethod, setPayMethod] = useState('card');
   const lastOrderCountRef = useRef(null);
-
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
 
   useEffect(() => {
-    let saved = [];
+    if (!restId) return;
     try {
-      saved = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]');
+      const st = JSON.parse(localStorage.getItem(`theyep_tables_${restId}`) || '[]');
+      if (Array.isArray(st)) setSavedTables(st);
+      const sv = JSON.parse(localStorage.getItem(`theyep_served_${restId}`) || '{}');
+      if (sv && typeof sv === 'object') setServedItemsMap(sv);
     } catch {}
-    if (Array.isArray(saved) && saved.length > 0) {
-      setMyRestaurants(saved);
-    }
+  }, [restId]);
 
+  const registerTable = (tbl) => {
+    const clean = (tbl || '').trim();
+    if (!clean) return;
+    setSavedTables((prev) => {
+      if (prev.includes(clean)) return prev;
+      const next = [...prev, clean];
+      try { localStorage.setItem(`theyep_tables_${restId}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]'); } catch {}
+    if (Array.isArray(saved) && saved.length > 0) setMyRestaurants(saved);
     (async () => {
       if (!restId) return;
       const { data: allRests } = await supabase.from('restaurants').select('*').order('created_at', { ascending: false });
       if (!Array.isArray(allRests) || allRests.length === 0) return;
-
       const current = allRests.find((r) => String(r.id) === String(restId));
       if (!current) return;
       if (current.country) setRestCountry(current.country);
-
       const curEmail = (current.owner_email || '').trim().toLowerCase();
       const linked = allRests.filter((r) => {
-        if (String(r.id) === String(restId)) return true;
-        if (saved.some((s) => String(s.id) === String(r.id))) return true;
+        if (String(r.id) === String(restId) || saved.some((s) => String(s.id) === String(r.id))) return true;
         const rEmail = (r.owner_email || '').trim().toLowerCase();
         return curEmail.includes('@') && rEmail === curEmail;
       });
-
       if (linked.length > 0) {
         const cleanList = linked.map((r) => ({ id: r.id, name: r.name }));
         setMyRestaurants(cleanList);
-        try {
-          localStorage.setItem('garfo_my_restaurants', JSON.stringify(cleanList));
-        } catch {}
+        try { localStorage.setItem('garfo_my_restaurants', JSON.stringify(cleanList)); } catch {}
       }
     })();
   }, [restId]);
@@ -182,10 +284,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
         const isRealOrder = Boolean(o.client_name) || Number(o.price) > 0 || Boolean(o.items_json);
         return isRecent && isRealOrder;
       });
-
-      if (lastOrderCountRef.current !== null && recent.length > lastOrderCountRef.current && soundEnabled) {
-        playOrderBell();
-      }
+      if (lastOrderCountRef.current !== null && recent.length > lastOrderCountRef.current && soundEnabled) playOrderBell();
       lastOrderCountRef.current = recent.length;
       setOrders(recent);
     }
@@ -199,14 +298,23 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const timer = setInterval(loadOrders, 5000);
     return () => clearInterval(timer);
   }, [restId, soundEnabled]);
+  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
+  const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
 
-  const completeOrder = async (orderId) => {
-    await supabase.from('orders').update({ status: t.completed }).eq('id', orderId);
-    await loadOrders();
+  const markLineServed = (itemKey) => {
+    setServedItemsMap((prev) => {
+      const next = { ...prev, [itemKey]: true };
+      try { localStorage.setItem(`theyep_served_${restId}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
   };
 
-  const archiveOrder = async (orderId) => {
-    await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId);
+  const closeAndFreeTable = async (tbl) => {
+    const tblOrders = orders.filter((o) => extractOrderTable(o) === tbl);
+    for (const o of tblOrders) {
+      await supabase.from('orders').update({ status: 'Archived' }).eq('id', o.id);
+    }
+    setSelectedTable(null);
     await loadOrders();
   };
 
@@ -233,12 +341,89 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
     alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
+
+  const orderTables = [...new Set(orders.map(extractOrderTable).filter(Boolean))];
+  const allTables = [...new Set([...savedTables, ...orderTables, ...(qrTableNum.trim() ? [qrTableNum.trim()] : [])])];
+
+  if (hallOpen) {
+    const tblOrders = selectedTable ? orders.filter((o) => extractOrderTable(o) === selectedTable) : [];
+    const tblLines = tblOrders.flatMap((o) => {
+      const m = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
+      const raw = m ? m[2] : (o.item_title || '');
+      return raw.split('\n').filter(Boolean).map((line, idx) => ({ key: `${o.id}_${idx}`, text: line }));
+    });
+    const toServeLines = tblLines.filter((l) => !servedItemsMap[l.key]).sort((a, b) => getCourseRank(a.text, restCountry) - getCourseRank(b.text, restCountry));
+    const servedLines = tblLines.filter((l) => servedItemsMap[l.key]);
+    const tableTotal = tblOrders.reduce((acc, o) => acc + (Number(o.price) || 0), 0);
+
+    return (
+      <div className="stack">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button type="button" onClick={() => { setSelectedTable(null); setHallOpen(false); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: '4px 0', cursor: 'pointer' }}>
+            <ChevronLeft size={16} /> {t.backBtn}
+          </button>
+          <strong style={{ fontSize: 15, color: '#1C2420' }}>🪑 {t.hallBtn} ({allTables.length})</strong>
+        </div>
+
+        {allTables.length === 0 ? (
+          <div className="card-box" style={{ fontSize: 13, opacity: 0.75, textAlign: 'center' }}>{t.noTables}</div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            {allTables.map((tbl) => {
+              const activeCount = orders.filter((o) => extractOrderTable(o) === tbl).length;
+              return (
+                <button key={tbl} type="button" onClick={() => setSelectedTable(tbl)} className="card-box" style={{ padding: 14, textAlign: 'center', border: activeCount > 0 ? '2px solid #C06C52' : '1px solid #ddd', background: activeCount > 0 ? '#FFF7F4' : '#fff', cursor: 'pointer' }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#1C2420' }}>🪑 {tbl}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: activeCount > 0 ? '#C06C52' : '#777', marginTop: 4 }}>{activeCount > 0 ? `${activeCount} ord.` : 'Libero'}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {selectedTable && (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <div className="card-box stack" style={{ width: '100%', maxWidth: 420, maxHeight: '88vh', overflowY: 'auto', background: '#fff', gap: 12 }}>
+              <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8 }}>
+                <strong style={{ fontSize: 16 }}>🪑 {selectedTable}</strong>
+                <button type="button" onClick={() => setSelectedTable(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
+              </div>
+              <div className="stack" style={{ gap: 6 }}>
+                <strong style={{ fontSize: 13, color: '#C06C52' }}>{t.toServe} ({toServeLines.length})</strong>
+                {toServeLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : toServeLines.map((item) => (
+                  <div key={item.key} className="row-between" style={{ background: '#F6F7F4', padding: '6px 10px', borderRadius: 8, fontSize: 13 }}>
+                    <span>{item.text}</span>
+                    <button type="button" onClick={() => markLineServed(item.key)} className="btn-dark" style={{ fontSize: 11, padding: '4px 8px' }}>{t.servedOut}</button>
+                  </div>
+                ))}
+              </div>
+              <div className="stack" style={{ gap: 4 }}>
+                <strong style={{ fontSize: 13, color: '#355245' }}>{t.alreadyServed} ({servedLines.length})</strong>
+                {servedLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : servedLines.map((item) => (
+                  <div key={item.key} style={{ fontSize: 12, opacity: 0.65, textDecoration: 'line-through', paddingLeft: 4 }}>✓ {item.text}</div>
+                ))}
+              </div>
+              <div className="stack" style={{ background: '#EBF2EE', padding: 12, borderRadius: 12, gap: 8 }}>
+                <div className="row-between">
+                  <strong style={{ fontSize: 13 }}>{t.tablePay}</strong>
+                  <strong style={{ fontSize: 16, color: '#1C2420' }}>{tableTotal.toFixed(2)}€</strong>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" onClick={() => setPayMethod('cash')} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, border: '1px solid #355245', background: payMethod === 'cash' ? '#355245' : '#fff', color: payMethod === 'cash' ? '#fff' : '#355245', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><Banknote size={14} /> {t.cash}</button>
+                  <button type="button" onClick={() => setPayMethod('card')} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, border: '1px solid #355245', background: payMethod === 'card' ? '#355245' : '#fff', color: payMethod === 'card' ? '#fff' : '#355245', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><CreditCard size={14} /> {t.card}</button>
+                </div>
+                <button type="button" onClick={() => closeAndFreeTable(selectedTable)} style={{ width: '100%', padding: 10, borderRadius: 10, background: '#C06C52', color: '#fff', fontWeight: 800, fontSize: 13, border: 'none', cursor: 'pointer' }}>{t.closeFreeTable}</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const isWL = (restId || '').startsWith('wl-');
   const tableSuffix = qrTableNum.trim() ? `&tavolo=${encodeURIComponent(qrTableNum.trim())}` : '';
-  const tableUrl = isWL
-    ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}${tableSuffix}`
-    : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}${tableSuffix}`;
+  const tableUrl = isWL ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}${tableSuffix}` : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}${tableSuffix}`;
   const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Date().toISOString().slice(5, 10);
@@ -247,85 +432,47 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   return (
     <div className="stack">
       <div className="vip-card stack" style={{ padding: 16, gap: 10 }}>
-        <div className="row-between">
+        <div className="row-between" style={{ gap: 6, flexWrap: 'wrap' }}>
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-          <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" onClick={() => setHallOpen(true)} className="btn-qr" style={{ background: '#C06C52', color: '#fff', border: 'none' }}>
+              <Utensils size={14}/> {t.hallBtn}
+              <span style={{ background: '#fff', color: '#C06C52', borderRadius: 99, padding: '1px 6px', fontSize: 11, fontWeight: 800, marginLeft: 4 }}>{allTables.length}</span>
+            </button>
+            <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
+          </div>
         </div>
-
         {myRestaurants.length > 1 && (
-          <select
-            value={restId}
-            onChange={(e) => {
-              const chosen = myRestaurants.find((r) => String(r.id) === e.target.value);
-              if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name);
-            }}
-            style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}
-          >
-            {myRestaurants.map((r) => (
-              <option key={r.id} value={r.id}>
-                🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}
-              </option>
-            ))}
+          <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
+            {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
           </select>
         )}
       </div>
 
       <div className="card-box stack">
         <div className="row-between">
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
-            <ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})
-          </strong>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !soundEnabled;
-              setSoundEnabled(next);
-              if (next) playOrderBell();
-            }}
-            style={{ fontSize: 11, padding: '4px 8px', borderRadius: 8, background: soundEnabled ? '#EBF2EE' : '#eee', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}
-          >
+          <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
+          <button type="button" onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) playOrderBell(); }} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 8, background: soundEnabled ? '#EBF2EE' : '#eee', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
             {soundEnabled ? <Volume2 size={13} color="#355245" /> : <VolumeX size={13} />} {soundEnabled ? t.soundOn : t.soundOff}
           </button>
         </div>
-
-        {orders.length === 0 ? (
-          <span style={{ fontSize: 13, opacity: 0.7 }}>{t.noOrders}</span>
-        ) : (
+        {orders.length === 0 ? <span style={{ fontSize: 13, opacity: 0.7 }}>{t.noOrders}</span> : (
           <div className="stack" style={{ maxHeight: 300, overflowY: 'auto', gap: 8 }}>
             {orders.map((o) => {
-              const isDone = o.status === t.completed || o.status === 'Completed' || o.status === 'Concluído' || o.status === 'Completato';
+              const isDone = [t.completed, 'Completed', 'Concluído', 'Completato'].includes(o.status);
               const tableMatch = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
               const tableTag = o.table_number || (tableMatch ? tableMatch[1] : '');
-              const rawTitle = tableMatch ? tableMatch[2] : (o.item_title || '');
-              const sortedTitle = sortOrderLinesByCountry(rawTitle, restCountry);
-
+              const sortedTitle = sortOrderLinesByCountry(tableMatch ? tableMatch[2] : (o.item_title || ''), restCountry);
               return (
                 <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, alignItems: 'flex-start' }}>
                   <div style={{ fontSize: 13, flex: 1 }}>
-                    {tableTag && (
-                      <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>
-                        🪑 {tableTag}
-                      </span>
-                    )}
+                    {tableTag && <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span>}
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
-                    <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>
-                      {o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                    </div>
+                    <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
-                    {isDone ? (
-                      <>
-                        <span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span>
-                        <button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <Archive size={12} /> {t.archiveBtn}
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Check size={12} /> {t.markDone}
-                      </button>
-                    )}
+                    {isDone ? (<><span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span><button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Archive size={12} /> {t.archiveBtn}</button></>) : (<button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={12} /> {t.markDone}</button>)}
                   </div>
                 </div>
               );
@@ -344,7 +491,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <input type="text" placeholder={t.tableNumPh} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
             <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
-            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
+            <button type="button" onClick={() => { registerTable(qrTableNum); navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
@@ -384,19 +531,11 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
         <input type="text" value={waText} onChange={e => setWaText(e.target.value)} />
         {filtered.map(c => {
           const isBday = c.birth_date && c.birth_date.slice(5, 10) === todayMD;
-          const finalMsg = isBday && segFilter === 'BDAY'
-            ? `🎂 ${c.full_name}! ${waText}`
-            : waText;
+          const finalMsg = isBday && segFilter === 'BDAY' ? `🎂 ${c.full_name}! ${waText}` : waText;
           return (
             <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
               <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-              <button
-                type="button"
-                onClick={() => openWa(c.phone, finalMsg, t.invalidWa)}
-                style={{ background: '#25D366', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}
-              >
-                {t.sendWaBtn}
-              </button>
+              <button type="button" onClick={() => openWa(c.phone, finalMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
             </div>
           );
         })}

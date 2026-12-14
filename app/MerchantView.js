@@ -301,6 +301,16 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
   const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
 
+  const removeSavedTable = (e, tbl) => {
+    e.stopPropagation();
+    setSavedTables((prev) => {
+      const next = prev.filter((item) => item !== tbl);
+      try { localStorage.setItem(`theyep_tables_${restId}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
+    if (qrTableNum.trim() === tbl) setQrTableNum('');
+  };
+
   const markLineServed = (itemKey) => {
     setServedItemsMap((prev) => {
       const next = { ...prev, [itemKey]: true };
@@ -372,10 +382,13 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
             {allTables.map((tbl) => {
               const activeCount = orders.filter((o) => extractOrderTable(o) === tbl).length;
               return (
-                <button key={tbl} type="button" onClick={() => setSelectedTable(tbl)} className="card-box" style={{ padding: 14, textAlign: 'center', border: activeCount > 0 ? '2px solid #C06C52' : '1px solid #ddd', background: activeCount > 0 ? '#FFF7F4' : '#fff', cursor: 'pointer' }}>
+                <div key={tbl} onClick={() => setSelectedTable(tbl)} className="card-box" style={{ position: 'relative', padding: 14, textAlign: 'center', border: activeCount > 0 ? '2px solid #C06C52' : '1px solid #ddd', background: activeCount > 0 ? '#FFF7F4' : '#fff', cursor: 'pointer' }}>
+                  {activeCount === 0 && (
+                    <button type="button" onClick={(e) => removeSavedTable(e, tbl)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', color: '#aaa', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 2 }}>✕</button>
+                  )}
                   <div style={{ fontSize: 16, fontWeight: 800, color: '#1C2420' }}>🪑 {tbl}</div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: activeCount > 0 ? '#C06C52' : '#777', marginTop: 4 }}>{activeCount > 0 ? `${activeCount} ord.` : 'Libero'}</div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -419,7 +432,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       </div>
     );
   }
-
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const isWL = (restId || '').startsWith('wl-');
   const tableSuffix = qrTableNum.trim() ? `&tavolo=${encodeURIComponent(qrTableNum.trim())}` : '';

@@ -28,7 +28,8 @@ const MV_TEXT = {
     hallBtn: 'Dining Tables', backBtn: 'Back', toServe: 'To serve at table', servedOut: 'Served',
     alreadyServed: 'Already served at table', tablePay: 'Table Payment', cash: 'Cash', card: 'Card',
     closeFreeTable: 'Close & Free Table', addTbl: '+ Add Table', selMerge: 'Select to Merge',
-    cancelSel: 'Cancel', mergeBtn: 'Merge Selected', splitBtn: 'Split', freeLbl: 'Free'
+    cancelSel: 'Cancel', mergeBtn: 'Merge Selected', splitBtn: 'Split', freeLbl: 'Free',
+    z1: 'Room 1', z2: 'Room 2', z3: 'Terrace', z4: 'Garden', roomNamePrompt: 'Room name:'
   },
   pt: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente não encontrado: ',
@@ -48,7 +49,8 @@ const MV_TEXT = {
     hallBtn: 'Mesas na Sala', backBtn: 'Voltar', toServe: 'A servir na mesa', servedOut: 'Saiu',
     alreadyServed: 'Já saiu para a mesa', tablePay: 'Pagamento na mesa', cash: 'Dinheiro', card: 'Cartão',
     closeFreeTable: 'Fechar & Libertar Mesa', addTbl: '+ Adicionar Mesa', selMerge: 'Selecionar p/ Unir',
-    cancelSel: 'Cancelar', mergeBtn: 'Unir Selecionadas', splitBtn: 'Separar', freeLbl: 'Livre'
+    cancelSel: 'Cancelar', mergeBtn: 'Unir Selecionadas', splitBtn: 'Separar', freeLbl: 'Livre',
+    z1: 'Sala 1', z2: 'Sala 2', z3: 'Esplanada', z4: 'Jardim', roomNamePrompt: 'Nome da sala:'
   },
   it: {
     invalidWa: 'Numero WhatsApp non valido', notFound: 'Cliente non trovato: ',
@@ -68,7 +70,8 @@ const MV_TEXT = {
     hallBtn: 'Tavoli in Sala', backBtn: 'Indietro', toServe: 'Da servire al tavolo', servedOut: 'Uscito',
     alreadyServed: 'Già uscito al tavolo', tablePay: 'Pagamento al tavolo', cash: 'Contanti', card: 'Carta',
     closeFreeTable: 'Chiudi & Libera Tavolo', addTbl: '+ Aggiungi Tavolo', selMerge: 'Seleziona da unire',
-    cancelSel: 'Annulla', mergeBtn: 'Unisci Selezionati', splitBtn: 'Separa', freeLbl: 'Libero'
+    cancelSel: 'Annulla', mergeBtn: 'Unisci Selezionati', splitBtn: 'Separa', freeLbl: 'Libero',
+    z1: 'Sala 1', z2: 'Sala 2', z3: 'Terrazza', z4: 'Giardino', roomNamePrompt: 'Nome sala:'
   },
   es: {
     invalidWa: 'Número WhatsApp inválido', notFound: 'Cliente no encontrado: ',
@@ -88,7 +91,8 @@ const MV_TEXT = {
     hallBtn: 'Mesas en Sala', backBtn: 'Volver', toServe: 'Por servir en mesa', servedOut: 'Salió',
     alreadyServed: 'Ya servido en mesa', tablePay: 'Pago en mesa', cash: 'Efectivo', card: 'Tarjeta',
     closeFreeTable: 'Cerrar y Liberar Mesa', addTbl: '+ Añadir Mesa', selMerge: 'Seleccionar p/ Unir',
-    cancelSel: 'Cancelar', mergeBtn: 'Unir Seleccionadas', splitBtn: 'Separar', freeLbl: 'Libre'
+    cancelSel: 'Cancelar', mergeBtn: 'Unir Seleccionadas', splitBtn: 'Separar', freeLbl: 'Libre',
+    z1: 'Sala 1', z2: 'Sala 2', z3: 'Terraza', z4: 'Jardín', roomNamePrompt: 'Nombre de sala:'
   },
   fr: {
     invalidWa: 'Numéro WhatsApp invalide', notFound: 'Client introuvable : ',
@@ -108,7 +112,8 @@ const MV_TEXT = {
     hallBtn: 'Tables en Salle', backBtn: 'Retour', toServe: 'À servir à table', servedOut: 'Sorti',
     alreadyServed: 'Déjà servi à table', tablePay: 'Paiement à table', cash: 'Espèces', card: 'Carte',
     closeFreeTable: 'Clôturer & Libérer', addTbl: '+ Ajouter Table', selMerge: 'Sélectionner p/ Unir',
-    cancelSel: 'Annuler', mergeBtn: 'Unir Sélectionnées', splitBtn: 'Séparer', freeLbl: 'Libre'
+    cancelSel: 'Annuler', mergeBtn: 'Unir Sélectionnées', splitBtn: 'Séparer', freeLbl: 'Libre',
+    z1: 'Salle 1', z2: 'Salle 2', z3: 'Terrasse', z4: 'Jardin', roomNamePrompt: 'Nom de la salle :'
   },
   de: {
     invalidWa: 'Ungültige WhatsApp-Nummer', notFound: 'Kunde nicht gefunden: ',
@@ -128,7 +133,8 @@ const MV_TEXT = {
     hallBtn: 'Tische im Saal', backBtn: 'Zurück', toServe: 'Am Tisch servieren', servedOut: 'Raus',
     alreadyServed: 'Bereits serviert', tablePay: 'Tischzahlung', cash: 'Bar', card: 'Karte',
     closeFreeTable: 'Schließen & Freigeben', addTbl: '+ Tisch hinzufügen', selMerge: 'Zum Verbinden wählen',
-    cancelSel: 'Abbrechen', mergeBtn: 'Ausgewählte verbinden', splitBtn: 'Trennen', freeLbl: 'Frei'
+    cancelSel: 'Abbrechen', mergeBtn: 'Ausgewählte verbinden', splitBtn: 'Trennen', freeLbl: 'Frei',
+    z1: 'Saal 1', z2: 'Saal 2', z3: 'Terrasse', z4: 'Garten', roomNamePrompt: 'Raumname:'
   },
   pl: {
     invalidWa: 'Nieprawidłowy numer WhatsApp', notFound: 'Nie znaleziono klienta: ',
@@ -148,7 +154,8 @@ const MV_TEXT = {
     hallBtn: 'Stoliki na Sali', backBtn: 'Wstecz', toServe: 'Do podania do stolika', servedOut: 'Wydano',
     alreadyServed: 'Już podano do stolika', tablePay: 'Płatność przy stoliku', cash: 'Gotówka', card: 'Karta',
     closeFreeTable: 'Zamknij i Zwolnij', addTbl: '+ Dodaj Stolik', selMerge: 'Wybierz do połączenia',
-    cancelSel: 'Anuluj', mergeBtn: 'Połącz wybrane', splitBtn: 'Rozdziel', freeLbl: 'Wolny'
+    cancelSel: 'Anuluj', mergeBtn: 'Połącz wybrane', splitBtn: 'Rozdziel', freeLbl: 'Wolny',
+    z1: 'Sala 1', z2: 'Sala 2', z3: 'Taras', z4: 'Ogród', roomNamePrompt: 'Nazwa sali:'
   }
 };
 const COURSE_ORDER = {
@@ -221,6 +228,8 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const [segFilter, setSegFilter] = useState('ALL');
   const [waText, setWaText] = useState(`${t.defaultWa} ${restName}!`);
   const [hallOpen, setHallOpen] = useState(false);
+  const [activeZone, setActiveZone] = useState('z1');
+  const [zoneNames, setZoneNames] = useState({});
   const [floorTables, setFloorTables] = useState([]);
   const [selectedTable, setSelectedTable] = useState(null);
   const [mergeMode, setMergeMode] = useState(false);
@@ -229,18 +238,24 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const [payMethod, setPayMethod] = useState('card');
   const lastOrderCountRef = useRef(null);
   const dragRef = useRef(null);
+  const areaRef = useRef(null);
+  const swipeStartRef = useRef(null);
   useEffect(() => { setWaText(`${t.defaultWa} ${restName}!`); }, [lang, restName]);
 
   const defaultFloor = () => Array.from({ length: 15 }, (_, i) => ({
     id: String(i + 1), label: String(i + 1), members: [String(i + 1)],
-    x: (i % 5) * 62 + 8, y: Math.floor(i / 5) * 68 + 10
+    zone: 'z1', x: (i % 5) * 60 + 12, y: Math.floor(i / 5) * 68 + 14
   }));
 
   useEffect(() => {
     if (!restId) return;
     try {
       const saved = JSON.parse(localStorage.getItem(`theyep_floor_${restId}`) || 'null');
-      setFloorTables(Array.isArray(saved) && saved.length > 0 ? saved : defaultFloor());
+      if (Array.isArray(saved) && saved.length > 0) {
+        setFloorTables(saved.map(tb => ({ ...tb, zone: tb.zone || 'z1' })));
+      } else { setFloorTables(defaultFloor()); }
+      const zn = JSON.parse(localStorage.getItem(`theyep_zones_${restId}`) || '{}');
+      if (zn && typeof zn === 'object') setZoneNames(zn);
       const sv = JSON.parse(localStorage.getItem(`theyep_served_${restId}`) || '{}');
       if (sv && typeof sv === 'object') setServedItemsMap(sv);
     } catch { setFloorTables(defaultFloor()); }
@@ -249,6 +264,15 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
   const saveFloor = (next) => {
     setFloorTables(next);
     try { localStorage.setItem(`theyep_floor_${restId}`, JSON.stringify(next)); } catch {}
+  };
+
+  const renameZone = (zId, currentLabel) => {
+    const val = prompt(t.roomNamePrompt, currentLabel);
+    if (val && val.trim()) {
+      const next = { ...zoneNames, [zId]: val.trim() };
+      setZoneNames(next);
+      try { localStorage.setItem(`theyep_zones_${restId}`, JSON.stringify(next)); } catch {}
+    }
   };
 
   useEffect(() => {
@@ -307,30 +331,52 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const timer = setInterval(loadOrders, 5000);
     return () => clearInterval(timer);
   }, [restId, soundEnabled]);
+  const zoneIds = ['z1', 'z2', 'z3', 'z4'];
+
+  const handleAreaPtrDown = (e) => {
+    if (dragRef.current) return;
+    swipeStartRef.current = e.clientX;
+  };
+
+  const handleAreaPtrUp = (e) => {
+    if (dragRef.current || swipeStartRef.current === null) return;
+    const diff = e.clientX - swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (Math.abs(diff) > 55) {
+      const idx = zoneIds.indexOf(activeZone);
+      const nextIdx = diff < 0 ? (idx + 1) % zoneIds.length : (idx - 1 + zoneIds.length) % zoneIds.length;
+      setActiveZone(zoneIds[nextIdx]);
+      setMergeMode(false);
+      setMergeList([]);
+    }
+  };
+
   const addNewFloorTable = () => {
     const nums = floorTables.flatMap(t => t.members.map(Number)).filter(n => !isNaN(n));
     const nextNum = String((nums.length ? Math.max(...nums) : floorTables.length) + 1);
-    saveFloor([...floorTables, { id: nextNum, label: nextNum, members: [nextNum], x: 12, y: 220 }]);
+    const zoneCount = floorTables.filter(t => (t.zone || 'z1') === activeZone).length;
+    saveFloor([...floorTables, {
+      id: nextNum, label: nextNum, members: [nextNum], zone: activeZone,
+      x: (zoneCount % 5) * 60 + 12, y: Math.floor(zoneCount / 5) * 68 + 14
+    }]);
   };
 
-  const deleteFloorTable = (tblId) => {
-    saveFloor(floorTables.filter(t => t.id !== tblId));
-    setSelectedTable(null);
-  };
+  const deleteFloorTable = (tblId) => { saveFloor(floorTables.filter(t => t.id !== tblId)); setSelectedTable(null); };
 
   const mergeSelectedTables = () => {
     if (mergeList.length < 2) return;
     const chosen = mergeList.map(id => floorTables.find(t => t.id === id)).filter(Boolean);
     const first = chosen[0];
     const allMembers = [...new Set(chosen.flatMap(t => t.members))];
-    const merged = { id: first.id, label: first.label, members: allMembers, x: first.x, y: first.y };
+    const merged = { id: first.id, label: first.label, members: allMembers, zone: first.zone || activeZone, x: first.x, y: first.y };
     saveFloor([...floorTables.filter(t => !mergeList.includes(t.id)), merged]);
     setMergeList([]); setMergeMode(false);
   };
 
   const splitMergedTable = (tbl) => {
+    const z = tbl.zone || activeZone;
     const restored = tbl.members.map((m, idx) => ({
-      id: m, label: m, members: [m], x: Math.min(250, tbl.x + idx * 24), y: Math.min(280, tbl.y + idx * 20)
+      id: m, label: m, members: [m], zone: z, x: Math.min(250, tbl.x + idx * 24), y: Math.min(440, tbl.y + idx * 20)
     }));
     saveFloor([...floorTables.filter(t => t.id !== tbl.id), ...restored]);
     setSelectedTable(null);
@@ -338,15 +384,17 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
 
   const renameFloorTable = (tbl) => {
     const newName = prompt('Nome tavolo:', tbl.label);
-    if (newName && newName.trim()) {
-      saveFloor(floorTables.map(t => t.id === tbl.id ? { ...t, label: newName.trim() } : t));
-    }
+    if (newName && newName.trim()) saveFloor(floorTables.map(t => t.id === tbl.id ? { ...t, label: newName.trim() } : t));
   };
 
   const handlePtrDown = (e, tbl) => {
+    e.stopPropagation();
     if (mergeMode) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { id: tbl.id, startX: e.clientX, startY: e.clientY, origX: tbl.x, origY: tbl.y, moved: false };
+    const boxW = tbl.members.length > 1 ? 86 : 56;
+    const maxX = Math.max(220, (areaRef.current?.clientWidth || 340) - boxW - 12);
+    const maxY = Math.max(430, (areaRef.current?.clientHeight || 520) - 56 - 12);
+    dragRef.current = { id: tbl.id, startX: e.clientX, startY: e.clientY, origX: tbl.x, origY: tbl.y, maxX, maxY, moved: false };
   };
 
   const handlePtrMove = (e) => {
@@ -354,12 +402,13 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragRef.current.moved = true;
-    const nx = Math.max(4, Math.min(265, dragRef.current.origX + dx));
-    const ny = Math.max(4, Math.min(285, dragRef.current.origY + dy));
+    const nx = Math.max(12, Math.min(dragRef.current.maxX, dragRef.current.origX + dx));
+    const ny = Math.max(12, Math.min(dragRef.current.maxY, dragRef.current.origY + dy));
     setFloorTables(prev => prev.map(t => t.id === dragRef.current.id ? { ...t, x: nx, y: ny } : t));
   };
 
-  const handlePtrUp = (tbl) => {
+  const handlePtrUp = (e, tbl) => {
+    e.stopPropagation();
     const wasMoved = dragRef.current?.moved;
     dragRef.current = null;
     if (wasMoved) { saveFloor(floorTables); return; }
@@ -367,7 +416,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       setMergeList(prev => prev.includes(tbl.id) ? prev.filter(x => x !== tbl.id) : [...prev, tbl.id]);
     } else { setSelectedTable(tbl.id); }
   };
-
   const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
   const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
   const markLineServed = (itemKey) => {
@@ -402,8 +450,10 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
     alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
+
   if (hallOpen) {
-    const activeTblObj = floorTables.find(t => t.id === selectedTable);
+    const zoneTables = floorTables.filter(tb => (tb.zone || 'z1') === activeZone);
+    const activeTblObj = floorTables.find(tb => tb.id === selectedTable);
     const tblOrders = activeTblObj ? orders.filter((o) => activeTblObj.members.includes(extractOrderTable(o))) : [];
     const tblLines = tblOrders.flatMap((o) => {
       const m = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
@@ -412,6 +462,8 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     const toServeLines = tblLines.filter((l) => !servedItemsMap[l.key]).sort((a, b) => getCourseRank(a.text, restCountry) - getCourseRank(b.text, restCountry));
     const servedLines = tblLines.filter((l) => servedItemsMap[l.key]);
     const tableTotal = tblOrders.reduce((acc, o) => acc + (Number(o.price) || 0), 0);
+    const zonesList = zoneIds.map((id) => ({ id, name: zoneNames[id] || t[id] }));
+    const currentZoneObj = zonesList.find(z => z.id === activeZone) || zonesList[0];
 
     return (
       <div className="stack">
@@ -419,7 +471,20 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           <button type="button" onClick={() => { setSelectedTable(null); setMergeMode(false); setMergeList([]); setHallOpen(false); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: 0, cursor: 'pointer' }}>
             <ChevronLeft size={16} /> {t.backBtn}
           </button>
-          <strong style={{ fontSize: 15, color: '#1C2420' }}>🪑 {t.hallBtn} ({floorTables.length})</strong>
+          <strong style={{ fontSize: 14, color: '#1C2420' }}>🪑 {t.hallBtn} ({floorTables.length})</strong>
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+          {zonesList.map((z) => {
+            const cnt = floorTables.filter(tb => (tb.zone || 'z1') === z.id).length;
+            const isAct = activeZone === z.id;
+            return (
+              <button key={z.id} type="button" onClick={() => { setActiveZone(z.id); setMergeMode(false); setMergeList([]); }}
+                style={{ flex: 1, minWidth: 74, padding: '7px 6px', borderRadius: 10, fontSize: 11, fontWeight: 800, border: isAct ? 'none' : '1px solid #CBD5E1', background: isAct ? '#1C2420' : '#fff', color: isAct ? '#fff' : '#1C2420', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                {z.name} ({cnt})
+              </button>
+            );
+          })}
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -433,14 +498,14 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
             </button>
           )}
         </div>
-
-        <div onPointerMove={handlePtrMove} style={{ position: 'relative', width: '100%', height: 355, background: '#F6F7F4', border: '2px dashed #CBD5E1', borderRadius: 16, overflow: 'hidden', touchAction: 'none' }}>
-          {floorTables.map((tbl) => {
+        <div ref={areaRef} onPointerDown={handleAreaPtrDown} onPointerMove={handlePtrMove} onPointerUp={handleAreaPtrUp}
+          style={{ position: 'relative', width: '100%', height: 520, background: '#F6F7F4', border: '2px dashed #CBD5E1', borderRadius: 16, overflow: 'hidden', touchAction: 'none' }}>
+          {zoneTables.map((tbl) => {
             const activeCount = orders.filter((o) => tbl.members.includes(extractOrderTable(o))).length;
             const isSel = mergeList.includes(tbl.id);
             const isMerged = tbl.members.length > 1;
             return (
-              <div key={tbl.id} onPointerDown={(e) => handlePtrDown(e, tbl)} onPointerUp={() => handlePtrUp(tbl)}
+              <div key={tbl.id} onPointerDown={(e) => handlePtrDown(e, tbl)} onPointerUp={(e) => handlePtrUp(e, tbl)}
                 style={{
                   position: 'absolute', left: tbl.x, top: tbl.y, width: isMerged ? 86 : 56, height: 56, borderRadius: 12,
                   background: isSel ? '#355245' : activeCount > 0 ? '#FFF7F4' : '#fff',
@@ -456,6 +521,16 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
               </div>
             );
           })}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, marginTop: -2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <strong style={{ fontSize: 15, color: '#1C2420' }}>{currentZoneObj.name} ({zoneTables.length})</strong>
+            <button type="button" onClick={() => renameZone(currentZoneObj.id, currentZoneObj.name)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#E6ECE8', border: 'none', cursor: 'pointer' }}>✏️</button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
+            {zoneIds.map(z => <span key={z} style={{ width: 7, height: 7, borderRadius: 99, background: activeZone === z ? '#1C2420' : '#CBD5E1' }} />)}
+          </div>
         </div>
 
         {activeTblObj && (
@@ -566,11 +641,11 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           </div>
         )}
       </div>
-
       <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>
+
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>

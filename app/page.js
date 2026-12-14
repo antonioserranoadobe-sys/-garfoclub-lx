@@ -84,6 +84,7 @@ function GarfoClubAppContent() {
   const [tableNumber, setTableNumber] = useState('');
   const [client, setClient] = useState(null);
   const [hasValidQr, setHasValidQr] = useState(false);
+  const [showVipForm, setShowVipForm] = useState(false);
   const [scannedQr, setScannedQr] = useState('');
 
   const [items, setItems] = useState([]);
@@ -102,7 +103,8 @@ function GarfoClubAppContent() {
   const [isRegistering, setIsRegistering] = useState(false);
 
   const t = (T && (T[lang] || T.pt || T.it || Object.values(T)[0])) || {};
-  const safePrefixes = Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES;
+  const safePrefixes = (Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES)
+    .map((item) => (typeof item === 'object' && item !== null ? item : { code: String(item), label: String(item) }));
 
   const changeLang = (newLang) => {
     setLang(newLang);
@@ -322,6 +324,7 @@ function GarfoClubAppContent() {
       if (data.restaurant_id) safeStorage.set('garfo_rest_id', String(data.restaurant_id));
       setClient(data);
       setHasValidQr(false);
+      setShowVipForm(false);
 
       if (data.email) {
         try {
@@ -354,6 +357,12 @@ function GarfoClubAppContent() {
       setIsRegistering(false);
     }
   };
+  const shouldShowVipRegistration =
+    role === 'client' &&
+    !client &&
+    hasValidQr &&
+    (!tableNumber || showVipForm);
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -428,8 +437,17 @@ function GarfoClubAppContent() {
           />
         )}
 
-        {role === 'client' && !client && hasValidQr && (
+        {shouldShowVipRegistration && (
           <form onSubmit={registerClient} className="card-box stack">
+            {tableNumber && (
+              <button
+                type="button"
+                onClick={() => setShowVipForm(false)}
+                style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, fontSize: 13 }}
+              >
+                <ArrowLeft size={16} /> {t?.backToMenu || 'Torna al Menu'}
+              </button>
+            )}
             <h2>{t?.welcome || 'Benvenuto'} — {restName}</h2>
 
             <input
@@ -442,8 +460,8 @@ function GarfoClubAppContent() {
             <div className="phone-row">
               <select value={regPrefix} onChange={(e) => setRegPrefix(e.target.value)}>
                 {safePrefixes.map((pref) => (
-                  <option key={pref} value={pref}>
-                    {pref}
+                  <option key={pref.code} value={pref.code}>
+                    {pref.label}
                   </option>
                 ))}
               </select>
@@ -535,19 +553,63 @@ function GarfoClubAppContent() {
           />
         )}
 
-        {role === 'client' && !client && tableNumber && restId && (
-          <SubTabs
-            tab="menu"
-            setTab={setTab}
-            client={null}
-            restId={restId}
-            tableNumber={tableNumber}
-            items={items}
-            orders={orders}
-            loadAll={loadAll}
-            t={t}
-            lang={lang}
-          />
+        {role === 'client' && !client && tableNumber && restId && !showVipForm && (
+          <>
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #355245 0%, #1C2420 100%)',
+                color: '#fff',
+                padding: '12px 14px',
+                borderRadius: 14,
+                marginBottom: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+              }}
+            >
+              <div style={{ fontSize: 13, lineHeight: 1.35 }}>
+                <strong style={{ display: 'block', color: '#fbbf24', marginBottom: 2 }}>
+                  🎁 {t?.vipBannerTitle || 'Carta VIP & App Gratuita'}
+                </strong>
+                <span>{t?.vipBannerSub || 'Attiva ora per accumulare punti e pranzi gratis!'}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setHasValidQr(true);
+                  setShowVipForm(true);
+                }}
+                style={{
+                  background: '#C06C52',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 10,
+                  padding: '9px 12px',
+                  fontWeight: 'bold',
+                  fontSize: 12,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                }}
+              >
+                {t?.activateVip || 'Attiva VIP'}
+              </button>
+            </div>
+
+            <SubTabs
+              tab="menu"
+              setTab={setTab}
+              client={null}
+              restId={restId}
+              tableNumber={tableNumber}
+              items={items}
+              orders={orders}
+              loadAll={loadAll}
+              t={t}
+              lang={lang}
+            />
+          </>
         )}
 
         {role === 'client' && client && tab === 'home' && (

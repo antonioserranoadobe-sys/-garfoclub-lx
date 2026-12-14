@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, MessageCircle, X } from 'lucide-react';
+import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, X } from 'lucide-react';
 import { supabase } from './db';
 
 const LUNCH_TITLE = {
@@ -54,6 +54,7 @@ const formatLunchTitle = (title, cat, lang) => {
   }
   return title;
 };
+
 export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
   const ui = TXT[lang] || TXT.en;
   const [items, setItems] = useState([]);
@@ -64,13 +65,11 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
 
   const selectCats = Object.keys(CATS).filter((k) => k !== 'secondi');
 
-  // Stati per aggiunta nuovo articolo
   const [cat, setCat] = useState('aperitivo');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [val, setVal] = useState('');
 
-  // Stati per Finestra Pop-up Modifica Rapida (al tocco della matita)
   const [editModalItem, setEditModalItem] = useState(null);
   const [editCat, setEditCat] = useState('aperitivo');
   const [editTitle, setEditTitle] = useState('');
@@ -95,7 +94,6 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
   };
 
   useEffect(() => { loadList(); }, [restId]);
-
   const saveLunch = async (e) => {
     e.preventDefault();
     if (!restId) return;
@@ -169,6 +167,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     await loadList();
     if (reloadItems) await reloadItems();
   };
+
   const lunchItem = items.find((x) => x.category === 'lunch_today');
 
   return (
@@ -324,7 +323,6 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
 }
 export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, onBack, lang = 'en' }) {
   const ui = TXT[lang] || TXT.en;
-  const [open, setOpen] = useState(!isMerchant);
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [activeQr, setActiveQr] = useState(clientQr || '');
@@ -397,11 +395,11 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
   };
 
   useEffect(() => {
-    if (!open || !activeQr) return;
+    if (!activeQr) return;
     loadMsgs();
     const timer = setInterval(loadMsgs, 4000);
     return () => clearInterval(timer);
-  }, [open, restId, activeQr]);
+  }, [restId, activeQr]);
 
   const sendMsg = async (e) => {
     e.preventDefault();
@@ -429,23 +427,15 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
     await loadMsgs();
   };
 
-  if (isMerchant && !open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="card-box" style={{ width: '100%', textAlign: 'center', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <MessageCircle size={16} /> {ui.openChat}
-      </button>
-    );
-  }
-
   const activeClientObj = chatClients.find((c) => c.qr_code === activeQr);
   const headerTitle = isMerchant
     ? (activeClientObj?.full_name || 'Chat')
     : (resolvedRestName ? `Chat — ${resolvedRestName}` : 'Chat');
 
   return (
-    <div className="card-box stack" style={{ minHeight: 300, maxHeight: '52dvh', display: 'flex', flexDirection: 'column' }}>
+    <div className="card-box stack" style={{ minHeight: 300, maxHeight: '65dvh', display: 'flex', flexDirection: 'column' }}>
       <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8, gap: 8 }}>
-        <button type="button" onClick={() => (onBack ? onBack() : setOpen(false))} style={{ fontSize: 12, fontWeight: 700 }}>
+        <button type="button" onClick={() => onBack && onBack()} style={{ fontSize: 12, fontWeight: 700 }}>
           <ArrowLeft size={14} style={{ verticalAlign: 'middle' }} /> {ui.back}
         </button>
         {isMerchant && chatClients.length > 1 ? (
@@ -459,14 +449,24 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
         ) : (
           <strong style={{ fontSize: 14 }}>{headerTitle}</strong>
         )}
-        <span />
       </div>
 
-      <div style={{ flex: 1, minHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0' }}>
+      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}>
         {msgs.map((m) => {
-          const mine = isMerchant ? m.sender === 'merchant' : m.sender === 'client';
+          const isMine = (isMerchant && m.sender === 'merchant') || (!isMerchant && m.sender === 'client');
           return (
-            <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', background: mine ? '#355245' : '#EFE6DD', color: mine ? '#fff' : '#1C2420', padding: '8px 12px', borderRadius: 12, maxWidth: '80%', fontSize: 14 }}>
+            <div
+              key={m.id}
+              style={{
+                alignSelf: isMine ? 'flex-end' : 'flex-start',
+                background: isMine ? '#1C2420' : '#F3F4F6',
+                color: isMine ? '#fff' : '#1C2420',
+                padding: '8px 12px',
+                borderRadius: 12,
+                maxWidth: '80%',
+                fontSize: 14,
+              }}
+            >
               {m.message}
             </div>
           );
@@ -474,16 +474,16 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={sendMsg} style={{ display: 'flex', gap: 6, paddingTop: 6 }}>
+      <form onSubmit={sendMsg} style={{ display: 'flex', gap: 8, paddingTop: 8, borderTop: '1px solid #eee' }}>
         <input
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={ui.msgPh}
-          style={{ flex: 1, marginTop: 0, fontSize: 16 }}
+          style={{ flex: 1, fontSize: 16 }}
         />
-        <button type="submit" className="btn-dark" disabled={!activeQr || sending}>
-          <Send size={15} />
+        <button type="submit" disabled={sending} className="btn-qr" style={{ padding: '10px 14px' }}>
+          <Send size={16} />
         </button>
       </form>
     </div>

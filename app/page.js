@@ -73,7 +73,6 @@ const LANG_OPTIONS = [
 ];
 
 const DEFAULT_PREFIXES = ['+351', '+39', '+34', '+33', '+44', '+1'];
-
 function GarfoClubAppContent() {
   const [role, setRole] = useState('client');
   const [lang, setLang] = useState('pt');
@@ -94,10 +93,13 @@ function GarfoClubAppContent() {
   const [regPrefix, setRegPrefix] = useState('+351');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [regEmailConfirm, setRegEmailConfirm] = useState('');
   const [regPwd, setRegPwd] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
   const [regSegments, setRegSegments] = useState([]);
+  const [regError, setRegError] = useState('');
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const t = (T && (T[lang] || T.pt || T.it || Object.values(T)[0])) || {};
   const safePrefixes = Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES;
@@ -112,6 +114,7 @@ function GarfoClubAppContent() {
       prev.includes(seg) ? prev.filter((s) => s !== seg) : [...prev, seg]
     );
   };
+
   const loadAll = useCallback(async (customQr = null, customRestId = null) => {
     try {
       const targetRestId = customRestId || restId || safeStorage.get('garfo_rest_id');
@@ -162,7 +165,6 @@ function GarfoClubAppContent() {
       console.error('Errore loadAll:', err);
     }
   }, [client?.qr_code, restId]);
-
   useEffect(() => {
     async function init() {
       const savedLang = safeStorage.get('garfo_lang');
@@ -197,8 +199,12 @@ function GarfoClubAppContent() {
 
       try {
         const params = new URLSearchParams(window.location.search);
+        const pathMatch = window.location.pathname.match(/^\/r\/([^/]+)/);
+        const pathRestId = pathMatch ? decodeURIComponent(pathMatch[1]) : '';
+
         const urlQr = params.get('qr') || params.get('c') || safeStorage.get('garfo_qr') || '';
-        const urlRest = params.get('r') || params.get('rest') || savedRestId || '';
+        const qrRestParam = params.get('r') || params.get('rest') || pathRestId || '';
+        const urlRest = qrRestParam || savedRestId || '';
         const urlTable = params.get('table') || params.get('tavolo') || params.get('t') || safeStorage.get('garfo_table') || '';
 
         if (urlTable) {
@@ -215,6 +221,7 @@ function GarfoClubAppContent() {
           }
         }
 
+        let foundClient = null;
         if (urlQr) {
           setScannedQr(urlQr);
           safeStorage.set('garfo_qr', urlQr);
@@ -225,15 +232,18 @@ function GarfoClubAppContent() {
             .maybeSingle();
 
           if (clData) {
+            foundClient = clData;
             setClient(clData);
             const rId = clData.restaurant_id || urlRest;
             if (rId) {
               setRestId(rId);
               await loadAll(clData.qr_code, rId);
             }
-          } else if (urlRest) {
-            setHasValidQr(true);
           }
+        }
+
+        if (!foundClient && (qrRestParam || (urlQr && urlRest))) {
+          setHasValidQr(true);
         }
       } catch (err) {
         console.error('Errore parsing URL:', err);
@@ -242,6 +252,7 @@ function GarfoClubAppContent() {
 
     init();
   }, [loadAll]);
+
   const askPin = async (targetRest) => {
     const p = typeof window !== 'undefined' ? window.prompt('PIN Ristoratore:') : null;
     if (!p) return;
@@ -267,15 +278,25 @@ function GarfoClubAppContent() {
       console.error('Errore askPin:', err);
     }
   };
-
   const registerClient = async (e) => {
     e.preventDefault();
+    setRegError('');
+
+    const cleanEmail = regEmail.trim().toLowerCase();
+    const cleanEmailConfirm = regEmailConfirm.trim().toLowerCase();
+
+    if (!cleanEmail || cleanEmail !== cleanEmailConfirm) {
+      setRegError(t?.emailMismatch || 'Le due email non coincidono. Controlla e riprova.');
+      return;
+    }
+
+    setIsRegistering(true);
     try {
       const qrCodeValue = scannedQr || `GC-${Date.now()}`;
       const newClient = {
         full_name: regName.trim(),
         phone: `${regPrefix}${regPhone.trim()}`,
-        email: regEmail.trim() || null,
+        email: cleanEmail,
         password: regPwd,
         birth_date: regBday || null,
         segments: regSegments,
@@ -291,15 +312,20 @@ function GarfoClubAppContent() {
         .select()
         .single();
 
-      if (!error && data) {
-        safeStorage.set('garfo_qr', data.qr_code);
-        if (data.restaurant_id) safeStorage.set('garfo_rest_id', String(data.restaurant_id));
-        setClient(data);
-        setHasValidQr(false);
-        await loadAll(data.qr_code, data.restaurant_id);
+      if (error || !data) {
+        setRegError(error?.message || 'Errore durante la registrazione. Riprova.');
+        setIsRegistering(false);
+        return;
+      }
 
-        if (data.email) {
-          fetch('/api/email', {
+      safeStorage.set('garfo_qr', data.qr_code);
+      if (data.restaurant_id) safeStorage.set('garfo_rest_id', String(data.restaurant_id));
+      setClient(data);
+      setHasValidQr(false);
+
+      if (data.email) {
+        try {
+          const emailRes = await fetch('/api/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -310,14 +336,24 @@ function GarfoClubAppContent() {
               restaurantName: restName || 'TheYep',
               lang,
             }),
-          }).catch(() => {});
+          });
+          if (!emailRes.ok) {
+            const errBody = await emailRes.text();
+            console.error('Errore invio email conferma:', emailRes.status, errBody);
+          }
+        } catch (emailErr) {
+          console.error('Errore rete /api/email:', emailErr);
         }
       }
+
+      await loadAll(data.qr_code, data.restaurant_id);
     } catch (err) {
       console.error('Errore registrazione cliente:', err);
+      setRegError('Errore imprevisto durante la registrazione.');
+    } finally {
+      setIsRegistering(false);
     }
   };
-
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -423,10 +459,24 @@ function GarfoClubAppContent() {
             <input
               type="email"
               value={regEmail}
-              onChange={(e) => setRegEmail(e.target.value)}
-              placeholder="Email (opzionale)"
+              onChange={(e) => {
+                setRegEmail(e.target.value);
+                if (regError) setRegError('');
+              }}
+              placeholder={t?.emailPlaceholder || 'Email'}
+              required
             />
 
+            <input
+              type="email"
+              value={regEmailConfirm}
+              onChange={(e) => {
+                setRegEmailConfirm(e.target.value);
+                if (regError) setRegError('');
+              }}
+              placeholder={t?.emailConfirmPlaceholder || 'Conferma Email'}
+              required
+            />
             <div className="pwd-row">
               <input
                 type={showRegPwd ? 'text' : 'password'}
@@ -459,8 +509,14 @@ function GarfoClubAppContent() {
               ))}
             </div>
 
-            <button type="submit" className="btn-qr">
-              {t?.activateVip || 'Attiva VIP'}
+            {regError && (
+              <p style={{ color: '#ef4444', fontSize: 13, fontWeight: 'bold', margin: 0 }}>
+                {regError}
+              </p>
+            )}
+
+            <button type="submit" className="btn-qr" disabled={isRegistering}>
+              {isRegistering ? (t?.loading || 'Attivazione...') : (t?.activateVip || 'Attiva VIP')}
             </button>
           </form>
         )}
@@ -585,3 +641,4 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
+

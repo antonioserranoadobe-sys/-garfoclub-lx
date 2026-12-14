@@ -313,6 +313,11 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     saveFloor([...floorTables, { id: nextNum, label: nextNum, members: [nextNum], x: 12, y: 220 }]);
   };
 
+  const deleteFloorTable = (tblId) => {
+    saveFloor(floorTables.filter(t => t.id !== tblId));
+    setSelectedTable(null);
+  };
+
   const mergeSelectedTables = () => {
     if (mergeList.length < 2) return;
     const chosen = mergeList.map(id => floorTables.find(t => t.id === id)).filter(Boolean);
@@ -457,11 +462,14 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <div className="card-box stack" style={{ width: '100%', maxWidth: 420, maxHeight: '88vh', overflowY: 'auto', background: '#fff', gap: 12 }}>
               <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <strong style={{ fontSize: 16 }}>🪑 {activeTblObj.label}</strong>
                   <button type="button" onClick={() => renameFloorTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#eee', border: 'none' }}>✏️</button>
                   {activeTblObj.members.length > 1 && (
-                    <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
+                    <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEF3C7', color: '#92400E', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
+                  )}
+                  {tblOrders.length === 0 && (
+                    <button type="button" onClick={() => deleteFloorTable(activeTblObj.id)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>🗑️</button>
                   )}
                 </div>
                 <button type="button" onClick={() => setSelectedTable(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>

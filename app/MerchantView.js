@@ -399,13 +399,15 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
 
   const handlePtrMove = (e) => {
     if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
+    const { id: dragId, startX, startY, origX, origY, maxX, maxY } = dragRef.current;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragRef.current.moved = true;
-    const nx = Math.max(12, Math.min(dragRef.current.maxX, dragRef.current.origX + dx));
-    const ny = Math.max(12, Math.min(dragRef.current.maxY, dragRef.current.origY + dy));
-    setFloorTables(prev => prev.map(t => t.id === dragRef.current.id ? { ...t, x: nx, y: ny } : t));
+    const nx = Math.max(12, Math.min(maxX, origX + dx));
+    const ny = Math.max(12, Math.min(maxY, origY + dy));
+    setFloorTables(prev => prev.map(t => t.id === dragId ? { ...t, x: nx, y: ny } : t));
   };
+
 
   const handlePtrUp = (e, tbl) => {
     e.stopPropagation();

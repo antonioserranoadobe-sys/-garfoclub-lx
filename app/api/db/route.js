@@ -1,3 +1,4 @@
+import {testConfig,provider,paymentLink} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
@@ -143,6 +144,15 @@ export async function POST(req) {
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
         item:input.item||null,note:input.operation==='lunch'?field(input.note,800):null}));
     }
+    if(action==='billing'){
+      check(user?.role==='merchant');
+      const config=testConfig();
+      if(!config)return fail(503);
+      if(!await rpc('take_slot',{k:mac('billing:'+user.rest),maximum:10}))return fail(429);
+      const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
+      check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
+      return reply({url});
+    }
     if(action==='branding') {
       check(user?.role==='merchant');
       const [r]=await db('restaurants','GET',{id:eq(user.rest),select:restaurantCols});
@@ -180,6 +190,8 @@ export async function POST(req) {
       const safe=publicRestaurant(r);
       if(user?.role==='merchant' && user.rest===r.id) {
         safe.plan=r.plan;
+        safe.billingTest=Boolean(testConfig());
+        safe.paid=Date.parse(r.paid_until)>Date.now();
         safe.until=Date.parse(r.paid_until)>Date.now()?r.paid_until:new Date(Date.parse(r.created_at)+14*86400000).toISOString();
       }
       return safe;

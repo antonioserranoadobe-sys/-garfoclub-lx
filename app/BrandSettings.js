@@ -6,6 +6,23 @@ import {copy} from './links.mjs';
 export default function BrandSettings({restaurant,lang,onChange}) {
   const [logo,setLogo]=useState(restaurant.logo);
   const [color,setColor]=useState(restaurant.color||'#355245');
+  const [busy,setBusy]=useState(false);
+  const labels={
+    it:['Prova gratuita','Attivo','Gestisci abbonamento · Test'],
+    pt:['Teste gratuito','Ativo','Gerir subscrição · Teste'],
+    en:['Free trial','Active','Manage subscription · Test'],
+    fr:['Essai gratuit','Actif','Gérer l’abonnement · Test'],
+    es:['Prueba gratuita','Activo','Gestionar suscripción · Prueba'],
+    de:['Testphase','Aktiv','Abo verwalten · Test'],
+    pl:['Okres próbny','Aktywny','Zarządzaj subskrypcją · Test']
+  }[lang];
+  async function billing(){
+    setBusy(true);
+    const {data}=await action('billing',{lang});
+    setBusy(false);
+    if(!data?.url)return alert(words[8]);
+    window.location.assign(data.url);
+  }
   const words=copy[lang];
   function upload(e) {
     const file=e.target.files[0];
@@ -22,7 +39,12 @@ export default function BrandSettings({restaurant,lang,onChange}) {
   }
   if(!restaurant.plan) return null;
   return <section className="card-box stack">
-    <strong>{restaurant.plan==='pro'?'TheYep PRO':'White Label'} · {Date.parse(restaurant.until)>Date.now()?words[5]:words[6]} {new Date(restaurant.until).toLocaleDateString(lang)}</strong>
+    <div className="row-between">
+      <strong>{restaurant.plan==='pro'?'TheYep PRO':'White Label'}</strong>
+      <span className="btn-role" style={{minHeight:28}}>{Date.parse(restaurant.until)<=Date.now()?words[6]:labels[restaurant.paid?1:0]}</span>
+    </div>
+    <small>{Date.parse(restaurant.until)>Date.now()?words[5]:words[6]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>
+    {restaurant.billingTest && <button type="button" className="btn-dark" disabled={busy} onClick={billing}>{labels[2]}</button>}
     {restaurant.white && <details>
       <summary>{words[10]}</summary>
       <div className="stack">

@@ -1,0 +1,73 @@
+import Stripe from 'stripe';
+import {createHash} from 'node:crypto';
+
+export function testConfig(env=process.env){
+ const {STRIPE_TEST_KEY:key,STRIPE_TEST_WEBHOOK_SECRET:secret,APP_ORIGIN:origin,
+ STRIPE_TEST_PRICE_PRO:pro,STRIPE_TEST_PRICE_WHITE:whitelabel}=env;
+ if(!key?.startsWith('sk_test_') || !secret?.startsWith('whsec_') ||
+ ![pro,whitelabel].every(x=>/^price_[a-zA-Z0-9]+$/.test(x)) || pro===whitelabel ||
+ !origin?.startsWith('https://') || new URL(origin).origin!==origin ||
+ !env.SUPABASE_URL || new URL(env.SUPABASE_URL).hostname==='bberhpcwqmaurifebswe.supabase.co') return null;
+ return {key,secret,origin,prices:{pro,whitelabel}};
+}
+export const provider=config=>new Stripe(config.key,{timeout:8000,maxNetworkRetries:1});
+const token=value=>createHash('sha256').update(value).digest('hex');
+
+export async function paymentLink(stripe,db,config,rest,lang){
+ const [restaurant]=await db('restaurants','GET',{id:'eq.'+rest,select:'id,plan,paid_until,created_at'});
+ if(!restaurant || !Object.hasOwn(config.prices,restaurant.plan)) throw Error('Unknown plan');
+ const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
+ let customer=mapping?.customer_id;
+ if(!customer){
+   const created=await stripe.customers.create({metadata:{theyep:rest}},{idempotencyKey:token('customer:'+rest)});
+   if(created.livemode!==false) throw Error('Invalid mode');
+   customer=created.id;
+   await db('billing_test_customers','POST',{}, {restaurant_id:rest,customer_id:customer});
+ }
+ const locale=['it','pt','en','fr','de','es','pl'].includes(lang)?lang:'auto';
+ const subscriptions=await stripe.subscriptions.list({customer,status:'all',limit:100});
+ if(subscriptions.has_more || subscriptions.data.some(s=>!['canceled','incomplete_expired'].includes(s.status))){
+   const portal=await stripe.billingPortal.sessions.create({customer,return_url:config.origin+'/',locale});
+   return portal.url;
+ }
+ const open=await stripe.checkout.sessions.list({customer,status:'open',limit:10});
+ const existing=open.data.find(s=>s.mode==='subscription' && s.client_reference_id===rest);
+ if(existing)return existing.url;
+ const trialEnd=Math.floor((Date.parse(restaurant.created_at)+14*86400000)/1000);
+ const subscription_data={metadata:{theyep:rest}};
+ if(trialEnd>Date.now()/1000+49*3600) subscription_data.trial_end=trialEnd;
+ else if(trialEnd>Date.now()/1000) throw Error('Trial still running');
+ if(Date.parse(restaurant.paid_until)>Date.now())throw Error('Already paid');
+ const session=await stripe.checkout.sessions.create({
+   customer,locale,mode:'subscription',client_reference_id:rest,
+   line_items:[{price:config.prices[restaurant.plan],quantity:1}],
+   subscription_data,success_url:config.origin+'/',cancel_url:config.origin+'/'
+ },{idempotencyKey:token([rest,restaurant.plan,Math.floor(Date.now()/3600000)].join(':'))});
+ return session.url;
+}
+
+// Only paid invoice lines for the exact customer and subscription can extend access.
+export async function applyInvoice(event,stripe,db,config){
+ if(event.livemode!==false || event.type!=='invoice.paid')return false;
+ const invoice=event.data.object;
+ if(invoice.status!=='paid'||!(invoice.amount_paid>0)||invoice.lines?.has_more)return false;
+ const subscription=invoice.parent?.subscription_details?.subscription;
+ if(!subscription || !invoice.customer || !invoice.id)return false;
+ const lines=invoice.lines.data.filter(line=>line.parent?.subscription_item_details?.subscription===subscription &&
+   !line.parent.subscription_item_details.proration && line.amount>0);
+ if(lines.length!==1)return false;
+ const line=lines[0];
+ const price=line.pricing?.price_details?.price;
+ const plan=Object.keys(config.prices).find(p=>config.prices[p]===price);
+ if(!plan || !Number.isSafeInteger(line.period?.end) || line.period.end*1000<=Date.now())return false;
+ const [owner]=await db('billing_test_customers','GET',{customer_id:'eq.'+invoice.customer,select:'restaurant_id'});
+ if(!owner)return false;
+ const sub=await stripe.subscriptions.retrieve(subscription);
+ if(sub.livemode!==false || sub.customer!==invoice.customer || sub.metadata?.theyep!==owner.restaurant_id ||
+ !['active','trialing'].includes(sub.status) ||
+ !sub.items.data.some(i=>i.price.id===price && i.current_period_end>=line.period.end))return false;
+ return db('rpc/record_renewal','POST',{},{
+   event_id:'stripe-test:'+invoice.id,rid:owner.restaurant_id,new_plan:plan,
+   expiry:new Date(line.period.end*1000).toISOString()
+ });
+}

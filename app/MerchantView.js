@@ -209,8 +209,8 @@ const openWa = (rawPhone, text, errMsg) => {
   let num = (rawPhone || '').replace(/[^0-9]/g, '');
   if (num.startsWith('00')) num = num.slice(2);
   if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
-  if (!num) return alert(errMsg);
-  window.location.href = 'whatsapp://send?phone=' + num + '&text=' + encodeURIComponent(text);
+  if (!/^[1-9][0-9]{6,14}$/.test(num)) return alert(errMsg);
+  window.location.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
 };
 
 export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {

@@ -11,6 +11,11 @@ const run = async (table, method, query = '', body = null, single = false) => {
   }
 };
 
+const mutation = (table, method, body, filters = []) => ({
+  eq: (col, val) => mutation(table, method, body, [...filters, `${encodeURIComponent(col)}=eq.${encodeURIComponent(val)}`]),
+  then: (resolve, reject) => run(table, method, '?' + filters.join('&'), body).then(resolve, reject)
+});
+
 export const supabase = {
   from: (t) => ({
     select: () => ({
@@ -25,7 +30,7 @@ export const supabase = {
       then: (cb) => run(t, 'POST', '', rows).then(cb),
       select: () => ({ single: () => run(t, 'POST', '', rows, true) })
     }),
-    update: (obj) => ({ eq: (col, val) => run(t, 'PATCH', `?${col}=eq.${encodeURIComponent(val)}`, obj) }),
-    delete: () => ({ eq: (col, val) => run(t, 'DELETE', `?${col}=eq.${encodeURIComponent(val)}`) })
+    update: (obj) => mutation(t, 'PATCH', obj),
+    delete: () => mutation(t, 'DELETE', null)
   })
 };

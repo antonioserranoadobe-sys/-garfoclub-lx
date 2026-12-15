@@ -1,4 +1,4 @@
-import {testConfig,provider,paymentLink} from '../billing/service.mjs';
+import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
@@ -144,11 +144,12 @@ export async function POST(req) {
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
         item:input.item||null,note:input.operation==='lunch'?field(input.note,800):null}));
     }
-    if(action==='billing'){
+    if(action==='billing'||action==='billing_summary'){
       check(user?.role==='merchant');
       const config=testConfig();
       if(!config)return fail(503);
       if(!await rpc('take_slot',{k:mac('billing:'+user.rest),maximum:10}))return fail(429);
+      if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest));
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});

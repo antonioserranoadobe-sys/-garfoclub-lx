@@ -71,3 +71,65 @@ export async function applyInvoice(event,stripe,db,config){
    expiry:new Date(line.period.end*1000).toISOString()
  });
 }
+
+// A notification records a fact. Only a verified invoice can change coverage.
+export function classify(event){
+ const obj=event.data?.object;
+ if(event.livemode!==false || !obj || obj.livemode===true)return null;
+ switch(event.type){
+  case 'invoice.payment_failed':return 'failed';
+  case 'customer.subscription.deleted':return 'cancelled';
+  case 'customer.subscription.updated':{
+   const prev=event.data.previous_attributes;
+   if(!prev || !Object.hasOwn(prev,'cancel_at_period_end') || prev.cancel_at_period_end===obj.cancel_at_period_end)return null;
+   return obj.cancel_at_period_end?'scheduled':'resumed';
+  }
+  case 'charge.refunded':
+   if(!(obj.amount_refunded>0))return null;
+   return obj.refunded?'refunded':'partial';
+  default:return null;
+ }
+}
+
+export async function receiveEvent(event,stripe,db,config){
+ if(event.livemode!==false)return false;
+ const obj=event.data?.object;
+ if(!obj || obj.livemode===true || typeof obj.customer!=='string' || !event.id || !Number.isSafeInteger(event.created))return false;
+ let kind=classify(event);
+ if(event.type==='invoice.paid'){
+   const applied=await applyInvoice(event,stripe,db,config);
+   if(!applied){
+     // A previous delivery may have committed the renewal before history was written.
+     if(typeof obj.id!=='string')return false;
+     const [mapping]=await db('billing_test_customers','GET',{customer_id:'eq.'+obj.customer,select:'restaurant_id'});
+     if(!mapping)return false;
+     const [saved]=await db('subscription_events','GET',{restaurant_id:'eq.'+mapping.restaurant_id,event_key:'eq.stripe-test:'+obj.id,select:'event_key'});
+     if(!saved)return false;
+   }
+   kind='paid';
+ }
+ if(!kind)return false;
+ return db('rpc/note_billing_event','POST',{},{
+   eid:event.id,customer:obj.customer,kind,stamp:new Date(event.created*1000).toISOString()
+ });
+}
+
+export async function billingSummary(stripe,db,rest){
+ const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
+ if(!mapping)return {state:'none',history:[]};
+ const history=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,select:'event_kind,occurred_at',order:'occurred_at.desc',limit:6});
+ const list=await stripe.subscriptions.list({customer:mapping.customer_id,status:'all',limit:100});
+ const own=list.data.filter(s=>s.livemode===false && s.customer===mapping.customer_id && s.metadata?.theyep===rest);
+ const current=own.filter(s=>!['canceled','incomplete_expired'].includes(s.status));
+ let state='none';
+ if(current.length>1 || list.has_more)state='review';
+ else if(current.length===0 && own.length)state='cancelled';
+ else if(current.length){
+   const sub=current[0];
+   if(['unpaid','past_due','incomplete'].includes(sub.status))state='failed';
+   else if(sub.cancel_at_period_end||sub.cancel_at)state='scheduled';
+   else if(sub.status==='trialing')state='trial';
+   else state=sub.status==='active'?'active':'review';
+ }
+ return {state,history};
+}

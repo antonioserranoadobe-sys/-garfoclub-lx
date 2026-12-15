@@ -1,5 +1,7 @@
 'use client';
 import {useState} from 'react';
+import {billingLabels} from './billingLabels.mjs';
+import {orderTime} from './format.mjs';
 import {action} from './db';
 import {copy} from './links.mjs';
 
@@ -7,6 +9,15 @@ export default function BrandSettings({restaurant,lang,onChange}) {
   const [logo,setLogo]=useState(restaurant.logo);
   const [color,setColor]=useState(restaurant.color||'#355245');
   const [busy,setBusy]=useState(false);
+  const [report,setReport]=useState(null);
+  const text=billingLabels(lang);
+  async function checkRenewal(){
+    setBusy(true);
+    const {data}=await action('billing_summary');
+    setReport(data||null);
+    setBusy(false);
+    if(!data)alert(words[8]);
+  }
   const labels={
     it:['Prova gratuita','Attivo','Gestisci abbonamento · Test'],
     pt:['Teste gratuito','Ativo','Gerir subscrição · Teste'],
@@ -45,6 +56,16 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     </div>
     <small>{Date.parse(restaurant.until)>Date.now()?words[5]:words[6]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>
     {restaurant.billingTest && <button type="button" className="btn-dark" disabled={busy} onClick={billing}>{labels[2]}</button>}
+    {restaurant.billingTest && <>
+      <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={checkRenewal}>{text.summary}</button>
+      {report && <div role="status" className="stack">
+        <strong>{text[report.state]}</strong>
+        {!!report.history.length && <small>{text.history}</small>}
+        {report.history.map((item,i)=><div className="row-between" key={i}>
+          <span>{text[item.event_kind]}</span><small>{orderTime(item.occurred_at,lang,true)}</small>
+        </div>)}
+      </div>}
+    </>}
     {restaurant.white && <details>
       <summary>{words[10]}</summary>
       <div className="stack">

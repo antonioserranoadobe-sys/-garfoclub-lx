@@ -1,4 +1,4 @@
-import {applyInvoice,provider,testConfig} from '../service.mjs';
+import {receiveEvent,provider,testConfig} from '../service.mjs';
 import {db} from '../../db/store.mjs';
 export async function POST(req){
  const config=testConfig();
@@ -9,7 +9,7 @@ export async function POST(req){
    event=stripe.webhooks.constructEvent(await req.text(),req.headers.get('stripe-signature'),config.secret);
  }catch{return new Response(null,{status:400})}
  try{
-   await applyInvoice(event,stripe,db,config);
+   await receiveEvent(event,stripe,db,config);
    return new Response(null,{status:204});
  }catch{return new Response(null,{status:503})}
 }

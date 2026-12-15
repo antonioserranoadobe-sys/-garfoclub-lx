@@ -48,6 +48,7 @@ export async function POST(req) {
       await req.json();
 
     if (action === 'partner_login') {
+      if (typeof contact !== 'string' || !contact.trim() || typeof pin !== 'string' || !pin.trim()) return NextResponse.json({data:null,error:{message:'Invalid credentials'}},{status:400});
       const { data, error } = await runSb('restaurants', 'GET', '?select=*', null);
       if (error) return NextResponse.json({ data: null, error });
       const clean = (contact || '').trim().toLowerCase();
@@ -112,6 +113,8 @@ export async function POST(req) {
       return NextResponse.json({ data: [], error: { message: 'Unauthorized access' } });
     }
 
+    if (!['clients','restaurants','items','orders','messages'].includes(table) || !['GET','POST','PATCH','DELETE'].includes(method)) return NextResponse.json({data:null,error:{message:'Invalid operation'}},{status:400});
+    if (['PATCH','DELETE'].includes(method) && !/^\?[^&=]+[=]eq\.[^&]+/.test(query || '')) return NextResponse.json({data:null,error:{message:'Missing mutation filter'}},{status:400});
     let res = await runSb(table, method, query, body);
 
     if (res.error && method === 'POST' && Array.isArray(body) && body.length > 0) {
@@ -147,7 +150,7 @@ export async function POST(req) {
     }
 
     let out = single ? (Array.isArray(res.data) ? res.data[0] : res.data) : res.data;
-    if (!out && method === 'POST' && body) {
+    if (!res.error && !out && method === 'POST' && body) {
       const first = Array.isArray(body) ? body[0] : body;
       const { password: _pwd, staff_pin: _pin, ...safeFirst } = first;
       out = safeFirst;

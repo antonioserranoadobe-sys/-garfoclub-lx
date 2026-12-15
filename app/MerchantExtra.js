@@ -1,4 +1,5 @@
 'use client';
+import {euro as formatPrice} from './format.mjs';
 import { copy } from './links.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, X } from 'lucide-react';
@@ -202,7 +203,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
               🍽️ {LUNCH_TITLE[lang] || LUNCH_TITLE.en}
             </div>
             <div className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
-              <span style={{ fontSize: 13 }}><strong>{formatLunchTitle(lunchItem.title, 'lunch_today', lang)}</strong> — {lunchItem.price}€</span>
+              <span style={{ fontSize: 13 }}><strong>{formatLunchTitle(lunchItem.title, 'lunch_today', lang)}</strong> — {formatPrice(lunchItem.price,lang)}</span>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button type="button" onClick={() => openEditModal(lunchItem)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>
                 <button type="button" onClick={() => delItem(lunchItem.id)} style={{ background: '#FEE2E2', color: '#DC2626', padding: 6, borderRadius: 8 }}><Trash2 size={14} /></button>
@@ -220,7 +221,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
               {group.map((it) => (
                 <div key={it.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
                   <span style={{ fontSize: 13 }}>
-                    <strong>{formatLunchTitle(it.title, it.category, lang)}</strong> — {it.category === 'bonus' ? `${it.points_required} pts` : `${it.price}€`}
+                    <strong>{formatLunchTitle(it.title, it.category, lang)}</strong> — {it.category === 'bonus' ? `${it.points_required} pts` : formatPrice(it.price,lang)}
                   </span>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button type="button" onClick={() => openEditModal(it)} style={{ background: '#E0F2FE', color: '#0284C7', padding: 6, borderRadius: 8 }}><Pencil size={14} /></button>

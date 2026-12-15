@@ -1,5 +1,6 @@
 export const T = {
   en: {
+    back: "Back", myOrders: "My orders",
     welcomeAt: "Welcome to", haveVip: "Already a member?",
     invalidRestaurant: "Restaurant unavailable. Scan its QR code again.", passwordConfirm: "Confirm password", passwordMismatch: "Passwords do not match.", preferencePrompt: "Select your preferences (optional)", showPassword: "Show password", hidePassword: "Hide password",
     roleMerchant: 'Restaurant', roleClient: 'Customer', vip: 'VIP CARD',
@@ -29,6 +30,7 @@ export const T = {
     mSavePub: 'Save & Publish', mSaveChanges: 'Save Changes', mPublished: 'Published'
   },
   pt: {
+    back: "Voltar", myOrders: "Os meus pedidos",
     welcomeAt: "Boas-vindas a", haveVip: "Já tem cartão?",
     invalidRestaurant: "Restaurante indisponível. Volte a ler o código QR.", passwordConfirm: "Confirmar palavra-passe", passwordMismatch: "As palavras-passe não coincidem.", preferencePrompt: "Escolha as suas preferências (opcional)", showPassword: "Mostrar palavra-passe", hidePassword: "Ocultar palavra-passe",
     roleMerchant: 'Restaurante', roleClient: 'Cliente', vip: 'CARTÃO VIP',
@@ -58,6 +60,7 @@ export const T = {
     mSavePub: 'Guardar & Publicar', mSaveChanges: 'Guardar Alterações', mPublished: 'Publicados'
   },
   it: {
+    back: "Indietro", myOrders: "I miei ordini",
     welcomeAt: "Benvenuto da", haveVip: "Hai già una carta?",
     invalidRestaurant: "Ristorante non disponibile. Scansiona nuovamente il QR Code.", passwordConfirm: "Conferma password", passwordMismatch: "Le password non coincidono.", preferencePrompt: "Scegli le tue preferenze (facoltativo)", showPassword: "Mostra password", hidePassword: "Nascondi password",
     roleMerchant: 'Ristorante', roleClient: 'Cliente', vip: 'CARTA VIP',
@@ -87,6 +90,7 @@ export const T = {
     mSavePub: 'Salva & Pubblica', mSaveChanges: 'Salva Modifiche', mPublished: 'Pubblicati'
   },
   es: {
+    back: "Volver", myOrders: "Mis pedidos",
     welcomeAt: "Te damos la bienvenida a", haveVip: "¿Ya tienes tarjeta?",
     invalidRestaurant: "Restaurante no disponible. Escanea de nuevo su código QR.", passwordConfirm: "Confirmar contraseña", passwordMismatch: "Las contraseñas no coinciden.", preferencePrompt: "Elige tus preferencias (opcional)", showPassword: "Mostrar contraseña", hidePassword: "Ocultar contraseña",
     roleMerchant: 'Restaurante', roleClient: 'Cliente', vip: 'TARJETA VIP',
@@ -116,6 +120,7 @@ export const T = {
     mSavePub: 'Guardar y Publicar', mSaveChanges: 'Guardar Cambios', mPublished: 'Publicados'
   },
   fr: {
+    back: "Retour", myOrders: "Mes commandes",
     welcomeAt: "Bienvenue chez", haveVip: "Déjà membre ?",
     invalidRestaurant: "Restaurant indisponible. Scannez à nouveau son code QR.", passwordConfirm: "Confirmer le mot de passe", passwordMismatch: "Les mots de passe ne correspondent pas.", preferencePrompt: "Choisissez vos préférences (facultatif)", showPassword: "Afficher le mot de passe", hidePassword: "Masquer le mot de passe",
     roleMerchant: 'Restaurant', roleClient: 'Client', vip: 'CARTE VIP',
@@ -145,6 +150,7 @@ export const T = {
     mSavePub: 'Enregistrer & Publier', mSaveChanges: 'Enregistrer', mPublished: 'Publiés'
   },
   de: {
+    back: "Zurück", myOrders: "Meine Bestellungen",
     welcomeAt: "Willkommen bei", haveVip: "Schon Mitglied?",
     invalidRestaurant: "Restaurant nicht verfügbar. Scannen Sie den QR-Code erneut.", passwordConfirm: "Passwort bestätigen", passwordMismatch: "Die Passwörter stimmen nicht überein.", preferencePrompt: "Wähle deine Vorlieben (optional)", showPassword: "Passwort anzeigen", hidePassword: "Passwort ausblenden",
     roleMerchant: 'Restaurant', roleClient: 'Kunde', vip: 'VIP-KARTE',
@@ -174,6 +180,7 @@ export const T = {
     mSavePub: 'Speichern & Veröffentlichen', mSaveChanges: 'Änderungen speichern', mPublished: 'Veröffentlicht'
   },
   pl: {
+    back: "Wstecz", myOrders: "Moje zamówienia",
     welcomeAt: "Witamy w", haveVip: "Masz już kartę?",
     invalidRestaurant: "Restauracja niedostępna. Zeskanuj ponownie kod QR.", passwordConfirm: "Potwierdź hasło", passwordMismatch: "Hasła nie są identyczne.", preferencePrompt: "Wybierz preferencje (opcjonalnie)", showPassword: "Pokaż hasło", hidePassword: "Ukryj hasło",
     roleMerchant: 'Restauracja', roleClient: 'Klient', vip: 'KARTA VIP',

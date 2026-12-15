@@ -1,4 +1,5 @@
 'use client';
+import {euro as formatPrice,orderTime} from './format.mjs';
 import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
@@ -571,7 +572,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
               <div className="stack" style={{ background: '#EBF2EE', padding: 12, borderRadius: 12, gap: 8 }}>
                 <div className="row-between">
                   <strong style={{ fontSize: 13 }}>{t.tablePay}</strong>
-                  <strong style={{ fontSize: 16, color: '#1C2420' }}>{tableTotal.toFixed(2)}€</strong>
+                  <strong style={{ fontSize: 16, color: '#1C2420' }}>{formatPrice(tableTotal,lang)}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button type="button" onClick={() => setPayMethod('cash')} style={{ flex: 1, padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 700, border: '1px solid #355245', background: payMethod === 'cash' ? '#355245' : '#fff', color: payMethod === 'cash' ? '#fff' : '#355245', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><Banknote size={14} /> {t.cash}</button>
@@ -636,10 +637,10 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
                   <div style={{ fontSize: 13, flex: 1 }}>
                     {tableTag && <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span>}
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
-                    <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name ? `${o.client_name} (${o.client_qr})` : o.client_qr} • {o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+                    <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name || ""} • {orderTime(o.created_at,lang)}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
+                    {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{formatPrice(o.price,lang)}</strong>}
                     {isDone ? (<><span className="pill-pts" style={{ fontSize: 11 }}>{t.completed}</span><button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Archive size={12} /> {t.archiveBtn}</button></>) : (<button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={12} /> {t.markDone}</button>)}
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 'use client';
+import {euro as formatPrice} from './format.mjs';
 import React, { useState, useEffect } from 'react';
 import { Utensils, CheckCircle2, X } from 'lucide-react';
 
@@ -110,7 +111,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
         <div className="card-box stack">
           <div className="row-between">
             <h3 style={{ fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}><Utensils size={16} color="#C06C52"/> {t.execTitle}</h3>
-            <strong style={{ color: '#A6563E', fontSize: 16 }}>€ {Number(lunchItem.price).toFixed(2)}</strong>
+            <strong style={{ color: '#A6563E', fontSize: 16 }}>{formatPrice(lunchItem.price,lang)}</strong>
           </div>
           <div>
             <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step1}</p>

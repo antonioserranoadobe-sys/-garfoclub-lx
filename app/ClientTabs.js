@@ -1,4 +1,5 @@
 'use client';
+import {euro as formatPrice,orderTime} from './format.mjs';
 import React, { useState } from 'react';
 import {
   QrCode,
@@ -252,7 +253,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
             <strong>{formatTitle(it.title, it.category, lang)}</strong>
             {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
             <div className="row-between">
-              {Number(it.price) > 0 && <strong style={{ color: '#C06C52' }}>{it.price}€</strong>}
+              {Number(it.price) > 0 && <strong style={{ color: '#C06C52' }}>{formatPrice(it.price,lang)}</strong>}
               <button type="button" className="btn-dark" onClick={() => placeSingleOrder(it)}>{ui.order}</button>
             </div>
           </div>
@@ -315,7 +316,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                     <small style={{ color: '#5C7F70', fontWeight: 700 }}>{MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
                     {it.description && <div style={{ fontSize: 12, opacity: 0.75 }}>{it.description}</div>}
-                    <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{it.price}€</strong>
+                    <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -351,7 +352,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                 <span style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <ShoppingBag size={16} color="#E3CBB3" /> {cartCount} {ui.itemsLabel} {tableNumber ? `• ${ui.tableLabel} #${tableNumber}` : ''}
                 </span>
-                <strong style={{ fontSize: 16, color: '#E3CBB3' }}>{cartTotal.toFixed(2)}€</strong>
+                <strong style={{ fontSize: 16, color: '#E3CBB3' }}>{formatPrice(cartTotal,lang)}</strong>
               </div>
               <input
                 type="text"
@@ -389,7 +390,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                 <h3>{formatTitle(dishModal.title, dishModal.category, lang)}</h3>
                 {dishModal.description && <p style={{ fontSize: 13 }}>{dishModal.description}</p>}
                 <div className="row-between">
-                  <strong style={{ fontSize: 18, color: '#C06C52' }}>{dishModal.price}€</strong>
+                  <strong style={{ fontSize: 18, color: '#C06C52' }}>{formatPrice(dishModal.price,lang)}</strong>
                   <button
                     type="button"
                     className="btn-dark"
@@ -413,11 +414,11 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
           <div key={o.id} className="card-box row-between">
             <div>
               <strong style={{ whiteSpace: 'pre-line' }}>{o.item_title}</strong>
-              <div style={{ fontSize: 11, opacity: 0.7 }}>{o.created_at ? new Date(o.created_at).toLocaleString() : ''}</div>
+              <div style={{ fontSize: 11, opacity: 0.7 }}>{orderTime(o.created_at,lang,true)}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <span className="pill-pts" style={{ fontSize: 11 }}>{({Pending:t.prep,Completed:t.ready,'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
-              {Number(o.price) > 0 && <div style={{ fontSize: 12, marginTop: 4 }}>{o.price}€</div>}
+              {Number(o.price) > 0 && <div style={{ fontSize: 12, marginTop: 4 }}>{formatPrice(o.price,lang)}</div>}
             </div>
           </div>
         ))

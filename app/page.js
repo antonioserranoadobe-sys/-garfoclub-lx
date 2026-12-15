@@ -7,7 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { copy, registration } from './links.mjs';
 import { action, supabase } from './db';
-import { MerchantPanel } from './MerchantView';
+import { MerchantPanel, BusinessNav } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { entry } from './entry.mjs';
@@ -103,6 +103,8 @@ function GarfoClubAppContent() {
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regEmailConfirm, setRegEmailConfirm] = useState('');
+  const [confirmPwd,setConfirmPwd]=useState('');
+  const [showConfirm,setShowConfirm]=useState(false);
   const [regPwd, setRegPwd] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
@@ -325,6 +327,7 @@ function GarfoClubAppContent() {
       return;
     }
 
+    if(regPwd!==confirmPwd) return setRegError(t.passwordMismatch);
     setIsRegistering(true);
     try {
       
@@ -358,6 +361,7 @@ function GarfoClubAppContent() {
       safeStorage.remove('garfo_is_merchant');
       safeStorage.remove('garfo_device_role');
       setRegPwd('');
+      setConfirmPwd('');
       setClient(data);
       setHasValidQr(false);
       setShowVipForm(false);
@@ -377,7 +381,7 @@ function GarfoClubAppContent() {
     (!tableNumber || showVipForm);
 
   return (
-    <div className="app-shell" style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>
+    <div className={role==="merchant"?"app-shell business":"app-shell"} style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>
       <header className="top-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
@@ -427,7 +431,7 @@ function GarfoClubAppContent() {
         </div>
       </header>
 
-      <InstallBanner lang={lang} />
+      {role!=='merchant' && <InstallBanner lang={lang} />}
       <main>
         {role === 'partner' && (
           <PartnerPortal key={staffTarget} target={staffTarget}
@@ -445,6 +449,7 @@ function GarfoClubAppContent() {
               if (name) safeStorage.set('garfo_rest_name', name);
               setRestId(id);
               setRestName(name || '');
+              window.history.replaceState(window.history.state,'','/');
               setRole('merchant');
               setTab('home');
               loadAll(null, id);
@@ -453,7 +458,7 @@ function GarfoClubAppContent() {
         )}
 
         {shouldShowVipRegistration && (
-          <form onSubmit={registerClient} className="card-box stack">
+          <form onSubmit={registerClient} className="card-box stack vip-registration">
             {tableNumber && (
               <button
                 type="button"
@@ -463,11 +468,10 @@ function GarfoClubAppContent() {
                 <ArrowLeft size={16} /> {t?.backToMenu || 'Torna al Menu'}
               </button>
             )}
-            <button type="button" className="btn-role" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{copy[lang][7]}</button>
-            <h2>{t?.welcome || 'Benvenuto'} — {restName}</h2>
+            <div className="welcome-vip"><small>{t.vip}</small><h1>{t.welcomeAt} {restName}</h1></div>
 
             <input
-              value={regName}
+              autoComplete="name" value={regName}
               onChange={(e) => setRegName(e.target.value)}
               placeholder={t.fullName || 'Nome'}
               required
@@ -483,7 +487,7 @@ function GarfoClubAppContent() {
               </select>
               <input
                 type="tel"
-                value={regPhone}
+                autoComplete="tel-national" value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
                 placeholder={t?.phonePlaceholder || 'Telefono'}
                 required
@@ -492,7 +496,7 @@ function GarfoClubAppContent() {
 
             <input
               type="email"
-              value={regEmail}
+              autoComplete="email" value={regEmail}
               onChange={(e) => {
                 setRegEmail(e.target.value);
                 if (regError) setRegError('');
@@ -514,7 +518,7 @@ function GarfoClubAppContent() {
             <div className="pwd-row">
               <input
                 type={showRegPwd ? 'text' : 'password'}
-                minLength={8} value={regPwd}
+                autoComplete="new-password" minLength={8} value={regPwd}
                 onChange={(e) => setRegPwd(e.target.value)}
                 placeholder={t?.pwdPlaceholder || 'Password'}
                 required
@@ -524,16 +528,25 @@ function GarfoClubAppContent() {
               </button>
             </div>
 
-            <input
-              type="date"
+            <div className="pwd-row">
+              <input type={showConfirm?'text':'password'} value={confirmPwd} autoComplete="new-password"
+                onChange={e=>{setConfirmPwd(e.target.value);setRegError('')}} required minLength={8} placeholder={t.passwordConfirm}/>
+              <button type="button" aria-label={showConfirm?t.hidePassword:t.showPassword} onClick={()=>setShowConfirm(!showConfirm)}>
+                {showConfirm?<EyeOff size={16}/>:<Eye size={16}/>}
+              </button>
+            </div>
+            <label htmlFor="vip-bday">{t.dob}</label>
+            <input id="vip-bday" autoComplete="bday"
+              type="date" 
               value={regBday}
               onChange={(e) => setRegBday(e.target.value)}
             />
 
+            <strong>{t.preferencePrompt}</strong>
             <div className="seg-row">
               {['Almoco', 'Aperitivo', 'Jantar'].map((seg) => (
                 <button
-                  key={{Almoco:t.segLunch,Aperitivo:t.segAperitivo,Jantar:t.segDinner}[seg]}
+                  key={seg} aria-pressed={regSegments.includes(seg)}
                   type="button"
                   onClick={() => toggleSeg(seg)}
                   className={regSegments.includes(seg) ? 'active' : ''}
@@ -544,7 +557,7 @@ function GarfoClubAppContent() {
             </div>
 
             {regError && (
-              <p style={{ color: '#ef4444', fontSize: 13, fontWeight: 'bold', margin: 0 }}>
+              <p role="alert" style={{ color: '#af3025', fontSize: 13, fontWeight: 'bold', margin: 0 }}>
                 {regError}
               </p>
             )}
@@ -552,6 +565,7 @@ function GarfoClubAppContent() {
             <button type="submit" className="btn-qr" disabled={isRegistering}>
               {isRegistering ? (t?.loading || 'Attivazione...') : (t?.activateVip || 'Attiva VIP')}
             </button>
+            <button type="button" className="btn-role vip-login" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{t.haveVip} {copy[lang][7]}</button>
           </form>
         )}
 
@@ -644,15 +658,15 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'client' && client && tab === 'card' && (
-          <div className="card-box stack">
-            <button type="button" onClick={() => setTab('home')}>
-              <ArrowLeft size={18} />
+          <div className="card-box stack vip-pass">
+            <button className="btn-role" type="button" onClick={() => setTab('home')}>
+              <ArrowLeft size={18} /> {restName}
             </button>
             <h2>{t?.cardTitle || 'La tua Card'}</h2>
             {client?.qr_code ? (
               <QRCodeSVG value={String(client.qr_code)} includeMargin size={210} fgColor="#1C2420" />
             ) : null}
-            <p>{client?.qr_code || ''}</p>
+            <strong>{client.full_name}</strong>
             <p>
               {t?.bal || 'Saldo'}: {client?.points ?? 0} {t?.pts || 'pt'} | {t?.segLunch || 'Pranzo'}: {client?.lunch_stamps ?? 0}/5
             </p>
@@ -685,7 +699,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'merchant' && tab !== 'chat' && (
-          <MerchantPanel key={restId} restaurant={restaurant} onBrand={setRestaurant}
+          <MerchantPanel tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
             restId={restId}
             restName={restName}
             onSwitchRestaurant={id=>askPin(id)}
@@ -704,6 +718,8 @@ function GarfoClubAppContent() {
           />
         )}
       </main>
+      {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner lang={lang}/></div>}
+      {role==='merchant' && <BusinessNav lang={lang} tab={tab} setTab={setTab}/>}
     </div>
   );
 }

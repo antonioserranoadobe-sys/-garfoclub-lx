@@ -215,10 +215,8 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
           const group = items.filter((i) => i.category === k);
           if (group.length === 0) return null;
           return (
-            <div key={k} className="stack" style={{ gap: 6 }}>
-              <div className="c-sage-light" style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 700 }}>
-                {CATS[k][lang] || CATS[k].en}
-              </div>
+            <details key={k} className="menu-group">
+              <summary>{CATS[k][lang] || CATS[k].en} <b>{group.length}</b></summary>
               {group.map((it) => (
                 <div key={it.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
                   <span style={{ fontSize: 13 }}>
@@ -230,7 +228,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
                   </div>
                 </div>
               ))}
-            </div>
+            </details>
           );
         })}
       </div>

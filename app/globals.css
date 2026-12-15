@@ -117,3 +117,38 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .dashboard [hidden] {display:none}
 .printable-qr {line-height:0;background:#fff;border-radius:12px;padding:8px;max-width:100%}
 .printable-qr svg {max-width:100%;height:auto}
+
+.business main {padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.business-nav {position:fixed;z-index:25;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dfe7df;box-shadow:0 -6px 24px #172e2309}
+.business-nav button {background:none;color:#4a6056;min-height:58px;display:grid;place-items:center;align-content:center;gap:6px;border-radius:13px;font-size:clamp(10px,2.7vw,12px);font-weight:600;overflow-wrap:anywhere}
+.business-nav [aria-current] {background:var(--brand);color:white}
+.business-name,.welcome-vip small {font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#537365}
+.business-name {display:block;margin-bottom:5px}
+.metrics,.business-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metrics button {padding:14px 4px 12px;color:#2c493d;background:white;border-radius:16px;border:1px solid #dce5df;display:flex;align-items:center;flex-direction:column;gap:6px;font-size:12px;overflow-wrap:anywhere}
+.metrics button:first-child {color:white;background:var(--brand)}
+.metrics b {font-weight:650;font-size:26px}
+.business-tools {grid-template-columns:1fr 1fr}
+.business-tools button {border-radius:13px;display:flex;justify-content:center;align-items:center;gap:8px;padding:8px;color:#284a39;background:#dce9e1;font-weight:650}
+.business-tools button:first-child {background:#f4e3d8;color:#853d28}
+#live-orders {scroll-margin-top:94px}
+.menu-group summary {background:#e5eee8;border-radius:10px;padding:12px;font-size:14px}
+.menu-group summary b {float:right}
+.vip-registration {gap:11px;padding:18px}
+.vip-registration input,.vip-registration select {margin:0;min-height:46px;font-size:16px}
+.vip-registration label,.vip-registration strong {font-size:13px;color:#385748;margin-top:3px}
+.vip-registration .seg-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.vip-registration .seg-row button {padding:6px 2px;font-size:12px;overflow-wrap:anywhere}
+.vip-registration .btn-role {align-self:flex-end}
+.vip-registration [type=submit] {font-size:16px;min-height:50px}
+.vip-registration .pwd-row {position:relative}
+.vip-registration .pwd-row input {padding-right:46px}
+.vip-registration .pwd-row button {position:absolute;right:2px;background:none}
+.welcome-vip {order:-1}
+.welcome-vip h1 {font-size:24px;letter-spacing:-.7px;margin-top:6px}
+.vip-pass {align-items:center;text-align:center;padding:22px}
+.vip-pass svg {max-width:100%}
+.vip-preferences {font-size:14px;margin-top:8px}
+.vip-registration .vip-login {align-self:center;background:none;text-decoration:underline}
+.business-install {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.business:has(.business-install) main {padding-bottom:18px}

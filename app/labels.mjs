@@ -9,7 +9,8 @@ const labels={
 };
 export function labelsFor(lang){
  const [orders,hall,menu,clients,table,language,password,toggle,phone,plan,refresh,dashboard]=labels[lang]||labels.en;
- return {orders,hall,menu,clients,table,language,password,toggle,phone,plan,refresh,dashboard};
+ const search={it:'Cerca per nome, telefono o QR',pt:'Pesquisar por nome, telefone ou QR',en:'Search by name, phone or QR',fr:'Rechercher par nom, téléphone ou QR',de:'Name, Telefon oder QR suchen',es:'Buscar por nombre, teléfono o QR',pl:'Szukaj po nazwie, telefonie lub QR'}[lang]||'Search';
+ return {search,orders,hall,menu,clients,table,language,password,toggle,phone,plan,refresh,dashboard};
 }
 export function darkBrand(hex){
  if(!/^#[\da-f]{6}$/i.test(hex)) return '#355245';

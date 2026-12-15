@@ -36,3 +36,11 @@ test('dashboard translations and header contrast for light custom themes',()=>{
  assert.equal(darkBrand('invalid'),'#355245');
  assert.notEqual(darkBrand('#ffffff'),'#ffffff');
 });
+
+test('VIP registration has localized confirmation and preferences in every language',async()=>{
+ const {T}=await import('../app/lang.js');
+ const languages=['pt','it','en','fr','de','es','pl'];
+ for(const key of ['welcomeAt','haveVip','passwordConfirm','passwordMismatch','preferencePrompt','segLunch','segAperitivo','segDinner']){
+   for(const lang of languages)assert.ok(T[lang][key]?.trim(),lang+' '+key);
+ }
+});

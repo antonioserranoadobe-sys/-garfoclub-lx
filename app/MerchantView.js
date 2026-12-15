@@ -1,8 +1,8 @@
 'use client';
 import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
-import { BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
-import { whatsapp,restaurantLinks } from './links.mjs';
+import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
+import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import { supabase } from './db';
@@ -214,14 +214,26 @@ const openWa = (rawPhone, text, errMsg) => {
   window.location.assign(link);
 };
 
-export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
+export function BusinessNav({lang,tab,setTab}){
+  const l=labelsFor(lang);
+  const items=[['home',l.dashboard,LayoutDashboard],['hall',l.hall,Utensils],['menu',l.menu,BookOpen],['clients',l.clients,Users],['wa','WhatsApp',MessageCircle]];
+  return <nav className="business-nav" aria-label="TheYep Business">
+    {items.map(([id,title,Icon])=><button type="button" key={id} data-section={id}
+      aria-current={tab===id?'page':undefined} onClick={()=>{setTab(id);window.scrollTo(0,0)}}>
+      <Icon size={21}/>{id==='home'?'TheYep':title}
+    </button>)}
+  </nav>;
+}
+
+export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
   const [restCountry, setRestCountry] = useState('PT');
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
-  const [section,setSection]=useState('orders');
+  const section=tab==='home'?'orders':tab;
+  const [search,setSearch]=useState('');
   const label=labelsFor(lang);
   const [qrTableNum, setQrTableNum] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -229,7 +241,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
   const [euro, setEuro] = useState('15');
   const [segFilter, setSegFilter] = useState('ALL');
   const [waText, setWaText] = useState(`${t.defaultWa} ${restName}!`);
-  const [hallOpen, setHallOpen] = useState(false);
+
   const [activeZone, setActiveZone] = useState('z1');
   const [zoneNames, setZoneNames] = useState({});
   const [floorTables, setFloorTables] = useState([]);
@@ -424,19 +436,26 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
     if (!activeClient) return;
     const pts = Math.round(parseFloat(euro) || 0);
     const newPts = activeClient.points + pts;
-    await supabase.from('clients').update({ points: newPts, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
+    const {data,error}=await supabase.from('clients').update({ points: newPts, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
+    if(error||!data?.length) return alert(copy[lang][8]);
     setActiveClient({ ...activeClient, points: newPts }); loadClients();
     alert(`+${pts} ${t.ptsAdded} ${activeClient.full_name}!`);
   };
   const addLunchStamp = async () => {
     if (!activeClient) return;
     const next = activeClient.lunch_stamps >= 5 ? 0 : activeClient.lunch_stamps + 1;
-    await supabase.from('clients').update({ lunch_stamps: next, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
+    const {data,error}=await supabase.from('clients').update({ lunch_stamps: next, last_visit: new Date().toISOString() }).eq('id', activeClient.id);
+    if(error||!data?.length) return alert(copy[lang][8]);
     setActiveClient({ ...activeClient, lunch_stamps: next }); loadClients();
     alert(next === 0 ? t.freeLunch : `${t.lunchStamp} (${next}/5)!`);
   };
 
-  if (hallOpen) {
+  useEffect(()=>{
+    setScanOpen(false);
+    if(tab==='wa'||tab==='clients') loadClients();
+    if(tab!=='hall'){setSelectedTable(null);setMergeMode(false);setMergeList([])}
+  },[tab]);
+  if (tab==='hall') {
     const zoneTables = floorTables.filter(tb => (tb.zone || 'z1') === activeZone);
     const activeTblObj = floorTables.find(tb => tb.id === selectedTable);
     const tblOrders = activeTblObj ? orders.filter((o) => activeTblObj.members.includes(extractOrderTable(o))) : [];
@@ -453,7 +472,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
     return (
       <div className="stack">
         <div className="row-between">
-          <button type="button" onClick={() => { setSelectedTable(null); setMergeMode(false); setMergeList([]); setHallOpen(false); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: 0, cursor: 'pointer' }}>
+          <button type="button" onClick={() => { setSelectedTable(null); setMergeMode(false); setMergeList([]); setTab('home'); }} style={{ background: 'transparent', border: 'none', color: '#555', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, padding: 0, cursor: 'pointer' }}>
             <ChevronLeft size={16} /> {t.backBtn}
           </button>
           <strong style={{ fontSize: 14, color: '#1C2420' }}>🪑 {t.hallBtn} ({floorTables.length})</strong>
@@ -572,31 +591,24 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
-  const sections=[
-    ['orders',label.orders,ShoppingBag],['hall',label.hall,Utensils],['menu',label.menu,BookOpen],
-    ['clients',label.clients,Users],['qr','QR',QrCode],['wa','WhatsApp',MessageCircle]
-  ];
-  function openSection(id){
-    if(id==='hall') return setHallOpen(true);
-    setScanOpen(false);
-    setSection(id);
-    if(id==='clients'||id==='wa') loadClients();
-    if(id==='orders') loadOrders();
-  }
+  const matching=clients.filter(c=>[c.full_name,c.phone,c.qr_code].some(v=>String(v||'').toLocaleLowerCase(lang).includes(search.trim().toLocaleLowerCase(lang))));
+  const titles={orders:label.dashboard,menu:label.menu,clients:label.clients,wa:'WhatsApp',qr:'QR'};
   return (
     <div className="stack dashboard">
       <div className="stack">
         <div className="row-between">
-          <h1>{label.dashboard}</h1>
-          <button type="button" className="refresh" aria-label={label.refresh} onClick={()=>{loadClients();loadOrders()}}><RefreshCw size={17}/></button>
+          <div><small className="business-name">TheYep Business</small><h1>{titles[section]}</h1></div>
+          <button type="button" className="refresh" aria-label={label.refresh} onClick={()=>{loadClients();loadOrders();reloadItems()}}><RefreshCw size={17}/></button>
         </div>
-        <nav className="shortcuts" aria-label={label.dashboard}>
-          {sections.map(([id,title,Icon])=><button type="button" key={id} data-section={id}
-            aria-pressed={section===id} onClick={()=>openSection(id)}>
-            <Icon size={21}/><span>{title}</span>
-            {id==='orders' && orders.length>0 && <b>{orders.length}</b>}
-          </button>)}
-        </nav>
+        {section==='orders' && <div className="metrics">
+          <button onClick={()=>document.getElementById('live-orders')?.scrollIntoView()}><ShoppingBag size={18}/><b>{orders.length}</b>{label.orders}</button>
+          <button onClick={()=>setTab('hall')}><Utensils size={18}/><b>{floorTables.length}</b>{label.hall}</button>
+          <button onClick={()=>setTab('clients')}><Users size={18}/><b>{clients.length}</b>{label.clients}</button>
+        </div>}
+        <div className="business-tools">
+          <button data-section="qr" onClick={()=>setTab(section==='qr'?'home':'qr')}><QrCode size={18}/> {section==='qr'?t.hideQr:t.showQr}</button>
+          <button onClick={()=>setTab('chat')}><MessageCircle size={18}/> {t.openChat}</button>
+        </div>
         {myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
@@ -605,7 +617,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
       </div>
 
       {section==='orders' && <>
-      <div className="card-box stack">
+      <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
           <button type="button" onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) playOrderBell(); }} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 8, background: soundEnabled ? '#EBF2EE' : '#eee', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -662,13 +674,15 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
       {section==='clients' && <div className="card-box stack">
         <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? t.closeCam : t.scanClient}</button>
         {scanOpen && <QrScanner lang={lang} onScan={handleScanCode} />}
+        <input type="search" value={search} placeholder={label.search} onChange={e=>{setSearch(e.target.value);setActiveClient(null)}}/>
         <select onChange={e => setActiveClient(clients.find(c => c.id === e.target.value))} value={activeClient?.id || ''}>
-          <option value="">-- {t.selectClient} ({clients.length}) --</option>
-          {clients.map(c => <option key={c.id} value={c.id}>{c.full_name} ({c.qr_code})</option>)}
+          <option value="">-- {t.selectClient} ({matching.length}) --</option>
+          {matching.map(c => <option key={c.id} value={c.id}>{c.full_name} · {c.points} {t.pts}</option>)}
         </select>
         {activeClient && (
           <div className="c-sage-light" style={{ padding: 12, borderRadius: 12 }}>
             <strong>{activeClient.full_name}</strong> — {t.pts}: <strong>{activeClient.points}</strong> | {t.lunches}: <strong>{activeClient.lunch_stamps}/5</strong>
+            <p className="vip-preferences">{(activeClient.segments||[]).map(k=>({Almoco:t.segLunch,Aperitivo:t.segAperitivo,Jantar:t.segDinner})[k]||k).join(' · ')}</p>
             <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
               <input type="number" value={euro} onChange={e => setEuro(e.target.value)} style={{ width: 65, marginTop: 0 }} />
               <button onClick={addPoints} className="btn-dark">{t.addPts}</button>
@@ -699,7 +713,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
         })}
       </div>}
 
-      <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.openChat}</button>
+
     </div>
   );
 }

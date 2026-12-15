@@ -149,7 +149,7 @@ export async function POST(req) {
       const config=testConfig();
       if(!config)return fail(503);
       if(!await rpc('take_slot',{k:mac('billing:'+user.rest),maximum:10}))return fail(429);
-      if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest));
+      if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest,config));
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});

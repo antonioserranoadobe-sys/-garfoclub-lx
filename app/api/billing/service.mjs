@@ -94,7 +94,19 @@ export function classify(event){
 export async function receiveEvent(event,stripe,db,config){
  if(event.livemode!==false)return false;
  const obj=event.data?.object;
- if(!obj || obj.livemode===true || typeof obj.customer!=='string' || !event.id || !Number.isSafeInteger(event.created))return false;
+ if(!obj || obj.livemode===true || !event.id || !Number.isSafeInteger(event.created))return false;
+ if(['charge.dispute.created','charge.dispute.closed'].includes(event.type)){
+   const id=typeof obj.charge==='string'?obj.charge:obj.charge?.id;
+   if(!id)return false;
+   const charge=await stripe.charges.retrieve(id);
+   if(charge.livemode!==false || charge.id!==id || typeof charge.customer!=='string')return false;
+   const kind=event.type==='charge.dispute.created'?'disputed':
+     ['won','lost'].includes(obj.status)?obj.status:'closed';
+   return db('rpc/note_billing_event','POST',{},{
+     eid:event.id,customer:charge.customer,kind,stamp:new Date(event.created*1000).toISOString()
+   });
+ }
+ if(typeof obj.customer!=='string')return false;
  let kind=classify(event);
  if(event.type==='invoice.paid'){
    const applied=await applyInvoice(event,stripe,db,config);
@@ -110,14 +122,13 @@ export async function receiveEvent(event,stripe,db,config){
  }
  if(!kind)return false;
  return db('rpc/note_billing_event','POST',{},{
-   eid:event.id,customer:obj.customer,kind,stamp:new Date(event.created*1000).toISOString()
+   eid:kind==='paid'?'paid:'+obj.id:event.id,customer:obj.customer,kind,stamp:new Date(event.created*1000).toISOString()
  });
 }
 
-export async function billingSummary(stripe,db,rest){
+export async function billingSummary(stripe,db,rest,config){
  const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
  if(!mapping)return {state:'none',history:[]};
- const history=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,select:'event_kind,occurred_at',order:'occurred_at.desc',limit:6});
  const list=await stripe.subscriptions.list({customer:mapping.customer_id,status:'all',limit:100});
  const own=list.data.filter(s=>s.livemode===false && s.customer===mapping.customer_id && s.metadata?.theyep===rest);
  const current=own.filter(s=>!['canceled','incomplete_expired'].includes(s.status));
@@ -131,5 +142,21 @@ export async function billingSummary(stripe,db,rest){
    else if(sub.status==='trialing')state='trial';
    else state=sub.status==='active'?'active':'review';
  }
+ // Recover a missed paid invoice on explicit refresh. Never take the invoice ID from the browser.
+ if(config && current.length===1 && !list.has_more && current[0].status==='active'){
+   const sub=current[0];
+   const invoices=await stripe.invoices.list({customer:mapping.customer_id,subscription:sub.id,status:'paid',limit:10});
+   for(const inv of invoices.data){
+     if(inv.livemode!==false || inv.customer!==mapping.customer_id ||
+       inv.parent?.subscription_details?.subscription!==sub.id || !inv.id ||
+       !Number.isSafeInteger(inv.status_transitions?.paid_at) || !(inv.amount_paid>0))continue;
+     if(!inv.lines?.data?.some(l=>l.period?.end> Date.now()/1000 && l.amount>0 && !l.parent?.subscription_item_details?.proration))continue;
+     const [record]=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,event_id:'eq.paid:'+inv.id,select:'event_id'});
+     if(!record)await receiveEvent({id:'recovery:'+inv.id,livemode:false,type:'invoice.paid',
+       created:inv.status_transitions.paid_at,data:{object:inv}},stripe,db,config);
+     break;
+   }
+ }
+ const history=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,select:'event_kind,occurred_at',order:'occurred_at.desc',limit:6});
  return {state,history};
 }

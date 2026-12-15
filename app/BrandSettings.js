@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {billingLabels} from './billingLabels.mjs';
 import {orderTime} from './format.mjs';
-import {action} from './db';
+import {action,supabase} from './db';
 import {copy} from './links.mjs';
 
 export default function BrandSettings({restaurant,lang,onChange}) {
@@ -14,6 +14,10 @@ export default function BrandSettings({restaurant,lang,onChange}) {
   async function checkRenewal(){
     setBusy(true);
     const {data}=await action('billing_summary');
+    if(data){
+      const updated=await supabase.from('restaurants').select().eq('id',restaurant.id).maybeSingle();
+      if(updated.data?.plan)onChange(updated.data);
+    }
     setReport(data||null);
     setBusy(false);
     if(!data)alert(words[8]);

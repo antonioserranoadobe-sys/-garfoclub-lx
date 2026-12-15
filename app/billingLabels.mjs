@@ -8,7 +8,17 @@ const values={
  de:['Verlängerung prüfen','Kein Abo','Automatische Verlängerung','Testphase','Kündigung zum Laufzeitende','Abo beendet','Zahlung prüfen','Prüfung erforderlich','Verlängerung reaktiviert','Teilerstattung','Vollständige Erstattung','Rechnung bezahlt','Letzte Aktivitäten'],
  pl:['Sprawdź odnowienie','Brak subskrypcji','Automatyczne odnowienie','Okres próbny','Anulowanie na koniec okresu','Subskrypcja zakończona','Sprawdź płatność','Wymagana weryfikacja','Wznowiono odnowienie','Częściowy zwrot','Pełny zwrot','Faktura opłacona','Ostatnie operacje']
 };
+const disputes={
+ it:['Contestazione aperta','Contestazione vinta','Contestazione persa','Contestazione chiusa'],
+ pt:['Contestação aberta','Contestação ganha','Contestação perdida','Contestação encerrada'],
+ en:['Dispute opened','Dispute won','Dispute lost','Dispute closed'],
+ es:['Disputa abierta','Disputa ganada','Disputa perdida','Disputa cerrada'],
+ fr:['Litige ouvert','Litige gagné','Litige perdu','Litige clos'],
+ de:['Streitfall eröffnet','Streitfall gewonnen','Streitfall verloren','Streitfall geschlossen'],
+ pl:['Spór otwarty','Spór wygrany','Spór przegrany','Spór zamknięty']
+};
 export function billingLabels(lang){
  const list=values[lang]||values.en;
- return Object.fromEntries(keys.map((key,i)=>[key,list[i]]));
+ const [disputed,won,lost,closed]=disputes[lang]||disputes.en;
+ return {...Object.fromEntries(keys.map((key,i)=>[key,list[i]])),disputed,won,lost,closed};
 }

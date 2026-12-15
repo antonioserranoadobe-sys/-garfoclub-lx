@@ -36,7 +36,7 @@ test('test history blocks public reads, deduplicates notices and ignores unmappe
  const pg=new PGlite();
  try{
  await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create table restaurants(id text primary key);insert into restaurants values('a'),('b')");
- for(const name of ['20261215220000_billing_test','20261215223000_billing_history'])await pg.exec(readFileSync('supabase/migrations/'+name+'.sql','utf8'));
+ for(const name of ['20261215220000_billing_test','20261215223000_billing_history','20261215230000_disputes'])await pg.exec(readFileSync('supabase/migrations/'+name+'.sql','utf8'));
  for(const role of ['anon','authenticated']){
   await pg.exec('set role '+role);
   await assert.rejects(pg.query('select * from billing_test_history'),{code:'42501'});
@@ -53,4 +53,40 @@ test('test history blocks public reads, deduplicates notices and ignores unmappe
 });
 test('seven billing translations',()=>{
  for(const lang of ['pt','it','en','fr','de','es','pl'])assert.ok(Object.values(billingLabels(lang)).every(Boolean));
+});
+
+test('disputes use the Stripe charge owner and never change paid coverage',async()=>{
+ const stripe={charges:{retrieve:async id=>({id,livemode:false,customer:'owner'})}};
+ for(const [type,status,expected] of [['created','needs_response','disputed'],['closed','won','won'],['closed','lost','lost'],['closed','warning_closed','closed']]){
+   const e=event('charge.dispute.'+type,{charge:'charge',customer:'other',status});
+   assert.equal(await receiveEvent(e,stripe,async(path,m,q,d)=>{
+     assert.equal(path,'rpc/note_billing_event');assert.equal(d.customer,'owner');return d.kind;
+   }),expected);
+ }
+});
+
+test('manual recovery and a delayed webhook record a single renewal and one payment notice',async()=>{
+ const end=Math.floor(Date.now()/1000)+86400;
+ const sub={id:'sub',status:'active',customer:'test',metadata:{theyep:'a'},livemode:false,items:{data:[{price:{id:'price'},current_period_end:end}]}};
+ const invoice={id:'invoice',livemode:false,customer:'test',status:'paid',amount_paid:10,status_transitions:{paid_at:end-86400},parent:{subscription_details:{subscription:'sub'}},lines:{data:[{amount:10,parent:{subscription_item_details:{subscription:'sub',proration:false}},pricing:{price_details:{price:'price'}},period:{end}}]}};
+ const stripe={subscriptions:{list:async()=>({data:[sub]}),retrieve:async()=>sub},invoices:{list:async()=>({data:[{...invoice,customer:'other',id:'foreign'},invoice]})}};
+ const entries=new Set(),payments=new Set();
+ const db=async(path,m,q,d)=>{
+   if(path==='billing_test_customers')return [{restaurant_id:'a',customer_id:'test'}];
+   if(path==='billing_test_history')return Array.from(entries);
+   if(path==='subscription_events')return Array.from(payments);
+   if(path==='rpc/record_renewal'){
+     assert.equal(d.rid,'a');assert.equal(d.event_id,'stripe-test:invoice');
+     if(payments.has(d.event_id))return false;
+     payments.add(d.event_id);return true;
+   }
+   assert.equal(path,'rpc/note_billing_event');
+   entries.add(d.eid);return true;
+ };
+ const config={prices:{pro:'price'}};
+ await billingSummary(stripe,db,'a',config);
+ await billingSummary(stripe,db,'a',config);
+ await receiveEvent(event('invoice.paid',invoice),stripe,db,config);
+ assert.deepEqual([...entries],['paid:invoice']);
+ assert.equal(payments.size,1);
 });

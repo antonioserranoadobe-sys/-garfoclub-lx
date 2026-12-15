@@ -27,11 +27,16 @@ function session(data,user) {
 async function login(input) {
   const merchant=input.action==='partner_login';
   const contact=merchant?field(input.contact):phone(input.phone);
+  if(merchant && input.target) check(input.target===contact);
   const secret=field(merchant?input.pin:input.password,256);
   if(!await rpc('take_slot',{k:mac('login:'+contact.toLowerCase()),maximum:8})) return fail(429);
   const table=merchant?'restaurants':'clients';
   const column=merchant?'staff_pin':'password';
-  const candidates=merchant?await rpc('partner_candidates',{contact}):
+  const candidates=merchant
+    ? input.target
+      ? await db('restaurants','GET',{id:eq(input.target),select:'id,name,staff_pin'})
+      : await rpc('partner_candidates',{contact})
+    :
     await db(table,'GET',{phone:eq(contact),select:clientCols+',password',limit:5,
       ...(input.rest?{restaurant_id:eq(input.rest)}:{})});
   for(const row of candidates) {
@@ -126,7 +131,7 @@ export async function POST(req) {
     if(action==='logout') return session(null,null);
     mac('config');
     const user=verify(req.cookies.get('theyep')?.value);
-    if(action==='session') return reply(user?{role:user.role,rest:user.rest}:null);
+    if(action==='session') return reply(user?{role:user.role,rest:user.rest,qr:user.role==='client'?user.qr:undefined}:null);
     if(action?.endsWith('_login') || method==='POST' || action==='vip') {
       const ip=req.headers.get('x-real-ip') || 'local';
       const sensitive=action?.endsWith('_login') || ['clients','restaurants'].includes(table);

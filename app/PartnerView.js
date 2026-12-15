@@ -89,9 +89,9 @@ const PT_TEXT = {
     gateErr: 'Nieprawidłowy numer WhatsApp lub hasło!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
   }
 };
-export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
-  const [tab, setTab] = useState('register');
-  const [contact, setContact] = useState('');
+export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClient }) {
+  const [tab, setTab] = useState(target?'login':'register');
+  const [contact, setContact] = useState(target);
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -104,11 +104,11 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'partner_login', contact, pin }),
+        body: JSON.stringify({ action: 'partner_login', contact, pin, target }),
       });
       const { data: found, error } = await res.json();
       setLoading(false);
-      if (error) return alert(t.errNotFound);
+      if (error) {setPin('');return alert(t.errNotFound);}
       if (!found) return alert(t.errNotFound);
       localStorage.setItem('garfo_rest_id', found.id);
       localStorage.setItem('garfo_rest_name', found.name);
@@ -139,7 +139,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
           <Smartphone size={14} /> {t.heroTip}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
+      {!target && <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           onClick={() => setTab('register')}
@@ -154,7 +154,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
         >
           {t.tabLogin}
         </button>
-      </div>
+      </div>}
       {tab === 'register' ? (
         <SetupRestaurant lang={lang} onComplete={onLoginSuccess} />
       ) : (
@@ -165,7 +165,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
           <input
             type="text"
             placeholder={t.loginPlaceholder}
-            value={contact}
+            readOnly={Boolean(target)} autoComplete="username" value={contact}
             onChange={(e) => setContact(e.target.value)}
             required
           />
@@ -173,7 +173,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
             <input
               type={showPin ? 'text' : 'password'}
               placeholder="Password"
-              value={pin}
+              autoComplete="current-password" value={pin}
               onChange={(e) => setPin(e.target.value)}
               style={{ paddingRight: 38, marginTop: 0 }}
               required

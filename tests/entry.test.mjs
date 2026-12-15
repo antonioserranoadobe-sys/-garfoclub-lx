@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {entry} from '../app/entry.mjs';
+import {filters,scope} from '../app/api/db/access.mjs';
+const a={role:'client',rest:'alpha',qr:'card-a'};
+const saved={rest:'alpha',table:'5',tableRest:'alpha'};
+const open=(query,path='',session=a)=>entry(new URLSearchParams(query),path,saved,session);
+test('a restaurant scan clears the previous table and foreign VIP card',()=>{
+  assert.deepEqual(open('?r=beta'),{rest:'beta',explicit:'beta',table:'',qr:''});
+  assert.equal(open('?r=alpha&tavolo=7','beta').qr,'');
+  assert.equal(open('?r=alpha').table,'');
+  assert.equal(open('').table,'5');
+  for(const key of ['table','tavolo','t']) assert.equal(open('?'+key+'=6','beta').table,'6');
+});
+test('client identity comes from a signed session, never a URL or merchant session',()=>{
+  assert.equal(open('?qr=other').qr,'card-a');
+  assert.equal(open('?qr=card-a','',null).qr,'');
+  assert.equal(open('?c=card-a','',{role:'merchant',rest:'alpha'}).qr,'');
+});
+test('merchant changes always include the current restaurant',()=>{
+  const merchant={role:'merchant',rest:'alpha'};
+  for(const table of ['clients','orders','items']){
+    const q=scope(table,'PATCH',filters('?id=eq.record'),merchant);
+    assert.equal(q.restaurant_id,'eq.alpha');
+    assert.throws(()=>scope(table,'PATCH',filters('?id=eq.record&restaurant_id=eq.beta'),merchant));
+    if(table!=='items') assert.throws(()=>scope(table,'GET',filters('?restaurant_id=eq.beta'),merchant));
+  }
+});

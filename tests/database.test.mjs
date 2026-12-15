@@ -37,15 +37,26 @@ test('isolated PostgreSQL migration, privileges, rewards and counters',async()=>
   assert.equal(await scalar("select take_slot('a',1)"),true);
   assert.equal(await scalar("select take_slot('a',1)"),false);
   const vip=(op,item,rest='wl-a')=>scalar("select vip_action('"+rest+"','00000000-0000-0000-0000-000000000001','"+op+"','00000000-0000-0000-0000-00000000000"+item+"','meal')");
+  // Two real fixtures share a legacy card code, but balances and orders stay separate.
+  await pg.exec(`
+    insert into restaurants(id,name) values('b','Second');
+    insert into clients(id,restaurant_id,points,lunch_stamps,qr_code,full_name)
+      values('00000000-0000-0000-0000-000000000004','b',90,2,'demo','Second');
+    insert into items values('00000000-0000-0000-0000-000000000005','b','bonus','second',10,0);
+  `);
   await assert.rejects(vip('bonus',2,'b'));
+  await assert.rejects(vip('bonus',5));
   await vip('bonus',2);
   await assert.rejects(vip('bonus',2));
-  assert.equal(await scalar('select points from clients'),10);
+  assert.equal(await scalar("select points from clients where restaurant_id='wl-a'"),10);
   await vip('lunch',3);
-  assert.equal(await scalar('select lunch_stamps from clients'),0);
+  assert.equal(await scalar("select lunch_stamps from clients where restaurant_id='wl-a'"),0);
   await vip('lunch',3);
   assert.equal(Number(await scalar('select sum(price) from orders')),15);
   assert.ok(await vip('draw',2)>=5);
   await assert.rejects(vip('draw',2));
+  assert.equal(await scalar("select points from clients where restaurant_id='b'"),90);
+  assert.equal(await scalar("select lunch_stamps from clients where restaurant_id='b'"),2);
+  assert.equal(Number(await scalar("select count(*) from orders where restaurant_id='b'")),0);
  }finally{await pg.close()}
 });

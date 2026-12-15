@@ -1,0 +1,9 @@
+// A previous table may only be restored for the restaurant that issued it.
+export function entry(params, pathRestaurant, saved, session) {
+  const explicit = pathRestaurant || params.get('r') || params.get('rest') || '';
+  const rest = explicit || saved.rest || '';
+  const table = params.get('table') || params.get('tavolo') || params.get('t') ||
+    (!explicit && saved.tableRest === rest ? saved.table : '') || '';
+  const qr = session?.role === 'client' && session.rest === rest ? session.qr : '';
+  return {rest, table, qr, explicit};
+}

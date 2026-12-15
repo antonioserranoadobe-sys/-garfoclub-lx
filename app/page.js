@@ -180,6 +180,14 @@ function GarfoClubAppContent() {
         }
       } catch {}
 
+      const entryParams = new URLSearchParams(window.location.search);
+      const staffRest = entryParams.get('r') || entryParams.get('rest');
+      if (entryParams.get('staff') === '1' && staffRest) {
+        setRestId(staffRest);
+        setRole('client');
+        await askPin(staffRest);
+        return;
+      }
       const isMerchant = safeStorage.get('garfo_is_merchant');
       const deviceRole = safeStorage.get('garfo_device_role');
       const savedRestId = safeStorage.get('garfo_rest_id') || '';
@@ -218,6 +226,14 @@ function GarfoClubAppContent() {
         }
 
         if (urlRest) {
+          const { data: target, error } = await supabase.from('restaurants').select('id').eq('id', urlRest).maybeSingle();
+          if (error || !target) {
+            setHasValidQr(false);
+            setTableNumber('');
+            safeStorage.remove('garfo_table');
+            safeStorage.remove('garfo_rest_id');
+            return;
+          }
           setRestId(urlRest);
           safeStorage.set('garfo_rest_id', urlRest);
           await loadAll(null, urlRest);
@@ -261,7 +277,7 @@ function GarfoClubAppContent() {
     }
 
     init();
-  }, [loadAll]);
+  }, []);
 
   const askPin = async (targetRest) => {
     const p = typeof window !== 'undefined' ? window.prompt('PIN Ristoratore:') : null;

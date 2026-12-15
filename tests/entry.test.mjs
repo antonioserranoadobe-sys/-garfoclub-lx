@@ -26,3 +26,13 @@ test('merchant changes always include the current restaurant',()=>{
     if(table!=='items') assert.throws(()=>scope(table,'GET',filters('?restaurant_id=eq.beta'),merchant));
   }
 });
+
+import {labelsFor,darkBrand} from '../app/labels.mjs';
+test('dashboard translations and header contrast for light custom themes',()=>{
+ const packs=['pt','it','en','es','de','fr','pl'].map(labelsFor);
+ for(const pack of packs)assert.ok(Object.values(pack).every(Boolean));
+ assert.equal(new Set(packs.map(p=>p.dashboard)).size,7);
+ assert.equal(darkBrand('#234567'),'#234567');
+ assert.equal(darkBrand('invalid'),'#355245');
+ assert.notEqual(darkBrand('#ffffff'),'#ffffff');
+});

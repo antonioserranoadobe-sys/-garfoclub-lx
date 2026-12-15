@@ -1,4 +1,5 @@
 'use client';
+import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
 import { Store, Smartphone, LogIn, QrCode, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { SetupRestaurant } from './SetupRest';
@@ -35,9 +36,9 @@ const PT_TEXT = {
     tabLogin: 'Ho già un account', loginTitle: 'Accedi al Pannello',
     loginPlaceholder: 'WhatsApp o Nome Ristorante', entering: 'Accesso...',
     enterBtn: 'Entra nel Pannello', errNotFound: 'Ristorante non trovato o password errata.',
-    gateTitle: 'Carta VIP Esclusiva',
+    gateTitle: 'La tua Carta VIP',
     gateSub: 'Per attivare la tua Carta VIP gratuita, scansiona il QR Code in un ristorante partner.',
-    gateHaveCard: 'Hai già una Carta VIP? Accedi:', gateBtn: 'Accedi alla Mia Carta',
+    gateHaveCard: 'Hai già una Carta VIP?', gateBtn: 'Accedi alla carta',
     gateErr: 'Numero WhatsApp o password errati!', gateOwner: 'Sei il titolare di un ristorante? Accedi qui'
   },
   es: {
@@ -115,7 +116,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
       onLoginSuccess(found.id, found.name);
     } catch (err) {
       setLoading(false);
-      alert('Error: ' + err.message);
+      alert(t.errNotFound);
     }
   };
 
@@ -172,7 +173,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
           <div style={{ position: 'relative' }}>
             <input
               type={showPin ? 'text' : 'password'}
-              placeholder="Password"
+              placeholder={labelsFor(lang).password}
               autoComplete="current-password" value={pin}
               onChange={(e) => setPin(e.target.value)}
               style={{ paddingRight: 38, marginTop: 0 }}
@@ -180,7 +181,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
             />
             <button
               type="button"
-              onClick={() => setShowPin(!showPin)}
+              aria-label={labelsFor(lang).toggle} onClick={() => setShowPin(!showPin)}
               style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}
             >
               {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -223,19 +224,18 @@ export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }
   };
 
   return (
-    <div className="stack">
-      <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-        <div style={{ padding: 14, background: '#F6F7F4', borderRadius: 16 }}>
-          <QrCode size={42} color="#355245" />
-        </div>
-        <h2 style={{ fontSize: 18 }}>{t.gateTitle}</h2>
-        <p style={{ fontSize: 13, color: '#4A5550' }}>{t.gateSub}</p>
-      </div>
+    <div className="stack access">
+      <section className="access-hero">
+        <QrCode size={32} aria-hidden="true"/>
+        <h1>{t.gateTitle}</h1>
+        <p>{t.gateSub}</p>
+      </section>
       <form onSubmit={handleCheck} className="card-box stack">
-        <strong style={{ fontSize: 14 }}>{t.gateHaveCard}</strong>
+        <strong>{t.gateHaveCard}</strong>
+        <label htmlFor="mobile">WhatsApp</label>
         <input
-          type="tel"
-          placeholder="WhatsApp (e.g. +351 912345678)"
+          type="tel" id="mobile"
+          placeholder={labelsFor(lang).phone} autoComplete="tel" aria-label="WhatsApp"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           required
@@ -243,15 +243,15 @@ export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }
         <div style={{ position: 'relative' }}>
           <input
             type={showPwd ? 'text' : 'password'}
-            placeholder="Password"
-            value={password}
+            placeholder={labelsFor(lang).password}
+            autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={{ paddingRight: 38, marginTop: 0 }}
             required
           />
           <button
             type="button"
-            onClick={() => setShowPwd(!showPwd)}
+            aria-label={labelsFor(lang).toggle} onClick={() => setShowPwd(!showPwd)}
             style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}
           >
             {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -1,4 +1,5 @@
 'use client';
+import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
 import { Store, CheckCircle2, Sparkles, ExternalLink, Eye, EyeOff, Mail } from 'lucide-react';
 import { copy } from './links.mjs';
@@ -309,7 +310,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
         />
         <button
           type="button"
-          onClick={() => setShowPin(!showPin)}
+          aria-label={labelsFor(lang).toggle} onClick={() => setShowPin(!showPin)}
           style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#4A5550' }}
         >
           {showPin ? <EyeOff size={16} /> : <Eye size={16} />}

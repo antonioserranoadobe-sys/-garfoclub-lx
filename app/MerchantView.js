@@ -1,9 +1,10 @@
 'use client';
+import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
-import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
+import { BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
 import { whatsapp,restaurantLinks } from './links.mjs';
 import BrandSettings from './BrandSettings';
-import { QRCodeSVG } from 'qrcode.react';
+import PrintableQr from './PrintableQr';
 import { supabase } from './db';
 import { QrScanner } from './Scanner';
 import { MerchantForms, ChatBox } from './MerchantExtra';
@@ -24,7 +25,7 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
     segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
     sendWaBtn: 'Send on WhatsApp', defaultWa: 'Hi! We have a special offer for you at',
-    ordersTitle: 'Today Orders (24h)', noOrders: 'No orders in the last 24h.',
+    ordersTitle: 'Last 24 hours', noOrders: 'No orders in the last 24h.',
     markDone: 'Complete', completed: 'Completed', archiveBtn: 'Archive',
     myLocations: 'My Restaurants', soundOn: 'Sound ON', soundOff: 'Sound OFF',
     hallBtn: 'Dining Tables', backBtn: 'Back', toServe: 'To serve at table', servedOut: 'Served',
@@ -45,7 +46,7 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
     segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
     sendWaBtn: 'Enviar no WhatsApp', defaultWa: 'Olá! Temos uma oferta especial para ti no',
-    ordersTitle: 'Pedidos de Hoje (24h)', noOrders: 'Sem pedidos nas últimas 24h.',
+    ordersTitle: 'Últimas 24 h', noOrders: 'Sem pedidos nas últimas 24h.',
     markDone: 'Concluir', completed: 'Concluído', archiveBtn: 'Arquivar',
     myLocations: 'Os Meus Restaurantes', soundOn: 'Som ON', soundOff: 'Som OFF',
     hallBtn: 'Mesas na Sala', backBtn: 'Voltar', toServe: 'A servir na mesa', servedOut: 'Saiu',
@@ -66,9 +67,9 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
     segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
     sendWaBtn: 'Invia su WhatsApp', defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
-    ordersTitle: 'Ordini di Oggi (24h)', noOrders: 'Nessun ordine nelle ultime 24h.',
+    ordersTitle: 'Ultime 24 ore', noOrders: 'Nessun ordine nelle ultime 24h.',
     markDone: 'Completa', completed: 'Completato', archiveBtn: 'Archivia',
-    myLocations: 'I Miei Locali', soundOn: 'Suono ON', soundOff: 'Suono OFF',
+    myLocations: 'I Miei Locali', soundOn: 'Audio attivo', soundOff: 'Audio spento',
     hallBtn: 'Tavoli in Sala', backBtn: 'Indietro', toServe: 'Da servire al tavolo', servedOut: 'Uscito',
     alreadyServed: 'Già uscito al tavolo', tablePay: 'Pagamento al tavolo', cash: 'Contanti', card: 'Carta',
     closeFreeTable: 'Chiudi & Libera Tavolo', addTbl: '+ Aggiungi Tavolo', selMerge: 'Seleziona da unire',
@@ -87,7 +88,7 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Cumpleaños & Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
     segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
     sendWaBtn: 'Enviar por WhatsApp', defaultWa: '¡Hola! Tenemos una oferta especial para ti en',
-    ordersTitle: 'Pedidos de Hoy (24h)', noOrders: 'Sin pedidos en las últimas 24h.',
+    ordersTitle: 'Últimas 24 h', noOrders: 'Sin pedidos en las últimas 24h.',
     markDone: 'Completar', completed: 'Completado', archiveBtn: 'Archivar',
     myLocations: 'Mis Locales', soundOn: 'Sonido ON', soundOff: 'Sonido OFF',
     hallBtn: 'Mesas en Sala', backBtn: 'Volver', toServe: 'Por servir en mesa', servedOut: 'Salió',
@@ -129,7 +130,7 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
     segLunch: '🥗 Mittag', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
     sendWaBtn: 'Per WhatsApp senden', defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei',
-    ordersTitle: 'Heutige Bestellungen (24h)', noOrders: 'Keine Bestellungen in den letzten 24h.',
+    ordersTitle: 'Letzte 24 Stunden', noOrders: 'Keine Bestellungen in den letzten 24h.',
     markDone: 'Fertig', completed: 'Erledigt', archiveBtn: 'Archivieren',
     myLocations: 'Meine Restaurants', soundOn: 'Ton AN', soundOff: 'Ton AUS',
     hallBtn: 'Tische im Saal', backBtn: 'Zurück', toServe: 'Am Tisch servieren', servedOut: 'Raus',
@@ -150,7 +151,7 @@ const MV_TEXT = {
     waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dziś',
     segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
     sendWaBtn: 'Wyślij na WhatsApp', defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w',
-    ordersTitle: 'Dzisiejsze Zamówienia (24h)', noOrders: 'Brak zamówień z ostatnich 24h.',
+    ordersTitle: 'Ostatnie 24 godziny', noOrders: 'Brak zamówień z ostatnich 24h.',
     markDone: 'Zakończ', completed: 'Zakończono', archiveBtn: 'Archiwizuj',
     myLocations: 'Moje Lokale', soundOn: 'Dźwięk WŁ', soundOff: 'Dźwięk WYŁ',
     hallBtn: 'Stoliki na Sali', backBtn: 'Wstecz', toServe: 'Do podania do stolika', servedOut: 'Wydano',
@@ -220,7 +221,8 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
   const [restCountry, setRestCountry] = useState('PT');
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
-  const [showTableQr, setShowTableQr] = useState(true);
+  const [section,setSection]=useState('orders');
+  const label=labelsFor(lang);
   const [qrTableNum, setQrTableNum] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeClient, setActiveClient] = useState(null);
@@ -364,7 +366,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
   };
 
   const renameFloorTable = (tbl) => {
-    const newName = prompt('Nome tavolo:', tbl.label);
+    const newName = prompt(label.table, tbl.label);
     if (newName && newName.trim()) saveFloor(floorTables.map(t => t.id === tbl.id ? { ...t, label: newName.trim() } : t));
   };
 
@@ -570,20 +572,31 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
+  const sections=[
+    ['orders',label.orders,ShoppingBag],['hall',label.hall,Utensils],['menu',label.menu,BookOpen],
+    ['clients',label.clients,Users],['qr','QR',QrCode],['wa','WhatsApp',MessageCircle]
+  ];
+  function openSection(id){
+    if(id==='hall') return setHallOpen(true);
+    setScanOpen(false);
+    setSection(id);
+    if(id==='clients'||id==='wa') loadClients();
+    if(id==='orders') loadOrders();
+  }
   return (
-    <div className="stack">
-      <div className="vip-card stack" style={{ padding: 16, gap: 10 }}>
-        <div className="row-between" style={{ gap: 6, flexWrap: 'wrap' }}>
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-          <div style={{ display: 'flex', gap: 6, flexWrap:'wrap' }}>
-            <button type="button" onClick={() => setHallOpen(true)} className="btn-qr" style={{ background: '#C06C52', color: '#fff', border: 'none' }}>
-              <Utensils size={14}/> {t.hallBtn}
-              <span style={{ background: '#fff', color: '#C06C52', borderRadius: 99, padding: '1px 6px', fontSize: 11, fontWeight: 800, marginLeft: 4 }}>{floorTables.length}</span>
-            </button>
-            <button type="button" className="btn-qr wa-link" onClick={()=>document.getElementById("whatsapp")?.scrollIntoView()}>WhatsApp</button>
-            <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
-          </div>
+    <div className="stack dashboard">
+      <div className="stack">
+        <div className="row-between">
+          <h1>{label.dashboard}</h1>
+          <button type="button" className="refresh" aria-label={label.refresh} onClick={()=>{loadClients();loadOrders()}}><RefreshCw size={17}/></button>
         </div>
+        <nav className="shortcuts" aria-label={label.dashboard}>
+          {sections.map(([id,title,Icon])=><button type="button" key={id} data-section={id}
+            aria-pressed={section===id} onClick={()=>openSection(id)}>
+            <Icon size={21}/><span>{title}</span>
+            {id==='orders' && orders.length>0 && <b>{orders.length}</b>}
+          </button>)}
+        </nav>
         {myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
@@ -591,6 +604,7 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
         )}
       </div>
 
+      {section==='orders' && <>
       <div className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -624,27 +638,28 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
       </div>
       {SUPPORT_WA && <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
-        <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
+        <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>}
 
       <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
-      {showTableQr && (
+      </>}
+      {section==='qr' && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <input type="text" placeholder={t.tableNumPh} maxLength={48} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
-            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={208} includeMargin level="M" fgColor="#1C2420" /></div>
+            <PrintableQr lang={lang} url={tableUrl} filename={restId+"-menu-"+(qrTableNum.trim()||"QR")}/>
             <button type="button" onClick={() => { navigator.clipboard?.writeText(tableUrl).then(()=>alert(t.linkCopied)).catch(()=>prompt(t.copyLink,tableUrl)) ?? prompt(t.copyLink,tableUrl); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
-            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={208} includeMargin level="M" fgColor="#355245" /></div>
+            <PrintableQr lang={lang} url={staffUrl} filename={restId+"-staff"}/>
             <span style={{ fontSize: 11, color: '#D5E2DC' }}>{t.qrStaffSub}</span>
           </div>
         </div>
       )}
 
-      <div className="card-box stack">
+      {section==='clients' && <div className="card-box stack">
         <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? t.closeCam : t.scanClient}</button>
         {scanOpen && <QrScanner lang={lang} onScan={handleScanCode} />}
         <select onChange={e => setActiveClient(clients.find(c => c.id === e.target.value))} value={activeClient?.id || ''}>
@@ -661,11 +676,11 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
-      <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
+      <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>
 
-      <div className="card-box stack">
+      {section==='wa' && <div className="card-box stack">
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
           <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
@@ -678,11 +693,11 @@ export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchR
           return (
             <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
               <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
-              <button type="button" onClick={() => openWa(c.phone, finalMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
+              <button type="button" onClick={() => openWa(c.phone, finalMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
             </div>
           );
         })}
-      </div>
+      </div>}
 
       <button onClick={() => setTab('chat')} className="bar-btn c-sage-light"><MessageCircle size={18}/> {t.openChat}</button>
     </div>

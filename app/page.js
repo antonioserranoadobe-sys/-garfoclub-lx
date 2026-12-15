@@ -1,5 +1,7 @@
 'use client';
+import {labelsFor,darkBrand} from './labels.mjs';
 
+import logoIcon from './ab82eec1-7da6-48ed-981c-d8a567b70988_2A113AC6-63F5-472D-BF59-D8FE62AA3F0C.jpeg';
 import React, { useState, useEffect, useCallback } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
@@ -375,7 +377,7 @@ function GarfoClubAppContent() {
     (!tableNumber || showVipForm);
 
   return (
-    <div className="app-shell" style={{"--brand":restaurant.color||"#355245"}}>
+    <div className="app-shell" style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>
       <header className="top-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
@@ -390,7 +392,7 @@ function GarfoClubAppContent() {
             }}
             style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
           >
-            {role!=='partner' && restaurant.logo ? <img alt={restName} src={restaurant.logo} className="tenant-logo"/> : <span className="badge-lx">Y!</span>}
+            {role!=='partner' && restaurant.logo ? <img alt={restName} src={restaurant.logo} className="tenant-logo"/> : <img className="original-icon" src={logoIcon.src} alt=""/>}
             <strong>{role === 'partner' ? 'TheYep PRO' : restName || 'TheYep'}</strong>
             {role === 'client' && tableNumber && (
               <span style={{ fontSize: 11, background: '#f59e0b', color: '#000', padding: '2px 6px', borderRadius: 6, fontWeight: 'bold' }}>
@@ -415,7 +417,7 @@ function GarfoClubAppContent() {
         </div>
 
         <div className="top-actions">
-          <select value={lang} onChange={(e) => changeLang(e.target.value)}>
+          <select aria-label={labelsFor(lang).language} value={lang} onChange={(e) => changeLang(e.target.value)}>
             {LANG_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code}>
                 {opt.label}
@@ -517,7 +519,7 @@ function GarfoClubAppContent() {
                 placeholder={t?.pwdPlaceholder || 'Password'}
                 required
               />
-              <button type="button" onClick={() => setShowRegPwd(!showRegPwd)}>
+              <button type="button" aria-label={labelsFor(lang).toggle} onClick={() => setShowRegPwd(!showRegPwd)}>
                 {showRegPwd ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>

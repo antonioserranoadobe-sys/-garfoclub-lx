@@ -8,10 +8,10 @@ export default function WhiteLabelPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (id && !window.location.search.includes('r=')) {
-      const name = new URLSearchParams(window.location.search).get('name') || '';
-      const q = name ? `?r=${id}&name=${encodeURIComponent(name)}` : `?r=${id}`;
-      window.history.replaceState(null, '', `/r/${id}${q}`);
+    if (id) {
+      const params = new URLSearchParams(window.location.search);
+      params.set('r', String(id));
+      window.history.replaceState(null, '', `/r/${encodeURIComponent(id)}?${params.toString()}${window.location.hash}`);
     }
     setReady(true);
   }, [id]);

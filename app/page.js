@@ -207,11 +207,14 @@ function GarfoClubAppContent() {
         const urlQr = params.get('qr') || params.get('c') || safeStorage.get('garfo_qr') || '';
         const qrRestParam = params.get('r') || params.get('rest') || pathRestId || '';
         const urlRest = qrRestParam || savedRestId || '';
-        const urlTable = params.get('table') || params.get('tavolo') || params.get('t') || safeStorage.get('garfo_table') || '';
+        const urlTable = params.get('table') || params.get('tavolo') || params.get('t') || (!qrRestParam ? safeStorage.get('garfo_table') : '') || '';
 
         if (urlTable) {
           setTableNumber(String(urlTable));
           safeStorage.set('garfo_table', String(urlTable));
+        } else {
+          setTableNumber('');
+          safeStorage.remove('garfo_table');
         }
 
         if (urlRest) {
@@ -236,7 +239,7 @@ function GarfoClubAppContent() {
           if (clData) {
             foundClient = clData;
             setClient(clData);
-            const rId = clData.restaurant_id || urlRest;
+            const rId = qrRestParam || clData.restaurant_id || urlRest;
             if (rId) {
               setRestId(rId);
               await loadAll(clData.qr_code, rId);
@@ -244,8 +247,13 @@ function GarfoClubAppContent() {
           }
         }
 
-        if (!foundClient && (qrRestParam || (urlQr && urlRest))) {
-          setHasValidQr(true);
+        if (!foundClient && urlRest && (qrRestParam || urlQr)) {
+          const { data: validRestaurant, error } = await supabase.from('restaurants').select('id').eq('id', urlRest).maybeSingle();
+          setHasValidQr(!error && Boolean(validRestaurant));
+          if (error || !validRestaurant) {
+            setTableNumber('');
+            safeStorage.remove('garfo_table');
+          }
         }
       } catch (err) {
         console.error('Errore parsing URL:', err);

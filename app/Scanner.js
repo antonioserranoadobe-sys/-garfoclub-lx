@@ -2,7 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 
-export function QrScanner({ onScan }) {
+import { copy } from './links.mjs';
+export function QrScanner({ onScan, lang='en' }) {
   const scannedRef = useRef(false);
   const onScanRef = useRef(onScan);
   const [facingMode, setFacingMode] = useState('environment');
@@ -61,7 +62,7 @@ export function QrScanner({ onScan }) {
         }
       } catch (err) {
         if (!cancelled) {
-          setCamError('Consenti la fotocamera su Chrome iPhone oppure inserisci il codice QR qui sotto.');
+          setCamError(true);
         }
       }
     }
@@ -97,7 +98,7 @@ export function QrScanner({ onScan }) {
 
       {camError && (
         <div style={{ background: '#FEE2E2', color: '#B91C1C', padding: 10, borderRadius: 10, fontSize: 13 }}>
-          {camError}
+          {copy[lang][3]}
         </div>
       )}
 
@@ -107,13 +108,13 @@ export function QrScanner({ onScan }) {
         className="btn-dark"
         style={{ width: '100%', padding: 12, fontSize: 14, fontWeight: 700, justifyContent: 'center' }}
       >
-        🔄 {facingMode === 'environment' ? 'Camera: Retro (Tocca per Fronte)' : 'Camera: Fronte (Tocca per Retro)'}
+        {copy[lang][1]}
       </button>
 
       <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: 6 }}>
         <input
           type="text"
-          placeholder="Oppure scrivi codice QR (es. GC-...)"
+          placeholder={copy[lang][2]}
           value={manualCode}
           onChange={(e) => setManualCode(e.target.value)}
           style={{ flex: 1, marginTop: 0, fontSize: 14 }}

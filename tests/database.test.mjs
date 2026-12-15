@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+
+test('isolated PostgreSQL migration, privileges, rewards and counters',async()=>{
+ const pg=new PGlite();
+ try {
+  await pg.exec(`
+   create role anon; create role authenticated; create role service_role bypassrls;
+   create table restaurants(id text primary key,name text,staff_pin text,owner_contact text);
+   create table clients(id uuid primary key,restaurant_id text,points int,lunch_stamps int,qr_code text,full_name text,phone text);
+   create table orders(restaurant_id text,client_qr text,client_name text,item_title text,price numeric,status text);
+   create table items(id uuid primary key,restaurant_id text,category text,title text,points_required int,price numeric);
+   create table messages(id uuid);
+   grant all on all tables in schema public to anon,authenticated,service_role;
+   insert into restaurants values('wl-a','Sample',null,null);
+   insert into clients values('00000000-0000-0000-0000-000000000001','wl-a',30,5,'demo','Test',null);
+   insert into items values('00000000-0000-0000-0000-000000000002','wl-a','bonus','test',20,0),
+   ('00000000-0000-0000-0000-000000000003','wl-a','lunch_today','meal',0,15);
+  `);
+  await pg.exec(readFileSync('supabase/migrations/20261215193000_theyep.sql','utf8'));
+  const scalar=async sql=>Object.values((await pg.query(sql)).rows[0])[0];
+  for(const role of ['anon','authenticated']){
+    await pg.exec('set role '+role);
+    await assert.rejects(pg.query('select * from clients'));
+    await assert.rejects(pg.query("select take_slot('a',1)"));
+    await pg.exec('reset role');
+  }
+  await pg.exec('set role service_role');
+  assert.equal(await scalar("select plan from restaurants"),'whitelabel');
+  const renewal="select record_renewal('event1','wl-a','pro',now()+interval '30 days')";
+  assert.equal(await scalar(renewal),true);
+  assert.equal(await scalar(renewal),false);
+  assert.equal(await scalar("select plan from restaurants"),'pro');
+  assert.equal(await scalar("select id from partner_candidates('Sample')"),'wl-a');
+  assert.equal(await scalar("select take_slot('a',1)"),true);
+  assert.equal(await scalar("select take_slot('a',1)"),false);
+  const vip=(op,item,rest='wl-a')=>scalar("select vip_action('"+rest+"','00000000-0000-0000-0000-000000000001','"+op+"','00000000-0000-0000-0000-00000000000"+item+"','meal')");
+  await assert.rejects(vip('bonus',2,'b'));
+  await vip('bonus',2);
+  await assert.rejects(vip('bonus',2));
+  assert.equal(await scalar('select points from clients'),10);
+  await vip('lunch',3);
+  assert.equal(await scalar('select lunch_stamps from clients'),0);
+  await vip('lunch',3);
+  assert.equal(Number(await scalar('select sum(price) from orders')),15);
+  assert.ok(await vip('draw',2)>=5);
+  await assert.rejects(vip('draw',2));
+ }finally{await pg.close()}
+});

@@ -108,7 +108,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
       });
       const { data: found, error } = await res.json();
       setLoading(false);
-      if (error) return alert('Error DB: ' + error.message);
+      if (error) return alert(t.errNotFound);
       if (!found) return alert(t.errNotFound);
       localStorage.setItem('garfo_rest_id', found.id);
       localStorage.setItem('garfo_rest_name', found.name);
@@ -200,7 +200,7 @@ export function PartnerPortal({ lang = 'en', onLoginSuccess, onGoClient }) {
   );
 }
 
-export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
+export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }) {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -212,7 +212,7 @@ export function ClientNoQrGate({ lang = 'en', onLoginClient, onGoPartner }) {
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'client_login', phone, password }),
+        body: JSON.stringify({ action: 'client_login', rest, phone, password }),
       });
       const { data: found } = await res.json();
       if (!found) return alert(t.gateErr);

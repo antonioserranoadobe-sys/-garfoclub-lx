@@ -1,13 +1,15 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
+import { whatsapp,restaurantLinks } from './links.mjs';
+import BrandSettings from './BrandSettings';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from './db';
 import { QrScanner } from './Scanner';
 import { MerchantForms, ChatBox } from './MerchantExtra';
 
 export { ChatBox };
-const SUPPORT_WA = '351920304228';
+const SUPPORT_WA = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP;
 
 const MV_TEXT = {
   en: {
@@ -206,14 +208,12 @@ const playOrderBell = () => {
 };
 
 const openWa = (rawPhone, text, errMsg) => {
-  let num = (rawPhone || '').replace(/[^0-9]/g, '');
-  if (num.startsWith('00')) num = num.slice(2);
-  if (num.length === 9 && (num.startsWith('9') || num.startsWith('2'))) num = '351' + num;
-  if (!/^[1-9][0-9]{6,14}$/.test(num)) return alert(errMsg);
-  window.location.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+  const link=whatsapp(rawPhone,text);
+  if(!link) return alert(errMsg);
+  window.location.assign(link);
 };
 
-export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
+export function MerchantPanel({ restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -279,25 +279,6 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
     let saved = [];
     try { saved = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]'); } catch {}
     if (Array.isArray(saved) && saved.length > 0) setMyRestaurants(saved);
-    (async () => {
-      if (!restId) return;
-      const { data: allRests } = await supabase.from('restaurants').select('*').order('created_at', { ascending: false });
-      if (!Array.isArray(allRests) || allRests.length === 0) return;
-      const current = allRests.find((r) => String(r.id) === String(restId));
-      if (!current) return;
-      if (current.country) setRestCountry(current.country);
-      const curEmail = (current.owner_email || '').trim().toLowerCase();
-      const linked = allRests.filter((r) => {
-        if (String(r.id) === String(restId) || saved.some((s) => String(s.id) === String(r.id))) return true;
-        const rEmail = (r.owner_email || '').trim().toLowerCase();
-        return curEmail.includes('@') && rEmail === curEmail;
-      });
-      if (linked.length > 0) {
-        const cleanList = linked.map((r) => ({ id: r.id, name: r.name }));
-        setMyRestaurants(cleanList);
-        try { localStorage.setItem('garfo_my_restaurants', JSON.stringify(cleanList)); } catch {}
-      }
-    })();
   }, [restId]);
 
   const loadClients = async () => {
@@ -418,7 +399,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       setMergeList(prev => prev.includes(tbl.id) ? prev.filter(x => x !== tbl.id) : [...prev, tbl.id]);
     } else { setSelectedTable(tbl.id); }
   };
-  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: t.completed }).eq('id', orderId); await loadOrders(); };
+  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Completed' }).eq('id', orderId); await loadOrders(); };
   const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
   const markLineServed = (itemKey) => {
     setServedItemsMap((prev) => {
@@ -583,13 +564,10 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       </div>
     );
   }
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  const isWL = (restId || '').startsWith('wl-');
-  const tableSuffix = qrTableNum.trim() ? `&tavolo=${encodeURIComponent(qrTableNum.trim())}` : '';
-  const tableUrl = isWL ? `${baseUrl}/r/${encodeURIComponent(restId)}?name=${encodeURIComponent(restName)}${tableSuffix}` : `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}${tableSuffix}`;
-  const staffUrl = `${baseUrl}/?r=${encodeURIComponent(restId)}&name=${encodeURIComponent(restName)}&staff=1`;
+  const isWL=restaurant.white===true;
+  const {tableUrl,staffUrl}=restaurantLinks(typeof window==='undefined'?'https://localhost':window.location.origin,restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
-  const todayMD = new Date().toISOString().slice(5, 10);
+  const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
 
   return (
@@ -597,11 +575,12 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       <div className="vip-card stack" style={{ padding: 16, gap: 10 }}>
         <div className="row-between" style={{ gap: 6, flexWrap: 'wrap' }}>
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Store size={18}/> {restName}</strong>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap:'wrap' }}>
             <button type="button" onClick={() => setHallOpen(true)} className="btn-qr" style={{ background: '#C06C52', color: '#fff', border: 'none' }}>
               <Utensils size={14}/> {t.hallBtn}
               <span style={{ background: '#fff', color: '#C06C52', borderRadius: 99, padding: '1px 6px', fontSize: 11, fontWeight: 800, marginLeft: 4 }}>{floorTables.length}</span>
             </button>
+            <button type="button" className="btn-qr wa-link" onClick={()=>document.getElementById("whatsapp")?.scrollIntoView()}>WhatsApp</button>
             <button onClick={() => setShowTableQr(!showTableQr)} className="btn-qr"><QrCode size={14}/> {showTableQr ? t.hideQr : t.showQr}</button>
           </div>
         </div>
@@ -635,7 +614,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{o.price}€</strong>}
-                    {isDone ? (<><span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span><button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Archive size={12} /> {t.archiveBtn}</button></>) : (<button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={12} /> {t.markDone}</button>)}
+                    {isDone ? (<><span className="pill-pts" style={{ fontSize: 11 }}>{t.completed}</span><button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Archive size={12} /> {t.archiveBtn}</button></>) : (<button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={12} /> {t.markDone}</button>)}
                   </div>
                 </div>
               );
@@ -643,22 +622,23 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
           </div>
         )}
       </div>
-      <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
+      {SUPPORT_WA && <div className="card-box row-between" style={{ background: '#EFE6DD', border: '1px solid #E3CBB3', gap: 8 }}>
         <span style={{ fontSize: 12 }}><HelpCircle size={14} color="#C06C52" style={{ verticalAlign: 'middle' }}/> <strong>{t.trainTitle}</strong> {t.trainSub}</span>
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#25D366', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
-      </div>
+      </div>}
 
+      <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
       {showTableQr && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
-            <input type="text" placeholder={t.tableNumPh} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
-            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={160} fgColor="#1C2420" /></div>
-            <button type="button" onClick={() => { navigator.clipboard.writeText(tableUrl); alert(t.linkCopied); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
+            <input type="text" placeholder={t.tableNumPh} maxLength={48} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
+            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={tableUrl} size={208} includeMargin level="M" fgColor="#1C2420" /></div>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(tableUrl).then(()=>alert(t.linkCopied)).catch(()=>prompt(t.copyLink,tableUrl)) ?? prompt(t.copyLink,tableUrl); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
-            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={160} fgColor="#355245" /></div>
+            <div style={{ padding: 12, background: '#fff', borderRadius: 12 }}><QRCodeSVG value={staffUrl} size={208} includeMargin level="M" fgColor="#355245" /></div>
             <span style={{ fontSize: 11, color: '#D5E2DC' }}>{t.qrStaffSub}</span>
           </div>
         </div>
@@ -666,7 +646,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
 
       <div className="card-box stack">
         <button onClick={() => setScanOpen(!scanOpen)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}><Camera size={16}/> {scanOpen ? t.closeCam : t.scanClient}</button>
-        {scanOpen && <QrScanner onScan={handleScanCode} />}
+        {scanOpen && <QrScanner lang={lang} onScan={handleScanCode} />}
         <select onChange={e => setActiveClient(clients.find(c => c.id === e.target.value))} value={activeClient?.id || ''}>
           <option value="">-- {t.selectClient} ({clients.length}) --</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.full_name} ({c.qr_code})</option>)}
@@ -686,7 +666,7 @@ export function MerchantPanel({ restId, restName, onSwitchRestaurant, reloadItem
       <MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} />
 
       <div className="card-box stack">
-        <strong>{t.waTitle} ({filtered.length})</strong>
+        <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
           <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
           <option value="Almoco">{t.segLunch}</option><option value="Aperitivo">{t.segAperitivo}</option><option value="Jantar">{t.segDinner}</option>

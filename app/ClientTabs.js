@@ -16,7 +16,8 @@ import {
   Send
 } from 'lucide-react';
 import { LunchSection } from './LunchBox';
-import { supabase } from './db';
+import { copy } from './links.mjs';
+import { action, supabase } from './db';
 
 const LUNCH_TITLE = {
   en: 'Executive Lunch Menu',
@@ -51,27 +52,7 @@ const MENU_CATS = {
   menu: { en: '🍴 Other Dishes', pt: '🍴 Outros Pratos', it: '🍴 Altri Piatti', es: '🍴 Otros Platos', fr: '🍴 Autres Plats', de: '🍴 Weitere Gerichte', pl: '🍴 Inne Dania' },
 };
 
-const COURSE_TAG_MAP = {
-  bibite: 'Bebidas',
-  vino_bianco: 'Bebidas',
-  vino_rosso: 'Bebidas',
-  birre: 'Bebidas',
-  aperitivo: 'Bebidas',
-  pane_extra: 'Couvert',
-  entradas: 'Entradas',
-  primi: 'Primi',
-  secondi_pesce: 'Peixe',
-  secondi_carne: 'Carne',
-  secondi_veg: 'Secondi',
-  secondi: 'Secondi',
-  piatti_unici: 'Secondi',
-  contorni: 'Contorni',
-  dessert: 'Sobremesas',
-  liquori: 'Café',
-  amari: 'Café',
-  superalcolici: 'Café',
-};
-
+import { COURSE_TAG_MAP } from './courses.mjs';
 const TAB_UI = {
   en: { all: 'All', order: 'Order', add: 'Add', sendOrder: 'Send Order', notesPh: 'Kitchen notes (e.g. well done, no onion...)', tableLabel: 'Table', itemsLabel: 'items', redeem: 'Redeem', lowPts: 'Not enough points', redeemed: 'Reward redeemed! Show at cashier.', ordered: 'Order sent to kitchen!', empty: 'No items yet.', noOrders: 'No orders yet.', spinTitle: 'InstaWin', spinDesc: 'Tap to win 5 to 19 instant points!', spinBtn: 'Spin & Win', won: 'You won' },
   pt: { all: 'Todos', order: 'Pedir', add: 'Adicionar', sendOrder: 'Enviar Pedido', notesPh: 'Notas para a cozinha (ex. bem passado, sem cebola...)', tableLabel: 'Mesa', itemsLabel: 'itens', redeem: 'Resgatar', lowPts: 'Pontos insuficientes', redeemed: 'Prémio resgatado! Mostre no caixa.', ordered: 'Pedido enviado para a cozinha!', empty: 'Sem itens.', noOrders: 'Sem pedidos.', spinTitle: 'InstaWin', spinDesc: 'Toque para ganhar de 5 a 19 pontos!', spinBtn: 'Girar & Ganhar', won: 'Ganhou' },
@@ -89,7 +70,7 @@ const formatTitle = (title, cat, lang) => {
   return title;
 };
 
-export function ClientHome({ client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
+export function ClientHome({ logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const lunchItem = items.find((i) => i.category === 'lunch_today');
   const translatedLunch = lunchItem
     ? { ...lunchItem, title: formatTitle(lunchItem.title, 'lunch_today', lang) }
@@ -98,7 +79,7 @@ export function ClientHome({ client, restName, restId, items = [], setTab, loadA
   const tiles = [
     { id: 'offers', label: t.offers || 'Offers', icon: Tag, cls: 'tile c-terracotta' },
     { id: 'card', label: t.myCard || 'My Card', icon: QrCode, cls: 'tile c-sage-light' },
-    { id: 'bonus', label: t.bonus || 'Bonus', icon: Gift, cls: 'tile c-ochre' },
+    { id: 'bonus', label: t.myBonus || 'Bonus', icon: Gift, cls: 'tile c-ochre' },
     { id: 'menu', label: t.menu || 'Menu', icon: UtensilsCrossed, cls: 'tile c-sage-pastel' },
     { id: 'instawin', label: t.instaWin || 'InstaWin', icon: Sparkles, cls: 'tile c-sand-light' },
     { id: 'chat', label: t.chat || 'Chat', icon: MessageCircle, cls: 'tile c-sage-mid' },
@@ -108,7 +89,7 @@ export function ClientHome({ client, restName, restId, items = [], setTab, loadA
       <div className="vip-card stack" onClick={() => setTab('card')}>
         <div className="row-between">
           <div>
-            <small style={{ opacity: 0.85, fontWeight: 700 }}>VIP CLUB</small>
+            {logo && <img className="tenant-logo" alt={restName} src={logo}/>} <small style={{ opacity: 0.85, fontWeight: 700 }}>VIP CLUB</small>
             <h2 style={{ fontSize: 20, marginTop: 2 }}>{restName}</h2>
           </div>
           <span className="pill-pts">{client?.points || 0} {t.pts || 'PTS'}</span>
@@ -125,14 +106,8 @@ export function ClientHome({ client, restName, restId, items = [], setTab, loadA
           lunchItem={translatedLunch}
           onOrderLunch={async (summaryTitle, customPrice) => {
             if (!client) return;
-            await supabase.from('orders').insert([{
-              restaurant_id: restId || client.restaurant_id,
-              client_qr: client.qr_code,
-              client_name: client.full_name,
-              item_title: summaryTitle || translatedLunch.title,
-              price: customPrice ?? (translatedLunch.price || 0),
-              status: t.pending || 'Pending',
-            }]);
+            const {error}=await action('vip',{operation:'lunch',item:lunchItem.id,note:summaryTitle||lunchItem.title});
+            if(error) return alert(copy[lang][8]);
             if (loadAll) await loadAll();
             setTab('orders');
           }}
@@ -202,26 +177,11 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
     if (!activeRestId || cartList.length === 0) return;
     setSendingOrder(true);
     try {
-      const lines = cartList.map((it) => {
-        const courseTag = COURSE_TAG_MAP[it.category] || it.category || 'Portata';
-        return `[${courseTag}] ${it.qty}x ${it.title}`;
-      });
-      if (orderNotes.trim()) {
-        lines.push(`📝 ${orderNotes.trim()}`);
-      }
-      const tablePrefix = tableNumber ? `[${ui.tableLabel} ${tableNumber}] ` : '';
-      const fullSummary = `${tablePrefix}${lines.join('\n')}`;
-
-      await supabase.from('orders').insert([{
-        restaurant_id: activeRestId,
-        table_number: tableNumber || null,
-        client_qr: client?.qr_code || (tableNumber ? `TAVOLO-${tableNumber}` : 'OSPITE'),
-        client_name: client?.full_name || (tableNumber ? `${ui.tableLabel} ${tableNumber}` : 'Ospite'),
-        item_title: fullSummary,
-        price: Number(cartTotal.toFixed(2)),
-        status: t.pending || 'Pending',
+      const {error}=await supabase.from('orders').insert([{
+        restaurant_id:activeRestId,table_number:tableNumber||null,
+        lines:cartList.map(({id,qty})=>({id,qty})),notes:orderNotes.trim()
       }]);
-
+      if(error) return alert(copy[lang][8]);
       setCart({});
       setOrderNotes('');
       alert(ui.ordered);
@@ -236,18 +196,10 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
 
   const placeSingleOrder = async (item) => {
     if (!activeRestId) return;
-    const courseTag = COURSE_TAG_MAP[item.category] || item.category || '';
-    const tagPrefix = courseTag ? `[${courseTag}] ` : '';
-    const tablePrefix = tableNumber ? `[${ui.tableLabel} ${tableNumber}] ` : '';
-    await supabase.from('orders').insert([{
-      restaurant_id: activeRestId,
-      table_number: tableNumber || null,
-      client_qr: client?.qr_code || (tableNumber ? `TAVOLO-${tableNumber}` : 'OSPITE'),
-      client_name: client?.full_name || (tableNumber ? `${ui.tableLabel} ${tableNumber}` : 'Ospite'),
-      item_title: `${tablePrefix}${tagPrefix}${formatTitle(item.title, item.category, lang)}`,
-      price: item.price || 0,
-      status: t.pending || 'Pending',
+    const {error}=await supabase.from('orders').insert([{
+      restaurant_id:activeRestId,table_number:tableNumber||null,lines:[{id:item.id,qty:1}]
     }]);
+    if(error) return alert(copy[lang][8]);
     setDishModal(null);
     alert(ui.ordered);
     if (loadAll) await loadAll();
@@ -256,23 +208,16 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
     const req = Number(b.points_required || 0);
     const cur = Number(client?.points || 0);
     if (cur < req) return alert(ui.lowPts);
-    await supabase.from('clients').update({ points: cur - req }).eq('id', client.id);
-    await supabase.from('orders').insert([{
-      restaurant_id: client.restaurant_id,
-      client_qr: client.qr_code,
-      client_name: client.full_name,
-      item_title: 'BONUS: ' + b.title,
-      price: 0,
-      status: t.activeCash || 'Active at Cashier',
-    }]);
+    const {error}=await action('vip',{operation:'bonus',item:b.id});
+    if(error) return alert(copy[lang][8]);
     alert(ui.redeemed);
     if (loadAll) await loadAll();
   };
 
   const playInstaWin = async () => {
     if (won !== null || !client) return;
-    const prize = Math.floor(Math.random() * 15) + 5;
-    await supabase.from('clients').update({ points: Number(client.points || 0) + prize }).eq('id', client.id);
+    const {data:prize,error}=await action('vip',{operation:'draw'});
+    if(error) return alert(copy[lang][9]);
     setWon(prize);
     if (loadAll) await loadAll();
   };
@@ -471,7 +416,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
               <div style={{ fontSize: 11, opacity: 0.7 }}>{o.created_at ? new Date(o.created_at).toLocaleString() : ''}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span className="pill-pts" style={{ fontSize: 11 }}>{o.status}</span>
+              <span className="pill-pts" style={{ fontSize: 11 }}>{({Pending:t.prep,Completed:t.ready,'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
               {Number(o.price) > 0 && <div style={{ fontSize: 12, marginTop: 4 }}>{o.price}€</div>}
             </div>
           </div>

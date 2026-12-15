@@ -34,3 +34,12 @@ export const supabase = {
     delete: () => mutation(t, 'DELETE', null)
   })
 };
+
+export async function action(action,fields={}) {
+  try {
+    const res=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
+    return await res.json();
+  } catch {
+    return {data:null,error:true};
+  }
+}

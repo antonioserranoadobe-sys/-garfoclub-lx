@@ -62,3 +62,21 @@ input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-ra
   margin-bottom: 8px !important;
 }
 
+
+/* Mobile dashboard and restaurant theme */
+body {background:#e8eeea}
+.app-shell {max-width:560px;box-shadow:0 12px 64px #1c362512}
+.top-bar {background:var(--brand);gap:8px;flex-wrap:wrap;padding-top:max(12px,env(safe-area-inset-top))}
+.top-bar>div,.row-between>* {min-width:0;max-width:100%}
+.top-bar strong,.card-box,.vip-card {overflow-wrap:anywhere}
+.tenant-logo {width:44px;height:44px;object-fit:contain;background:white;padding:3px;border-radius:10px}
+.vip-card {background:linear-gradient(125deg,var(--brand),#1c3028);box-shadow:0 5px 16px #16332514}
+.card-box {border:1px solid #dfe7e1;box-shadow:0 3px 12px #112c1e08;border-radius:18px}
+button,input,textarea,select,summary {min-height:44px;max-width:100%}
+input,textarea,select {font-size:16px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {outline:3px solid #ce8146;outline-offset:3px}
+.btn-qr {background:#a84e36;justify-content:center}
+.wa-link {background:#e0f6ea;color:#15573e}
+#whatsapp {scroll-margin-top:135px}
+summary {cursor:pointer;font-weight:600;line-height:1.55}
+@media(max-width:380px){main{padding:10px}.top-bar{padding-inline:10px}.row-between{flex-wrap:wrap;gap:8px}}

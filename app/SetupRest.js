@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { Store, CheckCircle2, Sparkles, ExternalLink, Eye, EyeOff, Mail } from 'lucide-react';
+import { copy } from './links.mjs';
 import { supabase } from './db';
 
 const PARTNER_PREFIXES = [
@@ -162,6 +163,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [showPin, setShowPin] = useState(false);
   const [plan, setPlan] = useState('pro');
   const [createdId, setCreatedId] = useState('');
+  const [sent,setSent]=useState(false);
   const [trialEndDate, setTrialEndDate] = useState('');
   const [loading, setLoading] = useState(false);
   const t = SETUP_TEXT[lang] || SETUP_TEXT.en;
@@ -184,49 +186,20 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     const cleanEmail = email.trim().toLowerCase();
     const trialEnds = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { error } = await supabase.from('restaurants').insert([
+    const { data,error } = await supabase.from('restaurants').insert([
       {
         id,
         name: name.trim(),
         owner_contact: cleanPhone,
         owner_email: cleanEmail,
         staff_pin: pin.trim(),
-        trial_ends_at: trialEnds,
+        lang,plan,
       },
     ]);
 
-    if (error) {
-      const retry = await supabase.from('restaurants').insert([
-        {
-          id,
-          name: name.trim(),
-          owner_contact: `${cleanPhone} | ${cleanEmail}`,
-          staff_pin: pin.trim(),
-        },
-      ]);
-      if (retry.error) {
-        setLoading(false);
-        return alert('Error: ' + retry.error.message);
-      }
-    }
-
-    try {
-      await fetch('/api/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'welcome_merchant',
-          to: cleanEmail,
-          restaurantName: name.trim(),
-          restaurantId: id,
-          plan,
-          trialEndsAt: trialEnds,
-          lang,
-        }),
-      });
-    } catch {}
-
     setLoading(false);
+    if(error || !data?.[0]) return alert(copy[lang][8]);
+    setSent(data[0].emailSent);
     localStorage.setItem('garfo_device_role', 'restaurant');
     localStorage.setItem('garfo_rest_id', id);
     localStorage.setItem('garfo_rest_name', name.trim());
@@ -238,7 +211,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
       localStorage.setItem('garfo_my_restaurants', JSON.stringify(updatedList));
     } catch {}
 
-    setTrialEndDate(new Date(trialEnds).toLocaleDateString());
+    setTrialEndDate(new Date(Date.parse(data[0].created_at)+14*86400000).toLocaleDateString(lang));
     setCreatedId(id);
   };
 
@@ -255,10 +228,10 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
 
         <div style={{ background: '#F6F7F4', padding: 10, borderRadius: 10, fontSize: 12, color: '#1C2420' }}>
           <Mail size={15} color="#355245" style={{ verticalAlign: 'middle', marginRight: 4 }} />
-          {t.emailSentNotice} <strong>{email}</strong>
+          {sent?t.emailSentNotice:""} <strong>{email}</strong>
           {trialEndDate && (
             <div style={{ marginTop: 4, color: '#C06C52', fontWeight: 700 }}>
-              14 giorni gratis — Scadenza: {trialEndDate}
+              {copy[lang][5]} {trialEndDate}
             </div>
           )}
         </div>

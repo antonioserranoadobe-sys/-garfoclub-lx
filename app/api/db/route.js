@@ -1,166 +1,186 @@
+import {db} from './store.mjs';
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
+import { check, field, filters, hash, mac, matches, publicRestaurant, scope, sign, verify } from './access.mjs';
+import { welcome } from './welcome.mjs';
+import { COURSE_TAG_MAP } from '../../courses.mjs';
 
-const KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SECRET_KEY ||
-  'sb_publishable_ZRy8rpk7h8paIfr6EKnVaw_UqsWIBPN';
-
-const H = {
-  apikey: KEY,
-  Authorization: 'Bearer ' + KEY,
-  'Content-Type': 'application/json',
-  Prefer: 'return=representation',
+const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at';
+const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo';
+const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status});
+const reply = data => NextResponse.json({data,error:null},{headers:{'Cache-Control':'private, no-store'}});
+const eq = value => 'eq.'+field(value);
+const phone = value => {
+  const number=field(value,32).replace(/[ ()-]/g,'').replace(/^00/,'+');
+  check(/^\+?[1-9]\d{6,14}$/.test(number));
+  return number.startsWith('+')?number:'+'+number;
 };
-
-const extractEmail = (r) =>
-  (r?.owner_email || (r?.owner_contact || '').split('|')[1] || '').trim().toLowerCase();
-
-async function runSb(table, method, query, body) {
-  const url =
-    ['https:', '', 'bberhpcwqmaurifebswe.supabase.co', 'rest', 'v1', table].join('/') +
-    (query || '');
-  const res = await fetch(url, {
-    method,
-    headers: H,
-    body: body ? JSON.stringify(body) : null,
+const rpc=(name,args)=>db('rpc/'+name,'POST',{},args);
+function session(data,user) {
+  const res=reply(data);
+  const ttl=!user?0:user.role==='merchant'?28800:604800;
+  res.cookies.set('theyep',user?sign(user,ttl):'',{
+    httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:ttl
   });
-  const text = await res.text();
-  let json = [];
-  if (text) {
-    try {
-      json = JSON.parse(text);
-    } catch {
-      json = [];
+  return res;
+}
+async function login(input) {
+  const merchant=input.action==='partner_login';
+  const contact=merchant?field(input.contact):phone(input.phone);
+  const secret=field(merchant?input.pin:input.password,256);
+  if(!await rpc('take_slot',{k:mac('login:'+contact.toLowerCase()),maximum:8})) return fail(429);
+  const table=merchant?'restaurants':'clients';
+  const column=merchant?'staff_pin':'password';
+  const candidates=merchant?await rpc('partner_candidates',{contact}):
+    await db(table,'GET',{phone:eq(contact),select:clientCols+',password',limit:5,
+      ...(input.rest?{restaurant_id:eq(input.rest)}:{})});
+  for(const row of candidates) {
+    if(!await matches(secret,row[column])) continue;
+    if(!row[column].startsWith('scrypt$')) {
+      await db(table,'PATCH',{id:eq(row.id),select:'id'},{[column]:await hash(secret)});
     }
+    delete row[column];
+    return session(row,merchant?{role:'merchant',rest:row.id}:{role:'client',id:row.id,qr:row.qr_code,rest:row.restaurant_id});
   }
-  if (!res.ok) {
-    return {
-      data: null,
-      error: { message: json?.message || json?.hint || 'HTTP ' + res.status },
-    };
+  return fail(401);
+}
+async function register(table,row) {
+  const merchant=table==='restaurants';
+  const to=field(merchant?row.owner_email:row.email,254);
+  check(/^[^\s@,;<>|]+@[^\s@,;<>|]+\.[^\s@,;<>|]+$/.test(to));
+  const secret=field(merchant?row.staff_pin:row.password,256);
+  check(secret.length>=(merchant?10:8));
+  let data,user,notice;
+  if(merchant) {
+    const id=field(row.id);
+    check(/^[a-z0-9-]+$/.test(id));
+    const plan=row.plan==='whitelabel'?'whitelabel':'pro';
+    check(plan!=='whitelabel' || id.startsWith('wl-'));
+    [data]=await db(table,'POST',{select:'id,name,created_at'},{
+      id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan
+    });
+    user={role:'merchant',rest:id};
+    notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(Date.parse(data.created_at)+14*86400000).toISOString()};
+  } else {
+    const rest=field(row.restaurant_id);
+    const [restaurant]=await db('restaurants','GET',{id:eq(rest),select:'name'});
+    const existing=await db('clients','GET',{restaurant_id:eq(rest),phone:eq(phone(row.phone)),select:'id',limit:1});
+    check(!existing.length);
+    check(restaurant && Array.isArray(row.segments) && row.segments.length<=12);
+    [data]=await db(table,'POST',{select:clientCols},{
+      restaurant_id:rest,qr_code:'GC-'+randomUUID(),full_name:field(row.full_name),
+      phone:phone(row.phone),birth_date:row.birth_date||null,segments:row.segments.map(x=>field(x,40)),
+      password:await hash(secret),points:0,lunch_stamps:0
+    });
+    user={role:'client',id:data.id,rest,qr:data.qr_code};
+    notice={type:'welcome_client',name:data.full_name,restaurantName:restaurant.name,qr_code:data.qr_code};
   }
-  return { data: json, error: null };
+  data.emailSent=await welcome({...notice,to,lang:row.lang}).catch(()=>false);
+  return session(merchant?[data]:data,user);
+}
+
+async function order(row,user) {
+  const rest=field(row.restaurant_id);
+  const table=row.table_number?field(row.table_number,48):null;
+  const client=user?.role==='client' && rest===user.rest;
+  const data={restaurant_id:rest,table_number:table};
+  if(['CHAT_CLIENT','CHAT_MERCHANT'].includes(row.status)) {
+    check(client || (user?.role==='merchant' && user.rest===rest));
+    data.client_qr=client?user.qr:field(row.client_qr);
+    const [recipient]=await db('clients','GET',{restaurant_id:eq(rest),qr_code:eq(data.client_qr),select:'id'});
+    check(recipient);
+    data.item_title=field(row.item_title,2000);
+    data.status=client?'CHAT_CLIENT':'CHAT_MERCHANT';
+    data.price=0;
+  } else {
+    check(client || table);
+    check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
+    data.client_qr=client?user.qr:'TAVOLO-'+table;
+    data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
+    const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price'});
+    let cents=0;
+    const lines=row.lines.map(({id,qty})=>{
+      const item=menu.find(i=>i.id===id);
+      check(item && !['bonus','lunch_today'].includes(item.category) && Number.isInteger(qty) && qty>=1 && qty<=99);
+      check(item.price!=null && Number(item.price)>=0);
+      cents+=Math.round(Number(item.price)*100)*qty;
+      return '['+(COURSE_TAG_MAP[item.category]||item.category)+'] '+qty+'x '+item.title;
+    });
+    if(row.notes) lines.push('📝 '+field(row.notes,500).replace(/[\r\n]/g,' '));
+    data.item_title=(table?'[Tavolo '+table+'] ':'')+lines.join('\n');
+    data.price=cents/100;
+    data.status='Pending';
+  }
+  return reply((await db('orders','POST',{},data))[0]);
 }
 
 export async function POST(req) {
   try {
-    const { action, contact, pin, phone, password, table, method, query, body, single } =
-      await req.json();
-
-    if (action === 'partner_login') {
-      if (typeof contact !== 'string' || !contact.trim() || typeof pin !== 'string' || !pin.trim()) return NextResponse.json({data:null,error:{message:'Invalid credentials'}},{status:400});
-      const { data, error } = await runSb('restaurants', 'GET', '?select=*', null);
-      if (error) return NextResponse.json({ data: null, error });
-      const clean = (contact || '').trim().toLowerCase();
-      const digits = (contact || '').replace(/[^0-9]/g, '').slice(-8);
-
-      const found = (data || []).find(
-        (r) =>
-          (r.staff_pin || '').trim() === (pin || '').trim() &&
-          (r.id === (contact || '').trim() ||
-            (digits.length >= 6 &&
-              (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8) === digits) ||
-            (r.owner_contact || '').toLowerCase().includes(clean) ||
-            extractEmail(r) === clean ||
-            (r.name || '').toLowerCase().includes(clean))
-      );
-
-      if (!found) {
-        return NextResponse.json({ data: null, error: null });
-      }
-
-      const ownerDigits = (found.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
-      const ownerEmail = extractEmail(found);
-
-      const myRestaurants = (data || [])
-        .filter((r) => {
-          const rDigits = (r.owner_contact || '').replace(/[^0-9]/g, '').slice(-8);
-          const rEmail = extractEmail(r);
-          const samePhone = ownerDigits.length >= 6 && rDigits === ownerDigits;
-          const sameEmail = ownerEmail.includes('@') && rEmail === ownerEmail;
-          return r.id === found.id || samePhone || sameEmail;
-        })
-        .map((r) => ({ id: r.id, name: r.name }));
-
-      return NextResponse.json({
-        data: { id: found.id, name: found.name, myRestaurants },
-        error: null,
-      });
+    check(req.headers.get('content-type')?.split(';')[0]==='application/json');
+    const origin=req.headers.get('origin');
+    check(!origin || origin===new URL(req.url).origin || origin===process.env.APP_ORIGIN);
+    const raw=await req.text();
+    check(raw.length<150000);
+    const input=JSON.parse(raw);
+    const {action,table,method,query,body,single}=input;
+    if(action==='logout') return session(null,null);
+    mac('config');
+    const user=verify(req.cookies.get('theyep')?.value);
+    if(action==='session') return reply(user?{role:user.role,rest:user.rest}:null);
+    if(action?.endsWith('_login') || method==='POST' || action==='vip') {
+      const ip=req.headers.get('x-real-ip') || 'local';
+      const sensitive=action?.endsWith('_login') || ['clients','restaurants'].includes(table);
+      if(!await rpc('take_slot',{k:mac((sensitive?'auth:':'write:')+ip),maximum:sensitive?30:180})) return fail(429);
     }
-    if (action === 'client_login') {
-      const digits = (phone || '').replace(/[^0-9]/g, '').slice(-8);
-      if (digits.length < 6 || !(password || '').trim()) {
-        return NextResponse.json({ data: null, error: null });
-      }
-      const { data, error } = await runSb('clients', 'GET', '?select=*', null);
-      if (error) return NextResponse.json({ data: null, error });
-      const found = (data || []).find(
-        (c) =>
-          (c.phone || '').replace(/[^0-9]/g, '').slice(-8) === digits &&
-          (c.password || '').trim() === (password || '').trim()
-      );
-      if (!found) return NextResponse.json({ data: null, error: null });
-      const { password: _pwd, ...safeClient } = found;
-      return NextResponse.json({ data: safeClient, error: null });
+    if(['partner_login','client_login'].includes(action)) return await login(input);
+    if(action==='vip') {
+      check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
+      return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
+        item:input.item||null,note:input.operation==='lunch'?field(input.note,800):null}));
     }
-
-    if (
-      table === 'clients' &&
-      method === 'GET' &&
-      !(query || '').includes('restaurant_id=eq.') &&
-      !(query || '').includes('qr_code=eq.')
-    ) {
-      return NextResponse.json({ data: [], error: { message: 'Unauthorized access' } });
+    if(action==='branding') {
+      check(user?.role==='merchant');
+      const [r]=await db('restaurants','GET',{id:eq(user.rest),select:restaurantCols});
+      check(publicRestaurant(r).white && /^#[0-9a-f]{6}$/i.test(input.color));
+      check(input.logo===null || (typeof input.logo==='string' && input.logo.length<130000 && /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(input.logo)));
+      return reply(publicRestaurant((await db('restaurants','PATCH',{id:eq(user.rest),select:restaurantCols},{logo:input.logo,color:input.color}))[0]));
     }
-
-    if (!['clients','restaurants','items','orders','messages'].includes(table) || !['GET','POST','PATCH','DELETE'].includes(method)) return NextResponse.json({data:null,error:{message:'Invalid operation'}},{status:400});
-    if (['PATCH','DELETE'].includes(method) && !/^\?[^&=]+[=]eq\.[^&]+/.test(query || '')) return NextResponse.json({data:null,error:{message:'Missing mutation filter'}},{status:400});
-    let res = await runSb(table, method, query, body);
-
-    if (res.error && method === 'POST' && Array.isArray(body) && body.length > 0) {
-      const row = body[0];
-      if (table === 'orders') {
-        const minimalOrder = {
-          restaurant_id: row.restaurant_id,
-          client_qr: row.client_qr,
-          item_title: row.item_title,
-          price: row.price ?? 0,
-          status: row.status || 'Pending',
-        };
-        res = await runSb(table, method, query, [minimalOrder]);
-      } else if (table === 'messages') {
-        const altMsg = {
-          restaurant_id: row.restaurant_id,
-          client_qr: row.client_qr,
-          sender: row.sender,
-          message: row.message,
-        };
-        res = await runSb(table, method, query, [altMsg]);
+    if(method==='POST') {
+      check(Array.isArray(body) && body.length===1);
+      const row=body[0];
+      if(['restaurants','clients'].includes(table)) return await register(table,row);
+      if(table==='orders') return await order(row,user);
+      check(table==='items' && user?.role==='merchant' && user.rest===row.restaurant_id);
+    }
+    const q=method==='POST'?{}:scope(table,method,filters(query),user);
+    let payload;
+    if(method==='PATCH' || method==='POST') {
+      const row=method==='POST'?body[0]:body;
+      if(table==='items') {
+        check(Number.isFinite(row.price) && row.price>=0 && Number.isInteger(row.points_required) && row.points_required>=0);
+        payload={restaurant_id:user.rest,title:field(row.title,250),description:row.description||'',category:field(row.category),price:row.price,points_required:row.points_required};
+      } else if(table==='orders') {
+        check(['Archived','Completed'].includes(row.status));
+        payload={status:row.status};
+      } else {
+        const key='points' in row?'points':'lunch_stamps';
+        check(Number.isInteger(row[key]) && row[key]>=0);
+        payload={[key]:row[key],last_visit:new Date().toISOString()};
       }
     }
-
-    if (table === 'restaurants' && Array.isArray(res.data)) {
-      res.data = res.data.map(({ staff_pin, owner_contact, ...safe }) => ({
-        ...safe,
-        owner_email: extractEmail({ owner_email: safe.owner_email, owner_contact }),
-      }));
-    }
-    if (table === 'clients' && Array.isArray(res.data)) {
-      res.data = res.data.map(({ password: _pwd, ...safe }) => safe);
-    }
-
-    let out = single ? (Array.isArray(res.data) ? res.data[0] : res.data) : res.data;
-    if (!res.error && !out && method === 'POST' && body) {
-      const first = Array.isArray(body) ? body[0] : body;
-      const { password: _pwd, staff_pin: _pin, ...safeFirst } = first;
-      out = safeFirst;
-    }
-
-    return NextResponse.json({ data: out, error: res.error });
-  } catch (e) {
-    return NextResponse.json({
-      data: null,
-      error: { message: e.cause?.message || e.message },
+    if(table==='clients') q.select=clientCols;
+    if(table==='restaurants') q.select=restaurantCols;
+    let rows=await db(table,method,q,payload);
+    if(table==='restaurants') rows=rows.map(r=>{
+      const safe=publicRestaurant(r);
+      if(user?.role==='merchant' && user.rest===r.id) {
+        safe.plan=r.plan;
+        safe.until=Date.parse(r.paid_until)>Date.now()?r.paid_until:new Date(Date.parse(r.created_at)+14*86400000).toISOString();
+      }
+      return safe;
     });
+    return reply(single?rows[0]||null:rows);
+  } catch(e) {
+    return fail(e instanceof RangeError || e instanceof SyntaxError?400:503);
   }
 }

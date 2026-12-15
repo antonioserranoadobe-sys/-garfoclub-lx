@@ -1,4 +1,5 @@
 'use client';
+import { copy } from './links.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { Utensils, Plus, Pencil, Trash2, Send, ArrowLeft, X } from 'lucide-react';
 import { supabase } from './db';
@@ -104,7 +105,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
       category: 'lunch_today',
       title: LUNCH_TITLE[lang] || LUNCH_TITLE.en,
       description: `${lStart} | ${lMain} | ${lDrink}`,
-      price: numPrice,
+      price: numPrice, points_required: 0,
     }]);
     await loadList();
     if (reloadItems) await reloadItems();
@@ -411,7 +412,7 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
     const statusTag = isMerchant ? 'CHAT_MERCHANT' : 'CHAT_CLIENT';
     setMsgs((prev) => [...prev, { id: 'tmp-' + Date.now(), sender: isMerchant ? 'merchant' : 'client', message: msg }]);
 
-    await supabase
+    const {error}=await supabase
       .from('orders')
       .insert([{
         restaurant_id: restId,
@@ -424,6 +425,11 @@ export function ChatBox({ clientQr, restId, restName = '', isMerchant = false, o
       .single();
 
     setSending(false);
+    if(error) {
+      setText(msg);
+      setMsgs(prev=>prev.filter(m=>!String(m.id).startsWith('tmp-')));
+      alert(copy[lang][8]);
+    }
     await loadMsgs();
   };
 

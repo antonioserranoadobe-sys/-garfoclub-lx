@@ -1,0 +1,21 @@
+export const COURSE_TAG_MAP = {
+  bibite: 'Bebidas',
+  vino_bianco: 'Bebidas',
+  vino_rosso: 'Bebidas',
+  birre: 'Bebidas',
+  aperitivo: 'Bebidas',
+  pane_extra: 'Couvert',
+  entradas: 'Entradas',
+  primi: 'Primi',
+  secondi_pesce: 'Peixe',
+  secondi_carne: 'Carne',
+  secondi_veg: 'Secondi',
+  secondi: 'Secondi',
+  piatti_unici: 'Secondi',
+  contorni: 'Contorni',
+  dessert: 'Sobremesas',
+  liquori: 'Café',
+  amari: 'Café',
+  superalcolici: 'Café',
+};
+

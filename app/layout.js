@@ -12,7 +12,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="pt" translate="no">
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#234232" />
       </head>
       <body>{children}</body>

@@ -85,7 +85,7 @@ function GarfoClubAppContent() {
   const initialized=React.useRef(false);
   const guestPreview=React.useRef(false);
   const [staffTarget,setStaffTarget]=useState('');
-  const [role, setRole] = useState('client');
+  const [role, setRole] = useState(null);
   const [lang, setLang] = useState('pt');
   const [tab, setTab] = useState('home');
   const [taps, setTaps] = useState(0);
@@ -222,8 +222,7 @@ function GarfoClubAppContent() {
         const {data}=await action('session');
         if(data?.role!=='merchant' || data.rest!==savedRestId) {
           safeStorage.remove('garfo_is_merchant');
-          setRole('partner');
-          return;
+          return askPin(savedRestId);
         }
         setRestId(savedRestId);
         setRestName(savedRestName);
@@ -234,10 +233,12 @@ function GarfoClubAppContent() {
       }
 
       if (!explicit && deviceRole === 'restaurant') {
+        if(savedRestId)return askPin(savedRestId);
         setRole('partner');
         return;
       }
 
+      setRole('client');
       try {
         const {data:session}=await action('session');
         const {rest:urlRest,qr:urlQr,table:urlTable,explicit:qrRestParam}=entry(params,pathRestId,{
@@ -367,6 +368,7 @@ function GarfoClubAppContent() {
       setIsRegistering(false);
     }
   };
+  if(!role)return <main aria-busy="true"><img className="original-icon" src={logoIcon.src} alt="TheYep"/></main>;
   const shouldShowVipRegistration =
     role === 'client' &&
     !client &&
@@ -424,12 +426,11 @@ function GarfoClubAppContent() {
         </div>
       </header>
 
-      {role!=='merchant' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
+      {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
       <main>
         {role === 'partner' && (
           <PartnerPortal key={staffTarget} target={staffTarget}
             lang={lang}
-            onGoClient={staffTarget ? () => window.location.replace('/?r='+encodeURIComponent(staffTarget)) : () => setRole('client')}
             onLoginSuccess={(id, name) => {
               guestPreview.current=false;
               safeStorage.set('garfo_device_role', 'restaurant');

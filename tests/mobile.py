@@ -16,6 +16,19 @@ with sync_playwright() as pw:
   assert page.title()=='Demo'
   assert not errors,errors
   print('OK',lang,flush=True)
+ for lang in ['it','en','fr','pt','de','es','pl']:
+  for venue,name in [('wl-demo','Demo'),('demo-pro','Bistro')]:
+   page.goto(sys.argv[1]+'/?staff=1&r='+venue+'&name=Fake&lang='+lang)
+   page.get_by_text(name,exact=True).wait_for(timeout=7000)
+   assert page.locator('main input').count()==1
+   assert not page.locator('main > div > button').count()
+   assert 'Fake' not in page.locator('body').inner_text()
+   assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+  page.goto(sys.argv[1]+'/?pro=1&lang='+lang)
+  page.locator('button[aria-pressed=true]').wait_for()
+  assert not page.locator('main > div > button').count()
+  assert not errors,errors
+ print('OK staff names and registration separation in seven languages')
  # Independent synthetic merchant. Never log the code or either password.
  import secrets
  old=secrets.token_hex(18)
@@ -67,7 +80,11 @@ with sync_playwright() as pw:
  for link in [staff,staff+'&name=Demo']:
   page.goto(link)
   page.locator('input[autocomplete=current-password]').wait_for()
-  assert page.locator('input[readonly]').input_value()=='reset-ui'
+  page.get_by_text('UI',exact=True).wait_for()
+  assert 'reset-ui' not in page.locator('body').inner_text()
+  assert not page.locator('input[readonly]').count()
+  assert not page.get_by_text('Torna alla Carta Cliente').count()
+  assert not page.get_by_text('TheYep PRO — Per Ristoranti').count()
   assert not page.locator('.business').count()
  for link in [social,social+'&name=Demo',table,base+'/r/wl-demo?tavolo=5',base+'/?r=wl-demo&name=Demo']:
   page.goto(link)

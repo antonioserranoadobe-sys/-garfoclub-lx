@@ -1,13 +1,14 @@
 'use client';
+import {supabase} from './db';
 import Recovery from './Recovery';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
-import { Store, Smartphone, LogIn, QrCode, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Store, Smartphone, LogIn, QrCode, Eye, EyeOff } from 'lucide-react';
 import { SetupRestaurant } from './SetupRest';
 
 const PT_TEXT = {
   en: {
-    backClient: 'Back to Client Card', heroTitle: 'TheYep PRO — For Restaurants',
+    heroTitle: 'TheYep PRO — For Restaurants',
     heroSub: 'Digital VIP Card, QR Code for tables, daily menus and automatic loyalty.',
     heroTip: 'Save to Home Screen to manage with 1 tap.', tabNew: 'New Restaurant',
     tabLogin: 'I have an account', loginTitle: 'Restaurant Login',
@@ -19,7 +20,7 @@ const PT_TEXT = {
     gateErr: 'Wrong WhatsApp number or password!', gateOwner: 'Restaurant owner? Access here'
   },
   pt: {
-    backClient: 'Voltar ao Cartão Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
+    heroTitle: 'TheYep PRO — Para Restaurantes',
     heroSub: 'Cartão VIP digital, QR Code para mesas, menus diários e fidelização automática.',
     heroTip: 'Guarda no ecrã inicial para gerir tudo com 1 toque.', tabNew: 'Novo Restaurante',
     tabLogin: 'Já tenho conta', loginTitle: 'Entrar no Painel',
@@ -31,7 +32,7 @@ const PT_TEXT = {
     gateErr: 'Número WhatsApp ou password incorretos!', gateOwner: 'És proprietário de um restaurante? Acede aqui'
   },
   it: {
-    backClient: 'Torna alla Carta Cliente', heroTitle: 'TheYep PRO — Per Ristoranti',
+    heroTitle: 'TheYep PRO — Per Ristoranti',
     heroSub: 'Carta VIP digitale, QR Code per tavoli, menu del giorno e fidelizzazione automatica.',
     heroTip: 'Salva sulla schermata Home per gestire tutto con 1 tocco.', tabNew: 'Nuovo Ristorante',
     tabLogin: 'Ho già un account', loginTitle: 'Accedi al Pannello',
@@ -43,7 +44,7 @@ const PT_TEXT = {
     gateErr: 'Numero WhatsApp o password errati!', gateOwner: 'Sei il titolare di un ristorante? Accedi qui'
   },
   es: {
-    backClient: 'Volver a Tarjeta Cliente', heroTitle: 'TheYep PRO — Para Restaurantes',
+    heroTitle: 'TheYep PRO — Para Restaurantes',
     heroSub: 'Tarjeta VIP digital, QR Code para mesas, menús diarios y fidelización automática.',
     heroTip: 'Guarda en la pantalla de inicio para gestionar con 1 toque.', tabNew: 'Nuevo Restaurante',
     tabLogin: 'Ya tengo cuenta', loginTitle: 'Entrar al Panel',
@@ -55,7 +56,7 @@ const PT_TEXT = {
     gateErr: '¡Número WhatsApp o contraseña incorrectos!', gateOwner: '¿Eres dueño de un restaurante? Accede aquí'
   },
   fr: {
-    backClient: 'Retour à la Carte Client', heroTitle: 'TheYep PRO — Pour Restaurants',
+    heroTitle: 'TheYep PRO — Pour Restaurants',
     heroSub: 'Carte VIP digitale, QR Code pour tables, menus du jour et fidélisation automatique.',
     heroTip: "Enregistrez sur l'écran d'accueil pour gérer en 1 clic.", tabNew: 'Nouveau Restaurant',
     tabLogin: "J'ai déjà un compte", loginTitle: 'Connexion Restaurant',
@@ -67,7 +68,7 @@ const PT_TEXT = {
     gateErr: 'Numéro WhatsApp ou mot de passe incorrect !', gateOwner: "Propriétaire d'un restaurant ? Accédez ici"
   },
   de: {
-    backClient: 'Zurück zur Kundenkarte', heroTitle: 'TheYep PRO — Für Restaurants',
+    heroTitle: 'TheYep PRO — Für Restaurants',
     heroSub: 'Digitale VIP-Karte, Tisch-QR-Code, Tagesmenüs und automatische Kundenbindung.',
     heroTip: 'Zum Startbildschirm hinzufügen für 1-Klick-Verwaltung.', tabNew: 'Neues Restaurant',
     tabLogin: 'Ich habe ein Konto', loginTitle: 'Restaurant-Login',
@@ -79,7 +80,7 @@ const PT_TEXT = {
     gateErr: 'WhatsApp-Nummer oder Passwort falsch!', gateOwner: 'Restaurantbesitzer? Hier anmelden'
   },
   pl: {
-    backClient: 'Powrót do Karty Klienta', heroTitle: 'TheYep PRO — Dla Restauracji',
+    heroTitle: 'TheYep PRO — Dla Restauracji',
     heroSub: 'Cyfrowa Karta VIP, kod QR na stoliki, menu dnia i automatyczna lojalność.',
     heroTip: 'Dodaj do ekranu głównego, aby zarządzać jednym dotknięciem.', tabNew: 'Nowa Restauracja',
     tabLogin: 'Mam już konto', loginTitle: 'Logowanie Restauracji',
@@ -91,9 +92,19 @@ const PT_TEXT = {
     gateErr: 'Nieprawidłowy numer WhatsApp lub hasło!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
   }
 };
-export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClient }) {
+export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
   const [tab, setTab] = useState(target?'login':'register');
-  const [contact, setContact] = useState(target);
+  const [contact, setContact] = useState('');
+  const [venueName,setVenueName]=useState('');
+  React.useEffect(()=>{
+    if(!target)return;
+    let active=true;
+    // Use only the venue returned for this ID, never the legacy URL name.
+    supabase.from('restaurants').select('name').eq('id',target).maybeSingle().then(({data})=>{
+      if(active && data?.id===target)setVenueName(data.name);
+    });
+    return ()=>{active=false};
+  },[target]);
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -106,7 +117,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'partner_login', contact, pin, target }),
+        body: JSON.stringify({ action: 'partner_login', contact:target || contact, pin, target }),
       });
       const { data: found, error } = await res.json();
       setLoading(false);
@@ -123,16 +134,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
 
   return (
     <div className="stack">
-      {onGoClient && (
-        <button
-          type="button"
-          onClick={onGoClient}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#355245', background: 'transparent', padding: 0 }}
-        >
-          <ArrowLeft size={16} /> {t.backClient}
-        </button>
-      )}
-      <div className="card-box" style={{ background: '#1C2420', color: '#fff' }}>
+      {tab==='register' && <div className="card-box" style={{ background: '#1C2420', color: '#fff' }}>
         <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Store size={20} color="#E3CBB3" /> {t.heroTitle}
         </strong>
@@ -140,7 +142,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 11, color: '#E3CBB3' }}>
           <Smartphone size={14} /> {t.heroTip}
         </div>
-      </div>
+      </div>}
       {!target && <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
@@ -164,13 +166,18 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
           <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
             <LogIn size={18} color="#C06C52" /> {t.loginTitle}
           </h2>
-          <input
+          {target ? (
+            <div aria-live="polite" style={{display:'flex',alignItems:'center',gap:10,color:'#355245'}}>
+              <Store size={22} aria-hidden="true" style={{flexShrink:0}}/>
+              <strong style={{fontSize:22,overflowWrap:'anywhere'}}>{venueName || 'TheYep'}</strong>
+            </div>
+          ) : <input
             type="text"
             placeholder={t.loginPlaceholder}
-            readOnly={Boolean(target)} autoComplete="username" value={contact}
+            autoComplete="username" value={contact}
             onChange={(e) => setContact(e.target.value)}
             required
-          />
+          />}
           <div style={{ position: 'relative' }}>
             <input
               type={showPin ? 'text' : 'password'}

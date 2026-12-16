@@ -1,7 +1,8 @@
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
-import { NextResponse } from 'next/server';
+import {emailReset} from './email-reset.mjs';
+import { NextResponse, after } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { check, field, filters, hash, mac, matches, publicRestaurant, scope, sign, verify } from './access.mjs';
 import { welcome } from './welcome.mjs';
@@ -195,10 +196,16 @@ export async function POST(req) {
     const {action,table,method,query,body,single}=input;
     if(action==='logout') return session(null,null);
     mac('config');
-    const recovering=['issue_code','recover'].includes(action);
+    const byMail=['request_email_reset','finish_email_reset'].includes(action);
+    const recovering=byMail || ['issue_code','recover'].includes(action);
     if(recovering){
       const ip=req.headers.get('x-real-ip') || 'local';
       if(!await rpc('take_slot',{k:mac('recovery-ip:'+ip),maximum:10}))return fail(429);
+    }
+    if(byMail){
+      const answer=await emailReset(input,rpc,after);
+      if(action==='request_email_reset')return reply(answer);
+      return answer?session(null,null):fail(401);
     }
     const user=await currentUser(req.cookies.get('theyep')?.value);
     if(recovering)return await recovery(input,user);

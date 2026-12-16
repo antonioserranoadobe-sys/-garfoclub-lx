@@ -8,7 +8,7 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const random=()=>randomBytes(32).toString('hex');
 
-export async function localStack(run){
+export async function localStack(run,mailbox){
  const pg=new PGlite();
  const key=random();
  let dropOrderReply=false;
@@ -27,7 +27,7 @@ export async function localStack(run){
    const rpc=path.startsWith('rpc/');
    if(rpc){
     const name=path.slice(4);
-    assert.ok(['partner_candidates','recover_account','take_slot','vip_action'].includes(name));
+    assert.ok(['partner_candidates','request_merchant_reset','finish_merchant_reset','recover_account','take_slot','vip_action'].includes(name));
     sql='select * from '+identifier(name)+'('+Object.keys(body).map(k=>identifier(k)+'=>'+param(body[k]))+')';
    }else{
     assert.ok(['restaurants','items','orders','clients'].includes(path));
@@ -80,6 +80,7 @@ export async function localStack(run){
   const port=server.address().port;
   const env={PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:'1',SESSION_SECRET:random(),
    SUPABASE_URL:'http://127.0.0.1:'+port,SUPABASE_SECRET_KEY:key,RESEND_API_KEY:'',APP_ORIGIN:'http://127.0.0.1:32741'};
+  if(mailbox)Object.assign(env,{NODE_OPTIONS:'--import=./tests/mock-mail.mjs',TEST_MAILBOX:mailbox,RESEND_API_KEY:'synthetic',EMAIL_FROM:'sender@example.test'});
   app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','32741'],{env,stdio:['ignore','pipe','inherit']});
   let base;
   for await(const chunk of app.stdout){

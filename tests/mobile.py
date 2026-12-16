@@ -39,6 +39,7 @@ with sync_playwright() as pw:
  assert len(code)==47
  page.goto(url)
  page.get_by_text('Hai dimenticato la password?',exact=True).click()
+ page.get_by_text('Usa un codice di emergenza salvato',exact=True).click()
  page.locator('input[name=code]').fill(code)
  for name in ['password','repeat']:
   page.locator('input[name='+name+']').fill(new)

@@ -198,7 +198,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
           </button>
         </form>
       )}
-      {tab==='login' && <Recovery lang={lang} role="merchant"/>}
+      {tab==='login' && <Recovery lang={lang} role="merchant" target={target}/>}
     </div>
   );
 }

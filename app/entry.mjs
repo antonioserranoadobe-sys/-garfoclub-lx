@@ -7,3 +7,9 @@ export function entry(params, pathRestaurant, saved, session) {
   const qr = session?.role === 'client' && session.rest === rest ? session.qr : '';
   return {rest, table, qr, explicit};
 }
+
+// A QR only suggests a plan. The restaurant can still change it before signup.
+export function partnerPlan(search) {
+  const params=new URLSearchParams(search);
+  return params.get('pro')==='1' && params.get('plan')==='whitelabel' ? 'whitelabel' : 'pro';
+}

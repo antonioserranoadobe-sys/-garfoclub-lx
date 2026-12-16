@@ -1,4 +1,5 @@
 'use client';
+import {partnerPlan} from './entry.mjs';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
@@ -163,7 +164,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [pin, setPin] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [showPin, setShowPin] = useState(false);
-  const [plan, setPlan] = useState('pro');
+  const [plan, setPlan] = useState(() => partnerPlan(typeof window==='undefined'?'':window.location.search));
   const [createdId, setCreatedId] = useState('');
   const [sent,setSent]=useState(false);
   const [trialEndDate, setTrialEndDate] = useState('');
@@ -275,6 +276,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
+          aria-pressed={plan==='pro'}
           onClick={() => setPlan('pro')}
           style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'pro' ? '2px solid #355245' : '1px solid #ddd', background: plan === 'pro' ? '#EBF2EE' : '#fff', fontSize: 12, fontWeight: 700 }}
         >
@@ -282,6 +284,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
         </button>
         <button
           type="button"
+          aria-pressed={plan==='whitelabel'}
           onClick={() => setPlan('whitelabel')}
           style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'whitelabel' ? '2px solid #C06C52' : '1px solid #ddd', background: plan === 'whitelabel' ? '#EFE6DD' : '#fff', fontSize: 12, fontWeight: 700 }}
         >

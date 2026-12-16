@@ -44,3 +44,11 @@ test('VIP registration has localized confirmation and preferences in every langu
    for(const lang of languages)assert.ok(T[lang][key]?.trim(),lang+' '+key);
  }
 });
+
+import {partnerPlan} from '../app/entry.mjs';
+test('merchant QR selects only the requested signup plan',()=>{
+  assert.equal(partnerPlan('?pro=1&plan=whitelabel'),'whitelabel');
+  for(const query of ['?pro=1','?pro=1&plan=pro','?plan=whitelabel','?pro=1&plan=unknown','']){
+    assert.equal(partnerPlan(query),'pro');
+  }
+});

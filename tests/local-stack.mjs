@@ -1,6 +1,6 @@
 // Test fixture only. Models the subset of REST requests sent by app/api/db.
 import {PGlite} from '@electric-sql/pglite';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
@@ -71,8 +71,9 @@ export async function localStack(run){
    create table messages(id uuid);
    grant all on all tables in schema public to service_role;
   `);
-  await pg.exec(readFileSync('supabase/migrations/20261215193000_theyep.sql','utf8'));
-  await pg.exec(readFileSync('supabase/migrations/20261216010000_order_retry.sql','utf8'));
+  for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort()){
+    await pg.exec(readFileSync('supabase/migrations/'+name,'utf8'));
+  }
   await pg.exec('set role service_role');
   server.listen(0,'127.0.0.1');
   await once(server,'listening');

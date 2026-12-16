@@ -1,3 +1,6 @@
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import sharp from 'sharp';
 import {localStack} from './local-stack.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -21,6 +24,34 @@ await localStack(async (base,dropNextOrderReply)=>{
  await api({action:'branding',logo:null,color:'#234567'});
  const manifest=await (await fetch(base+'/api/manifest?r='+id)).json();
  assert.equal(manifest.theme_color,'#234567');
+ assert.equal(manifest.start_url,'/r/wl-demo');
+ assert.equal(manifest.name,'Demo');
+ const root=await fetch(base+'/');
+ assert.equal(root.headers.get('x-frame-options'),'DENY');
+ assert.equal(root.headers.get('referrer-policy'),'no-referrer');
+ assert.equal(root.headers.get('x-powered-by'),null);
+ const generic=await (await fetch(base+'/api/manifest')).json();
+ assert.equal(generic.start_url,'/');
+ assert.equal(generic.name,'TheYep');
+ assert.deepEqual(manifest.icons,generic.icons);
+ assert.equal((await fetch(base+'/api/manifest?r=missing')).status,404);
+ assert.equal((await fetch(base+'/api/manifest/icon?size=999')).status,400);
+ async function checkIcons(icons){
+   assert.deepEqual(icons.map(i=>i.sizes),['192x192','512x512']);
+   for(const icon of icons){
+     const result=await fetch(base+icon.src);
+     assert.equal(result.headers.get('content-type'),'image/png');
+     const meta=await sharp(Buffer.from(await result.arrayBuffer())).metadata();
+     assert.equal(meta.width+'x'+meta.height,icon.sizes);
+   }
+ }
+ await checkIcons(manifest.icons);
+ await api({action:'branding',logo:'data:image/png;base64,ZmFrZQ==',color:'#234567'},400);
+ const logo=await sharp({create:{width:52,height:34,channels:3,background:'#345678'}}).png().toBuffer();
+ await api({action:'branding',logo:'data:image/png;base64,'+logo.toString('base64'),color:'#234567'});
+ const branded=await (await fetch(base+'/api/manifest?r='+id)).json();
+ assert.ok(branded.icons.every(i=>i.src.endsWith('&r='+id)));
+ await checkIcons(branded.icons);
  await api({action:'logout'});
  const cart={restaurant_id:id,table_number:'5',lines:[{id:item.id,qty:2}],notes:'Demo',request_id:randomUUID()};
  const [receipt,retry]=await Promise.all([insert('orders',cart),insert('orders',cart)]);
@@ -69,5 +100,18 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.ok(await api({action:'vip',operation:'draw'})>=5);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
- console.log('OK: merchant, menu, branding, concurrent retries, merchant completion, archive, price change, lost database reply, client order, session, draw, chat');
+ await api({action:'logout'});
+ await insert('restaurants',{id:'demo-pro',plan:'pro',name:'Bistro',owner_email:'pro@example.test',owner_contact:'+351900000002',staff_pin:randomUUID()});
+ const pro=await (await fetch(base+'/api/manifest?r=demo-pro')).json();
+ assert.equal(pro.name,'TheYep · Bistro');
+ assert.equal(pro.start_url,'/r/demo-pro');
+ assert.deepEqual(pro.icons,generic.icons);
+ await api({action:'branding',logo:null,color:'#234567'},400);
+ assert.deepEqual(await api({table:'orders',method:'GET',query:'?select=*'}),[]);
+ assert.deepEqual(await api(change),[]);
+ if(process.env.TEST_MOBILE==='1'){
+   const child=spawn('python3',['tests/mobile.py',base],{stdio:'inherit'});
+   assert.equal((await once(child,'exit'))[0],0);
+ }
+ console.log('OK: icons, Pro, White Label, tenant isolation, merchant, menu, branding, concurrent retries, merchant completion, archive, price change, lost database reply, client order, session, draw, chat');
 });

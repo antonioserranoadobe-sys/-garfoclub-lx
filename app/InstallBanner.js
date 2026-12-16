@@ -12,7 +12,7 @@ const BANNER_TXT = {
   pl: { btn: 'Zainstaluj Aplikację na Telefonie', title: 'Zainstaluj TheYep', sub: 'Dodaj aplikację do ekranu głównego w 2 krokach:', s1: 'Dotknij Udostępnij [↑] na pasku przeglądarki', s2: 'Wybierz „Dodaj do ekranu głównego”' },
 };
 
-export function InstallBanner({ lang = 'en' }) {
+export function InstallBanner({ lang = 'en', name='TheYep' }) {
   const [visible, setVisible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIosGuide, setShowIosGuide] = useState(false);
@@ -20,10 +20,13 @@ export function InstallBanner({ lang = 'en' }) {
 
   useEffect(() => {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    if (!isStandalone) setVisible(true);
+    if (isStandalone) return;
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    setVisible(ios);
 
     const handler = (e) => {
       e.preventDefault();
+      setVisible(true);
       setDeferredPrompt(e);
     };
     window.addEventListener('beforeinstallprompt', handler);
@@ -56,7 +59,7 @@ export function InstallBanner({ lang = 'en' }) {
         <div onClick={() => setShowIosGuide(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(28,36,32,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 999 }}>
           <div onClick={e => e.stopPropagation()} className="card-box stack" style={{ width: '100%', maxWidth: 360, background: '#fff', padding: 20 }}>
             <div className="row-between">
-              <strong style={{ fontSize: 16 }}>{t.title}</strong>
+              <strong style={{ fontSize: 16 }}>{t.title.replace('TheYep',()=>name)}</strong>
               <button onClick={() => setShowIosGuide(false)} style={{ padding: 6, background: '#E6ECE8', borderRadius: 8 }}><X size={16}/></button>
             </div>
             <p style={{ fontSize: 13, color: '#4A5550' }}>{t.sub}</p>

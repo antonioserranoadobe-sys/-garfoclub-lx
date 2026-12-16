@@ -1,4 +1,5 @@
 'use client';
+import {LegalLinks} from './LegalLinks';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
 import { Store, CheckCircle2, Sparkles, ExternalLink, Eye, EyeOff, Mail } from 'lucide-react';
@@ -326,6 +327,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
           required
         />
       </div>
+      <LegalLinks lang={lang}/>
       <button type="submit" disabled={loading} className="btn-qr" style={{ width: '100%', padding: 14, justifyContent: 'center' }}>
         <CheckCircle2 size={16} /> {loading ? t.loadingBtn : t.startBtn}
       </button>

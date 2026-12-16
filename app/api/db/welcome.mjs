@@ -157,6 +157,7 @@ async function sendResendEmail({ to, subject, html }) {
   }
   const res = await fetch(RESEND_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(6000),
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       'Content-Type': 'application/json',
@@ -179,7 +180,6 @@ export async function welcome(body) {
       to,
       email,
       name,
-      qr_code,
       restaurantName,
       restaurant_name,
       restaurantId,
@@ -190,20 +190,20 @@ export async function welcome(body) {
 
     const targetEmail = to || email;
     const restLabel = restaurantName || restaurant_name || 'TheYep';
-    const copy = Object.hasOwn(EMAIL_COPY,lang) ? EMAIL_COPY[lang] : EMAIL_COPY.pt;
+    const base = Object.hasOwn(EMAIL_COPY,lang) ? EMAIL_COPY[lang] : EMAIL_COPY.pt;
+    const copy = plan==='whitelabel' ? {...base,
+      title:base.title.replace('TheYep PRO','TheYep White Label'),
+      subjectWelcome:base.subjectWelcome.replace('TheYep PRO','TheYep White Label')
+    } : base;
     const origin = new URL(process.env.APP_ORIGIN).origin;
 
     if (type === 'welcome_client') {
-      const clientLink = origin;
+      const clientLink = origin+'/r/'+encodeURIComponent(restaurantId);
       const html = `
         <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #F6F7F4; border-radius: 16px; color: #1C2420;">
           <h2 style="color: #355245; margin-bottom: 6px;">${copy.clientTitle}</h2>
           <p style="font-size: 15px; margin-top: 0;"><strong>${name || ''}</strong> — ${restLabel}</p>
           <p style="font-size: 14px; line-height: 1.5;">${copy.clientIntro}</p>
-          <div style="background: #fff; border: 2px dashed #C06C52; padding: 16px; border-radius: 12px; text-align: center; margin: 18px 0;">
-            <span style="font-size: 12px; color: #4A5550; display: block; margin-bottom: 4px;">QR CODE VIP</span>
-            <strong style="font-size: 20px; letter-spacing: 1px; color: #1C2420;">${qr_code || ''}</strong>
-          </div>
           <div style="text-align: center; margin-top: 22px;">
             <a href="${clientLink}" style="display: inline-block; background: #C06C52; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 12px; font-weight: bold; font-size: 14px;">
               ${copy.clientCta}
@@ -223,7 +223,7 @@ export async function welcome(body) {
 
     const appLink = origin+'/?staff=1&r='+encodeURIComponent(restaurantId);
     const formattedDate = trialEndsAt
-      ? new Date(trialEndsAt).toLocaleDateString(lang === 'it' ? 'it-IT' : lang === 'en' ? 'en-GB' : 'pt-PT')
+      ? new Date(trialEndsAt).toLocaleDateString(Object.hasOwn(EMAIL_COPY,lang)?lang:'pt-PT')
       : '';
 
     if (type === 'welcome_merchant') {

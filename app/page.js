@@ -1,4 +1,5 @@
 'use client';
+import {LegalLinks} from './LegalLinks';
 import {labelsFor,darkBrand} from './labels.mjs';
 
 import logoIcon from './ab82eec1-7da6-48ed-981c-d8a567b70988_2A113AC6-63F5-472D-BF59-D8FE62AA3F0C.jpeg';
@@ -117,21 +118,22 @@ function GarfoClubAppContent() {
     .map((item) => (typeof item === 'object' && item !== null ? item : { code: String(item), label: String(item) }));
 
   useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
+  const [installReady,setInstallReady]=useState(false);
+  const installId=role==='client'?restaurant.id:null;
+  const installName=installId && restaurant.white?restaurant.name:'TheYep';
   useEffect(()=>{
-    document.title=restaurant.white && role==='client'?restaurant.name:'TheYep';
-    if(!restaurant.white || role!=='client') return;
-    const icon=document.createElement('link');
-    icon.rel='apple-touch-icon';
-    if(restaurant.logo) {
-      icon.href=restaurant.logo;
-      document.head.appendChild(icon);
-    }
+    if(!installReady)return;
+    document.title=installName;
+    const query=installId?'?r='+encodeURIComponent(installId):'';
+    const icon=document.querySelector('link[rel="apple-touch-icon"]');
+    const original=icon?.href;
+    if(icon) icon.href='/api/manifest/icon?size=180'+(installId && restaurant.logo?'&r='+encodeURIComponent(installId):'');
     const manifest=document.createElement('link');
     manifest.rel='manifest';
-    manifest.href='/api/manifest?r='+encodeURIComponent(restaurant.id);
+    manifest.href='/api/manifest'+query;
     document.head.appendChild(manifest);
-    return ()=>{icon.remove();manifest.remove()};
-  },[restaurant,role]);
+    return ()=>{if(icon) icon.href=original;manifest.remove()};
+  },[installReady,installId,installName,restaurant.logo]);
   const changeLang = (newLang) => {
     setLang(newLang);
     safeStorage.set('garfo_lang', newLang);
@@ -308,7 +310,7 @@ function GarfoClubAppContent() {
       }
     }
 
-    init();
+    init().finally(()=>setInstallReady(true));
   }, []);
 
   const askPin = targetRest => {
@@ -431,7 +433,7 @@ function GarfoClubAppContent() {
         </div>
       </header>
 
-      {role!=='merchant' && <InstallBanner lang={lang} />}
+      {role!=='merchant' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
       <main>
         {role === 'partner' && (
           <PartnerPortal key={staffTarget} target={staffTarget}
@@ -562,7 +564,8 @@ function GarfoClubAppContent() {
               </p>
             )}
 
-            <button type="submit" className="btn-qr" disabled={isRegistering}>
+            <LegalLinks lang={lang}/>
+      <button type="submit" className="btn-qr" disabled={isRegistering}>
               {isRegistering ? (t?.loading || 'Attivazione...') : (t?.activateVip || 'Attiva VIP')}
             </button>
             <button type="button" className="btn-role vip-login" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{t.haveVip} {copy[lang][7]}</button>

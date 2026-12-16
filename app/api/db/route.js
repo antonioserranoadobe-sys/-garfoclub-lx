@@ -1,3 +1,4 @@
+import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import { NextResponse } from 'next/server';
@@ -79,7 +80,7 @@ async function register(table,row) {
       password:await hash(secret),points:0,lunch_stamps:0
     });
     user={role:'client',id:data.id,rest,qr:data.qr_code};
-    notice={type:'welcome_client',name:data.full_name,restaurantName:restaurant.name,qr_code:data.qr_code};
+    notice={type:'welcome_client',name:data.full_name,restaurantName:restaurant.name,restaurantId:rest};
   }
   data.emailSent=await welcome({...notice,to,lang:row.lang}).catch(()=>false);
   return session(merchant?[data]:data,user);
@@ -185,6 +186,9 @@ export async function POST(req) {
       const [r]=await db('restaurants','GET',{id:eq(user.rest),select:restaurantCols});
       check(publicRestaurant(r).white && /^#[0-9a-f]{6}$/i.test(input.color));
       check(input.logo===null || (typeof input.logo==='string' && input.logo.length<130000 && /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(input.logo)));
+      if(input.logo) {
+        try { await renderLogo(input.logo,192); } catch { return fail(400); }
+      }
       return reply(publicRestaurant((await db('restaurants','PATCH',{id:eq(user.rest),select:restaurantCols},{logo:input.logo,color:input.color}))[0]));
     }
     if(method==='POST') {

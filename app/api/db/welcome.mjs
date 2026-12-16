@@ -195,7 +195,7 @@ export async function welcome(body) {
       title:base.title.replace('TheYep PRO','TheYep White Label'),
       subjectWelcome:base.subjectWelcome.replace('TheYep PRO','TheYep White Label')
     } : base;
-    const origin = new URL(process.env.APP_ORIGIN).origin;
+    const origin = new URL(process.env.THEYEP_PUBLIC_ORIGIN || process.env.APP_ORIGIN).origin;
 
     if (type === 'welcome_client') {
       const clientLink = origin+'/r/'+encodeURIComponent(restaurantId);

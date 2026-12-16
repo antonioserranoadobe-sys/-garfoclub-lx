@@ -188,7 +188,7 @@ export async function POST(req) {
   try {
     check(req.headers.get('content-type')?.split(';')[0]==='application/json');
     const origin=req.headers.get('origin');
-    check(!origin || origin===new URL(req.url).origin || origin===process.env.APP_ORIGIN);
+    check(!origin || origin===new URL(req.url).origin || origin===(process.env.THEYEP_PUBLIC_ORIGIN || process.env.APP_ORIGIN));
     const raw=await req.text();
     check(raw.length<150000);
     const input=JSON.parse(raw);

@@ -597,7 +597,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
     );
   }
   const isWL=restaurant.white===true;
-  const {tableUrl,staffUrl}=restaurantLinks(typeof window==='undefined'?'https://localhost':window.location.origin,restId,qrTableNum,isWL);
+  const {tableUrl,staffUrl}=restaurantLinks(process.env.THEYEP_PUBLIC_ORIGIN || (typeof window==='undefined'?'https://localhost':window.location.origin),restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
   const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));

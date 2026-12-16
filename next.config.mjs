@@ -5,7 +5,18 @@ const headers = {
   'Permissions-Policy':'camera=(self), microphone=(), geolocation=()',
   'Content-Security-Policy':"base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
 };
+const publicOrigin = process.env.VERCEL_ENV === 'production' ? 'https://theyepapp.com' : '';
 export default {
+  env: {THEYEP_PUBLIC_ORIGIN:publicOrigin},
+  async redirects(){
+    if(!publicOrigin) return [];
+    return ['garfoclub-lx-njt1.vercel.app','www.theyepapp.com'].map(host=>({
+      source:'/:path*',
+      has:[{type:'host',value:host.replaceAll('.', '[.]')}],
+      destination:publicOrigin+'/:path*',
+      permanent:false
+    }));
+  },
   poweredByHeader:false,
   async headers(){
     return [{source:'/:path*',headers:Object.entries(headers).map(([key,value])=>({key,value}))}];

@@ -52,3 +52,14 @@ test('merchant QR selects only the requested signup plan',()=>{
     assert.equal(partnerPlan(query),'pro');
   }
 });
+
+import {destination} from '../app/entry.mjs';
+test('old and new venue links override remembered merchant mode',()=>{
+ const route=(query,path)=>destination(new URLSearchParams(query),path);
+ assert.deepEqual(route('?r=a&name=Demo'),{screen:'guest',rest:'a'});
+ assert.deepEqual(route('?rest=b&staff=1&name=Demo'),{screen:'staff',rest:'b'});
+ assert.deepEqual(route('?pro=1&r=b&tavolo=5'),{screen:'guest',rest:'b'});
+ assert.deepEqual(route('?r=b','wl-a'),{screen:'guest',rest:'wl-a'});
+ assert.equal(route('?pro=1').screen,'signup');
+ assert.equal(route('').screen,'resume');
+});

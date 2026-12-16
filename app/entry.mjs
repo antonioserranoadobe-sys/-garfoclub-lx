@@ -13,3 +13,12 @@ export function partnerPlan(search) {
   const params=new URLSearchParams(search);
   return params.get('pro')==='1' && params.get('plan')==='whitelabel' ? 'whitelabel' : 'pro';
 }
+
+// Resolve the scanned URL before considering a saved merchant workspace.
+export function destination(params,pathRestaurant=''){
+  const rest=pathRestaurant || params.get('r') || params.get('rest');
+  if(rest) return {screen:params.get('staff')==='1'?'staff':'guest',rest};
+  if(params.get('pro')==='1') return {screen:'signup'};
+  if(params.has('qr') || params.has('c')) return {screen:'guest'};
+  return {screen:'resume'};
+}

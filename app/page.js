@@ -12,7 +12,7 @@ import { action, supabase } from './db';
 import { MerchantPanel, BusinessNav } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
-import { entry } from './entry.mjs';
+import { entry, destination } from './entry.mjs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
 import { T } from './lang';
@@ -83,6 +83,7 @@ function GarfoClubAppContent() {
   const [returning,setReturning]=useState(false);
   const [restaurant,setRestaurant]=useState({});
   const initialized=React.useRef(false);
+  const guestPreview=React.useRef(false);
   const [staffTarget,setStaffTarget]=useState('');
   const [role, setRole] = useState('client');
   const [lang, setLang] = useState('pt');
@@ -162,8 +163,10 @@ function GarfoClubAppContent() {
           setRestaurant(rData);
           setRestId(rData.id);
           setRestName(rData.name || '');
-          safeStorage.set('garfo_rest_id', String(rData.id));
-          if (rData.name) safeStorage.set('garfo_rest_name', rData.name);
+          if(!guestPreview.current){
+            safeStorage.set('garfo_rest_id', String(rData.id));
+            if (rData.name) safeStorage.set('garfo_rest_name', rData.name);
+          }
         }
 
         const { data: itemsData } = await supabase
@@ -204,26 +207,19 @@ function GarfoClubAppContent() {
       const savedLang = safeStorage.get('garfo_lang');
       if (Object.hasOwn(copy,savedLang)) setLang(savedLang);
 
-      try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('pro') === '1') {
-          setRole('partner');
-          return;
-        }
-      } catch {}
-
-      const entryParams = new URLSearchParams(window.location.search);
-      const staffRest = entryParams.get('r') || entryParams.get('rest');
-      if (entryParams.get('staff') === '1' && staffRest) {
-        askPin(staffRest);
-        return;
-      }
+      const params=new URLSearchParams(window.location.search);
+      const pathMatch=window.location.pathname.match(/^\/r\/([^/]+)/);
+      const pathRestId=pathMatch?decodeURIComponent(pathMatch[1]):'';
+      const route=destination(params,pathRestId);
+      if(route.screen==='staff') return askPin(route.rest);
+      if(route.screen==='signup') return setRole('partner');
       const isMerchant = safeStorage.get('garfo_is_merchant');
       const deviceRole = safeStorage.get('garfo_device_role');
       const savedRestId = safeStorage.get('garfo_rest_id') || '';
       const savedRestName = safeStorage.get('garfo_rest_name') || '';
 
-      const explicit=staffRest || entryParams.has('qr') || entryParams.has('c') || window.location.pathname.startsWith('/r/');
+      const explicit=route.screen==='guest';
+      guestPreview.current=explicit && (isMerchant==='1' || deviceRole==='restaurant');
       if (!explicit && isMerchant === '1' && savedRestId) {
         const {data}=await action('session');
         if(data?.role!=='merchant' || data.rest!==savedRestId) {
@@ -245,10 +241,6 @@ function GarfoClubAppContent() {
       }
 
       try {
-        const params = new URLSearchParams(window.location.search);
-        const pathMatch = window.location.pathname.match(/^\/r\/([^/]+)/);
-        const pathRestId = pathMatch ? decodeURIComponent(pathMatch[1]) : '';
-
         const {data:session}=await action('session');
         const {rest:urlRest,qr:urlQr,table:urlTable,explicit:qrRestParam}=entry(params,pathRestId,{
           rest:savedRestId || session?.rest,
@@ -271,11 +263,11 @@ function GarfoClubAppContent() {
             setHasValidQr(false);
             setTableNumber('');
             safeStorage.remove('garfo_table');
-            safeStorage.remove('garfo_rest_id');
+            if(!guestPreview.current) safeStorage.remove('garfo_rest_id');
             return;
           }
           setRestId(urlRest);
-          safeStorage.set('garfo_rest_id', urlRest);
+          if(!guestPreview.current) safeStorage.set('garfo_rest_id', urlRest);
           await loadAll(null, urlRest);
           if (urlTable) {
             setTab('menu');
@@ -381,7 +373,7 @@ function GarfoClubAppContent() {
     role === 'client' &&
     !client &&
     hasValidQr &&
-    (!tableNumber || showVipForm);
+    showVipForm;
 
   return (
     <div className={role==="merchant"?"app-shell business":"app-shell"} style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>
@@ -439,8 +431,9 @@ function GarfoClubAppContent() {
         {role === 'partner' && (
           <PartnerPortal key={staffTarget} target={staffTarget}
             lang={lang}
-            onGoClient={staffTarget ? () => window.location.replace('/') : () => setRole('client')}
+            onGoClient={staffTarget ? () => window.location.replace('/?r='+encodeURIComponent(staffTarget)) : () => setRole('client')}
             onLoginSuccess={(id, name) => {
+              guestPreview.current=false;
               safeStorage.set('garfo_device_role', 'restaurant');
               for (const key of ['qr','table','table_rest']) safeStorage.remove('garfo_'+key);
               setTableNumber('');
@@ -462,7 +455,7 @@ function GarfoClubAppContent() {
 
         {shouldShowVipRegistration && (
           <form onSubmit={registerClient} className="card-box stack vip-registration">
-            {tableNumber && (
+            {hasValidQr && (
               <button
                 type="button"
                 onClick={() => setShowVipForm(false)}
@@ -589,7 +582,7 @@ function GarfoClubAppContent() {
           />
         )}
 
-        {role === 'client' && !client && tableNumber && restId && !returning && !showVipForm && (
+        {role === 'client' && !client && hasValidQr && restId && !returning && !showVipForm && (
           <>
             <div
               style={{

@@ -47,4 +47,42 @@ with sync_playwright() as pw:
  login(new)
  assert not errors,errors
  print('OK merchant recovery UI')
+ # Keep the authenticated browser and scan the actual rendered codes.
+ from PIL import Image
+ import io,zxingcpp
+ page.locator('[data-section=qr]').click()
+ codes=page.locator('.printable-qr')
+ def read(index):
+  codes.nth(index).evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+  png=codes.nth(index).screenshot()
+  return zxingcpp.read_barcode(Image.open(io.BytesIO(png))).text
+ social=read(0)
+ staff=read(1)
+ assert social==base+'/?r=reset-ui'
+ assert staff==social+'&staff=1'
+ page.locator('.card-box:has(.printable-qr) input').fill('7')
+ table=read(0)
+ assert table==social+'&tavolo=7'
+ for link in [staff,staff+'&name=Demo']:
+  page.goto(link)
+  page.locator('input[autocomplete=current-password]').wait_for()
+  assert page.locator('input[readonly]').input_value()=='reset-ui'
+  assert not page.locator('.business').count()
+ for link in [social,social+'&name=Demo',table,base+'/r/wl-demo?tavolo=5',base+'/?r=wl-demo&name=Demo']:
+  page.goto(link)
+  page.locator('link[rel=manifest][href*="?r="]').wait_for(state='attached')
+  assert not page.locator('.business').count()
+  if 'wl-demo' in link:
+   page.get_by_text('Pasta',exact=True).first.wait_for()
+   assert bool(page.locator('main button.btn-dark svg.lucide-plus').count())==('tavolo' in link)
+  if link==table:
+   assert '#7' in page.locator('header').inner_text()
+  if link==social:
+   page.locator('main button').first.click()
+   page.locator('.vip-registration').wait_for()
+ page.goto(base+'/')
+ page.locator('.business').wait_for()
+ assert 'UI' in page.locator('header').inner_text()
+ assert not errors,errors
+ print('OK scanned QR staff, menu, table, legacy links and merchant return')
  b.close()

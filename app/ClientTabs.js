@@ -147,6 +147,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const [sendingOrder, setSendingOrder] = useState(false);
 
   const activeRestId = restId || client?.restaurant_id;
+  const canOrder=Boolean(client || tableNumber);
 
   const updateCart = (item, delta) => {
     if(sendingOrder) return;
@@ -178,7 +179,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const pending = React.useRef(new Map());
   const busy = React.useRef(false);
   const submitOrder = async (lines,notes,single) => {
-    if (!activeRestId || !lines.length || busy.current) return;
+    if (!canOrder || !activeRestId || !lines.length || busy.current) return;
     busy.current=true;
     setSendingOrder(true);
     try {
@@ -317,7 +318,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                     <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  {canOrder && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {qty > 0 && (
                       <>
                         <button
@@ -338,7 +339,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                     >
                       <Plus size={14} />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               );
             })
@@ -389,7 +390,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                 {dishModal.description && <p style={{ fontSize: 13 }}>{dishModal.description}</p>}
                 <div className="row-between">
                   <strong style={{ fontSize: 18, color: '#C06C52' }}>{formatPrice(dishModal.price,lang)}</strong>
-                  <button
+                  {canOrder && <button
                     type="button"
                     className="btn-dark"
                     onClick={() => {
@@ -398,7 +399,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                     }}
                   >
                     + {ui.add}
-                  </button>
+                  </button>}
                 </div>
               </div>
             </div>

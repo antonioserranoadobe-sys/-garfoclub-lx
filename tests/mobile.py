@@ -39,6 +39,8 @@ with sync_playwright() as pw:
  assert base.startswith('http://127.0.0.1:')
  signup={'table':'restaurants','method':'POST','body':[{'id':'reset-ui','name':'UI','owner_contact':'+351900000004','owner_email':'test@example.test','staff_pin':old}]}
  assert page.request.post(base+'/api/db',data=signup).ok
+ fixture={'table':'clients','method':'POST','body':[{'restaurant_id':'reset-ui','full_name':'Test VIP','phone':'+351900000009','email':'vip@example.test','password':secrets.token_hex(16),'segments':['Almoco','Aperitivo','Jantar']}]}
+ assert page.request.post(base+'/api/db',data=fixture).ok
  url=base+'/?staff=1&r=reset-ui'
  def login(password):
   page.goto(url)
@@ -103,4 +105,17 @@ with sync_playwright() as pw:
  assert 'UI' in page.locator('header').inner_text()
  assert not errors,errors
  print('OK scanned QR staff, menu, table, legacy links and merchant return')
+ page.locator('button[data-section=wa]').click()
+ expected={'en':'Lunch, Aperitif, Dinner','fr':'Déjeuner, Apéritif, Dîner','pt':'Almoço, Aperitivo, Jantar','de':'Mittagessen, Aperitif, Abendessen','es':'Almuerzo, Aperitivo, Cena','pl':'Obiad, Aperitif, Kolacja','it':'Pranzo, Aperitivo, Cena'}
+ panel=page.locator('.card-box:has(#whatsapp)')
+ for lang,labels in expected.items():
+  page.locator('header select').select_option(lang)
+  panel.get_by_text('Test VIP ('+labels+')',exact=True).wait_for()
+  for key,label in zip(['Almoco','Aperitivo','Jantar'],labels.split(', ')):
+   panel.locator('select').select_option(key)
+   assert label in panel.locator('option:checked').inner_text()
+   assert panel.get_by_text('Test VIP',exact=True).is_visible()
+  assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+ assert not errors,errors
+ print('OK WhatsApp client preferences and filters in all seven languages')
  b.close()

@@ -3,6 +3,7 @@ import {euro as formatPrice,orderTime} from './format.mjs';
 import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
+import { T } from './lang';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
@@ -24,7 +25,7 @@ const MV_TEXT = {
     closeCam: 'Close Camera', scanClient: 'Scan Client QR', selectClient: 'Select client',
     pts: 'Points', lunches: 'Lunches', addPts: '+ Points', addLunch: '+ Lunch',
     waTitle: 'WhatsApp Birthdays & Segments', allClients: 'All Clients', bdayToday: '🎂 Birthdays Today',
-    segLunch: '🥗 Lunch', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Dinner', openChat: 'Open Chat',
+    openChat: 'Open Chat',
     sendWaBtn: 'Send on WhatsApp', defaultWa: 'Hi! We have a special offer for you at',
     ordersTitle: 'Last 24 hours', noOrders: 'No orders in the last 24h.',
     markDone: 'Complete', completed: 'Completed', archiveBtn: 'Archive',
@@ -45,7 +46,7 @@ const MV_TEXT = {
     closeCam: 'Fechar Câmara', scanClient: 'Ler QR do Cliente', selectClient: 'Selecionar cliente',
     pts: 'Pontos', lunches: 'Almoços', addPts: '+ Pontos', addLunch: '+ Almoço',
     waTitle: 'WhatsApp Aniversários & Segmentos', allClients: 'Todos os Clientes', bdayToday: '🎂 Aniversários Hoje',
-    segLunch: '🥗 Almoço', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Jantar', openChat: 'Abrir Chat',
+    openChat: 'Abrir Chat',
     sendWaBtn: 'Enviar no WhatsApp', defaultWa: 'Olá! Temos uma oferta especial para ti no',
     ordersTitle: 'Últimas 24 h', noOrders: 'Sem pedidos nas últimas 24h.',
     markDone: 'Concluir', completed: 'Concluído', archiveBtn: 'Arquivar',
@@ -66,8 +67,8 @@ const MV_TEXT = {
     closeCam: 'Chiudi Fotocamera', scanClient: 'Leggi QR Cliente', selectClient: 'Seleziona cliente',
     pts: 'Punti', lunches: 'Pranzi', addPts: '+ Punti', addLunch: '+ Pranzo',
     waTitle: 'WhatsApp Compleanni & Segmenti', allClients: 'Tutti i Clienti', bdayToday: '🎂 Compleanni Oggi',
-    segLunch: '🥗 Pranzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Apri Chat',
-    sendWaBtn: 'Invia su WhatsApp', defaultWa: 'Ciao! Abbiamo un’offerta speciale per te da',
+    openChat: 'Apri Chat',
+    sendWaBtn: 'Invia su WhatsApp', defaultWa: 'Ciao! Ti aspettiamo con un’offerta speciale al ristorante',
     ordersTitle: 'Ultime 24 ore', noOrders: 'Nessun ordine nelle ultime 24h.',
     markDone: 'Completa', completed: 'Completato', archiveBtn: 'Archivia',
     myLocations: 'I Miei Locali', soundOn: 'Audio attivo', soundOff: 'Audio spento',
@@ -87,7 +88,7 @@ const MV_TEXT = {
     closeCam: 'Cerrar Cámara', scanClient: 'Escanear QR Cliente', selectClient: 'Seleccionar cliente',
     pts: 'Puntos', lunches: 'Almuerzos', addPts: '+ Puntos', addLunch: '+ Almuerzo',
     waTitle: 'WhatsApp Cumpleaños & Segmentos', allClients: 'Todos los Clientes', bdayToday: '🎂 Cumpleaños Hoy',
-    segLunch: '🥗 Almuerzo', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Cena', openChat: 'Abrir Chat',
+    openChat: 'Abrir Chat',
     sendWaBtn: 'Enviar por WhatsApp', defaultWa: '¡Hola! Tenemos una oferta especial para ti en',
     ordersTitle: 'Últimas 24 h', noOrders: 'Sin pedidos en las últimas 24h.',
     markDone: 'Completar', completed: 'Completado', archiveBtn: 'Archivar',
@@ -108,7 +109,7 @@ const MV_TEXT = {
     closeCam: 'Fermer Caméra', scanClient: 'Scanner QR Client', selectClient: 'Choisir un client',
     pts: 'Points', lunches: 'Déjeuners', addPts: '+ Points', addLunch: '+ Déjeuner',
     waTitle: 'WhatsApp Anniversaires & Segments', allClients: 'Tous les Clients', bdayToday: '🎂 Anniversaires',
-    segLunch: '🥗 Déjeuner', segAperitivo: '🍷 Apéritif', segDinner: '🍽️ Dîner', openChat: 'Ouvrir Chat',
+    openChat: 'Ouvrir Chat',
     sendWaBtn: 'Envoyer sur WhatsApp', defaultWa: 'Bonjour ! Nous avons une offre spéciale pour vous chez',
     ordersTitle: 'Commandes (24h)', noOrders: 'Aucune commande ces dernières 24h.',
     markDone: 'Terminer', completed: 'Terminé', archiveBtn: 'Archiver',
@@ -129,7 +130,7 @@ const MV_TEXT = {
     closeCam: 'Kamera schließen', scanClient: 'Kunden-QR scannen', selectClient: 'Kunde wählen',
     pts: 'Punkte', lunches: 'Mittagessen', addPts: '+ Punkte', addLunch: '+ Mittag',
     waTitle: 'WhatsApp Geburtstage & Segmente', allClients: 'Alle Kunden', bdayToday: '🎂 Geburtstage Heute',
-    segLunch: '🥗 Mittag', segAperitivo: '🍷 Aperitif', segDinner: '🍽️ Abendessen', openChat: 'Chat öffnen',
+    openChat: 'Chat öffnen',
     sendWaBtn: 'Per WhatsApp senden', defaultWa: 'Hallo! Wir haben ein besonderes Angebot für dich bei',
     ordersTitle: 'Letzte 24 Stunden', noOrders: 'Keine Bestellungen in den letzten 24h.',
     markDone: 'Fertig', completed: 'Erledigt', archiveBtn: 'Archivieren',
@@ -150,7 +151,7 @@ const MV_TEXT = {
     closeCam: 'Zamknij Kamerę', scanClient: 'Skanuj QR Klienta', selectClient: 'Wybierz klienta',
     pts: 'Punkty', lunches: 'Obiady', addPts: '+ Punkty', addLunch: '+ Obiad',
     waTitle: 'WhatsApp Urodziny i Segmenty', allClients: 'Wszyscy Klienci', bdayToday: '🎂 Urodziny Dziś',
-    segLunch: '🥗 Obiad', segAperitivo: '🍷 Aperitivo', segDinner: '🍽️ Kolacja', openChat: 'Otwórz Czat',
+    openChat: 'Otwórz Czat',
     sendWaBtn: 'Wyślij na WhatsApp', defaultWa: 'Cześć! Mamy dla Ciebie specjalną ofertę w',
     ordersTitle: 'Ostatnie 24 godziny', noOrders: 'Brak zamówień z ostatnich 24h.',
     markDone: 'Zakończ', completed: 'Zakończono', archiveBtn: 'Archiwizuj',
@@ -224,6 +225,21 @@ export function BusinessNav({lang,tab,setTab}){
       <Icon size={21}/>{id==='home'?'TheYep':title}
     </button>)}
   </nav>;
+}
+
+// The database keeps the original keys regardless of the display language.
+const preferences = [
+  ['Almoco','segLunch','🥗'], ['Aperitivo','segAperitivo','🍷'], ['Jantar','segDinner','🍽️']
+];
+function preferenceKey(value){
+  return value==='Almoço'?'Almoco':value;
+}
+function preferenceLabels(segments,lang,icons=false){
+  const translations=T[lang] || T.en;
+  return (segments || []).map(value=>{
+    const item=preferences.find(([key])=>key===preferenceKey(value));
+    return item ? (icons?item[2]+' ':'')+translations[item[1]] : value;
+  });
 }
 
 export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
@@ -600,7 +616,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const {tableUrl,staffUrl}=restaurantLinks(process.env.THEYEP_PUBLIC_ORIGIN || (typeof window==='undefined'?'https://localhost':window.location.origin),restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
-  const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).includes(segFilter));
+  const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).some(value=>preferenceKey(value)===segFilter));
 
   const matching=clients.filter(c=>[c.full_name,c.phone,c.qr_code].some(v=>String(v||'').toLocaleLowerCase(lang).includes(search.trim().toLocaleLowerCase(lang))));
   const titles={orders:label.dashboard,menu:label.menu,clients:label.clients,wa:'WhatsApp',qr:'QR'};
@@ -693,7 +709,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         {activeClient && (
           <div className="c-sage-light" style={{ padding: 12, borderRadius: 12 }}>
             <strong>{activeClient.full_name}</strong> — {t.pts}: <strong>{activeClient.points}</strong> | {t.lunches}: <strong>{activeClient.lunch_stamps}/5</strong>
-            <p className="vip-preferences">{(activeClient.segments||[]).map(k=>({Almoco:t.segLunch,Aperitivo:t.segAperitivo,Jantar:t.segDinner})[k]||k).join(' · ')}</p>
+            <p className="vip-preferences">{preferenceLabels(activeClient.segments,lang,true).join(' · ')}</p>
             <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
               <input type="number" value={euro} onChange={e => setEuro(e.target.value)} style={{ width: 65, marginTop: 0 }} />
               <button onClick={addPoints} className="btn-dark">{t.addPts}</button>
@@ -709,15 +725,16 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
           <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
-          <option value="Almoco">{t.segLunch}</option><option value="Aperitivo">{t.segAperitivo}</option><option value="Jantar">{t.segDinner}</option>
+          {preferences.map(([key,label,icon])=><option key={key} value={key}>{icon} {(T[lang]||T.en)[label]}</option>)}
         </select>
         <input type="text" value={waText} onChange={e => setWaText(e.target.value)} />
         {filtered.map(c => {
+          const interests=preferenceLabels(c.segments,lang).join(', ');
           const isBday = c.birth_date && c.birth_date.slice(5, 10) === todayMD;
           const finalMsg = isBday && segFilter === 'BDAY' ? `🎂 ${c.full_name}! ${waText}` : waText;
           return (
-            <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8 }}>
-              <span style={{ fontSize: 13 }}><strong>{c.full_name}</strong> ({(c.segments||[]).join(', ')})</span>
+            <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, flexWrap:'wrap' }}>
+              <span style={{ fontSize: 13, overflowWrap:'anywhere' }}><strong>{c.full_name}</strong>{interests && ' ('+interests+')'}</span>
               <button type="button" onClick={() => openWa(c.phone, finalMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
             </div>
           );

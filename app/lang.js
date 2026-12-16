@@ -15,7 +15,7 @@ export const T = {
     activeCash: 'Active at counter', noPts: 'Not enough points',
     welcome: 'Welcome', createVipSub: 'Create your free VIP card (10 bonus points!)',
     fullName: 'Full name', dob: 'Date of Birth:', activateVip: 'Activate VIP Card',
-    segLunch: 'Lunch', segAperitivo: 'Aperitivo', segDinner: 'Dinner',
+    segLunch: 'Lunch', segAperitivo: 'Aperitif', segDinner: 'Dinner',
     allCats: 'All', viewDetails: 'View details',
     defaultDesc: 'Freshly prepared with ingredients selected by our chef.',
     catAperitivo: '🍸 Aperitifs & Cocktails', catEntradas: '🥗 Starters',

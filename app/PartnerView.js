@@ -1,4 +1,5 @@
 'use client';
+import Recovery from './Recovery';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
 import { Store, Smartphone, LogIn, QrCode, ArrowLeft, Eye, EyeOff } from 'lucide-react';
@@ -197,6 +198,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess, onGoClie
           </button>
         </form>
       )}
+      {tab==='login' && <Recovery lang={lang} role="merchant"/>}
     </div>
   );
 }
@@ -261,6 +263,7 @@ export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }
           {t.gateBtn}
         </button>
       </form>
+      <Recovery lang={lang} role="client"/>
       <button
         type="button"
         onClick={onGoPartner}

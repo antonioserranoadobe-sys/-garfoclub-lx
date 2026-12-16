@@ -1,4 +1,5 @@
 'use client';
+import Recovery from './Recovery';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor,darkBrand} from './labels.mjs';
 
@@ -720,6 +721,8 @@ function GarfoClubAppContent() {
             lang={lang}
           />
         )}
+        {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
+          <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>
       {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner lang={lang}/></div>}
       {role==='merchant' && <BusinessNav lang={lang} tab={tab} setTab={setTab}/>}

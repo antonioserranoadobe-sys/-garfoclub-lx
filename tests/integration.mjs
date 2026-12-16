@@ -100,7 +100,26 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.ok(await api({action:'vip',operation:'draw'})>=5);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
- await api({action:'logout'});
+ async function testReset(role,oldPassword,login){
+   const oldCookie=cookie;
+   const {code}=await api({action:'issue_code',role,password:oldPassword});
+   assert.match(code,/^[a-f0-9-]{47}$/);
+   const fresh=randomUUID();
+   const request={action:'recover',role,code,password:fresh};
+   await api({action:'logout'});
+   await api({...request,role:role==='client'?'merchant':'client'},401);
+   await api(request);
+   cookie=oldCookie;
+   assert.equal(await api({action:'session'}),null);
+   await api(request,401);
+   await api(login(oldPassword),401);
+   await api(login(fresh));
+   assert.equal((await api({action:'session'})).role,role);
+   await api({action:'logout'});
+ }
+ await testReset('client',password,p=>({action:'client_login',rest:id,phone,password:p}));
+ await api({action:'partner_login',contact:id,target:id,pin});
+ await testReset('merchant',pin,p=>({action:'partner_login',contact:id,target:id,pin:p}));
  await insert('restaurants',{id:'demo-pro',plan:'pro',name:'Bistro',owner_email:'pro@example.test',owner_contact:'+351900000002',staff_pin:randomUUID()});
  const pro=await (await fetch(base+'/api/manifest?r=demo-pro')).json();
  assert.equal(pro.name,'TheYep · Bistro');
@@ -113,5 +132,5 @@ await localStack(async (base,dropNextOrderReply)=>{
    const child=spawn('python3',['tests/mobile.py',base],{stdio:'inherit'});
    assert.equal((await once(child,'exit'))[0],0);
  }
- console.log('OK: icons, Pro, White Label, tenant isolation, merchant, menu, branding, concurrent retries, merchant completion, archive, price change, lost database reply, client order, session, draw, chat');
+ console.log('OK: account recovery, replay rejection, session revocation, icons, Pro, White Label, tenant isolation, merchant, menu, branding, concurrent retries, merchant completion, archive, price change, lost database reply, client order, session, draw, chat');
 });

@@ -27,7 +27,7 @@ export async function localStack(run){
    const rpc=path.startsWith('rpc/');
    if(rpc){
     const name=path.slice(4);
-    assert.ok(['partner_candidates','take_slot','vip_action'].includes(name));
+    assert.ok(['partner_candidates','recover_account','take_slot','vip_action'].includes(name));
     sql='select * from '+identifier(name)+'('+Object.keys(body).map(k=>identifier(k)+'=>'+param(body[k]))+')';
    }else{
     assert.ok(['restaurants','items','orders','clients'].includes(path));

@@ -2,7 +2,7 @@ import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { check, field, filters, hash, mac, matches, publicRestaurant, scope, sign, verify } from './access.mjs';
 import { welcome } from './welcome.mjs';
 import { COURSE_TAG_MAP } from '../../courses.mjs';
@@ -21,7 +21,7 @@ const rpc=(name,args)=>db('rpc/'+name,'POST',{},args);
 function session(data,user) {
   const res=reply(data);
   const ttl=!user?0:user.role==='merchant'?28800:604800;
-  res.cookies.set('theyep',user?sign(user,ttl):'',{
+  res.cookies.set('theyep',user?sign({version:0,...user},ttl):'',{
     httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:ttl
   });
   return res;
@@ -39,15 +39,20 @@ async function login(input) {
       ? await db('restaurants','GET',{id:eq(input.target),select:'id,name,staff_pin'})
       : await rpc('partner_candidates',{contact})
     :
-    await db(table,'GET',{phone:eq(contact),select:clientCols+',password',limit:5,
+    await db(table,'GET',{phone:eq(contact),select:clientCols+',password,session_version',limit:5,
       ...(input.rest?{restaurant_id:eq(input.rest)}:{})});
-  for(const row of candidates) {
+  for(const candidate of candidates) {
+    const [row]=merchant ? await db(table,'GET',{id:eq(candidate.id),select:'id,name,staff_pin,session_version'}) : [candidate];
+    if(!row)continue;
     if(!await matches(secret,row[column])) continue;
     if(!row[column].startsWith('scrypt$')) {
-      await db(table,'PATCH',{id:eq(row.id),select:'id'},{[column]:await hash(secret)});
+      const changed=await db(table,'PATCH',{id:eq(row.id),session_version:eq(String(row.session_version)),select:'id'},{[column]:await hash(secret)});
+      if(!changed.length)continue;
     }
     delete row[column];
-    return session(row,merchant?{role:'merchant',rest:row.id}:{role:'client',id:row.id,qr:row.qr_code,rest:row.restaurant_id});
+    const version=row.session_version;
+    delete row.session_version;
+    return session(row,merchant?{role:'merchant',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id});
   }
   return fail(401);
 }
@@ -147,6 +152,38 @@ async function order(row,user) {
   }
 }
 
+async function currentUser(token){
+  const user=verify(token);
+  if(!user || !Number.isInteger(user.version))return null;
+  const merchant=user.role==='merchant';
+  const [account]=await db(merchant?'restaurants':'clients','GET',{
+    id:eq(merchant?user.rest:user.id),select:'session_version',
+    ...(!merchant?{restaurant_id:eq(user.rest)}:{})
+  });
+  return account?.session_version===user.version?user:null;
+}
+async function recovery(input,user){
+  const merchant=input.role==='merchant';
+  check(merchant || input.role==='client');
+  if(input.action==='issue_code'){
+    check(user?.role===input.role);
+    const table=merchant?'restaurants':'clients';
+    const column=merchant?'staff_pin':'password';
+    const q={id:eq(merchant?user.rest:user.id),session_version:eq(String(user.version))};
+    const [account]=await db(table,'GET',{...q,select:column});
+    if(!account || !await matches(field(input.password,256),account[column]))return fail(401);
+    const code=randomBytes(20).toString('hex');
+    const changed=await db(table,'PATCH',{...q,select:'id'},{recovery_digest:mac('recovery:'+input.role+':'+code)});
+    check(changed.length===1);
+    return reply({code:code.match(/.{5}/g).join('-')});
+  }
+  const code=field(input.code,80).toLowerCase().replace(/[- ]/g,'');
+  const password=field(input.password,256);
+  check(/^[0-9a-f]{40}$/.test(code) && password.length>=12);
+  const ok=await rpc('recover_account',{merchant,digest_key:mac('recovery:'+input.role+':'+code),new_hash:await hash(password)});
+  return ok?session(null,null):fail(401);
+}
+
 export async function POST(req) {
   try {
     check(req.headers.get('content-type')?.split(';')[0]==='application/json');
@@ -158,7 +195,13 @@ export async function POST(req) {
     const {action,table,method,query,body,single}=input;
     if(action==='logout') return session(null,null);
     mac('config');
-    const user=verify(req.cookies.get('theyep')?.value);
+    const recovering=['issue_code','recover'].includes(action);
+    if(recovering){
+      const ip=req.headers.get('x-real-ip') || 'local';
+      if(!await rpc('take_slot',{k:mac('recovery-ip:'+ip),maximum:10}))return fail(429);
+    }
+    const user=await currentUser(req.cookies.get('theyep')?.value);
+    if(recovering)return await recovery(input,user);
     if(action==='session') return reply(user?{role:user.role,rest:user.rest,qr:user.role==='client'?user.qr:undefined}:null);
     if(action?.endsWith('_login') || method==='POST' || action==='vip') {
       const ip=req.headers.get('x-real-ip') || 'local';

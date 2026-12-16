@@ -152,3 +152,6 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .vip-registration .vip-login {align-self:center;background:none;text-decoration:underline}
 .business-install {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 .business:has(.business-install) main {padding-bottom:18px}
+.vip-registration input[type=date]{min-width:0;width:100%;max-width:100%;box-sizing:border-box;appearance:none}
+.vip-contact,.btn-role.vip-login,.vip-registration .btn-role.vip-login{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;background:#e6eee9;color:#214534;border-radius:12px;padding:10px;font-size:15px;font-weight:700;text-decoration:none;white-space:normal}
+.vip-contact{background:#116443;color:white}

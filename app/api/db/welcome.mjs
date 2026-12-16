@@ -20,7 +20,8 @@ const EMAIL_COPY = {
     reminderBody: 'O teu período experimental de 14 dias termina em',
     clientSubject: 'O teu Cartão VIP está ativo 🎉',
     clientTitle: 'Bem-vindo ao Clube VIP!',
-    clientIntro: 'O teu Cartão VIP digital já está pronto. Mostra o teu código QR no restaurante para acumular pontos e almoços grátis:',
+    clientIntro: "Mostra o QR da tua carta na caixa para acumulares pontos. Na app podes consultar o saldo e a ementa do restaurante.",
+    clientLogin: "Se te for pedido para iniciar sessão, usa o número de telefone com indicativo internacional e a palavra-passe que escolheste.",
     clientCta: 'Abrir o Meu Cartão VIP',
   },
   it: {
@@ -41,7 +42,8 @@ const EMAIL_COPY = {
     reminderBody: 'Il tuo periodo di prova gratuita di 14 giorni scade il',
     clientSubject: 'La tua Carta VIP è attiva 🎉',
     clientTitle: 'Benvenuto nel Club VIP!',
-    clientIntro: 'La tua Carta VIP digitale è pronta. Mostra il tuo codice QR al ristorante per accumulare punti e pranzi gratis:',
+    clientIntro: "Mostra il QR della tua carta alla cassa per raccogliere punti. Nell’app trovi il saldo aggiornato e il menu del ristorante.",
+    clientLogin: "Se ti viene chiesto di accedere, usa il numero di telefono con prefisso internazionale e la password che hai scelto.",
     clientCta: 'Apri la Mia Carta VIP',
   },
   en: {
@@ -62,7 +64,8 @@ const EMAIL_COPY = {
     reminderBody: 'Your 14-day free trial expires on',
     clientSubject: 'Your VIP Card is active 🎉',
     clientTitle: 'Welcome to the VIP Club!',
-    clientIntro: 'Your digital VIP Card is ready. Show your QR code at the restaurant to collect points and free lunches:',
+    clientIntro: "Show your card’s QR code at checkout to collect points. Open the app to check your balance and browse the restaurant’s menu.",
+    clientLogin: "If asked to sign in, enter your phone number including the country code and the password you chose.",
     clientCta: 'Open My VIP Card',
   },
   es: {
@@ -83,7 +86,8 @@ const EMAIL_COPY = {
     reminderBody: 'Tu periodo de prueba gratuita de 14 días vence el',
     clientSubject: 'Tu Tarjeta VIP está activa 🎉',
     clientTitle: '¡Bienvenido al Club VIP!',
-    clientIntro: 'Tu Tarjeta VIP digital ya está lista. Muestra tu código QR en el restaurante para acumular puntos y comidas gratis:',
+    clientIntro: "Muestra el QR de tu tarjeta en caja para sumar puntos. En la app puedes consultar tu saldo y la carta del restaurante.",
+    clientLogin: "Si se te pide iniciar sesión, usa tu teléfono con prefijo internacional y la contraseña que elegiste.",
     clientCta: 'Abrir Mi Tarjeta VIP',
   },
   fr: {
@@ -104,7 +108,8 @@ const EMAIL_COPY = {
     reminderBody: 'Votre période d’essai gratuite de 14 jours expire le',
     clientSubject: 'Votre Carte VIP est active 🎉',
     clientTitle: 'Bienvenue au Club VIP !',
-    clientIntro: 'Votre Carte VIP digitale est prête. Présentez votre code QR au restaurant pour cumuler des points et repas offerts :',
+    clientIntro: "Présentez le QR code de votre carte en caisse pour cumuler des points. Retrouvez votre solde et le menu du restaurant dans l’application.",
+    clientLogin: "Si vous devez vous connecter, utilisez votre numéro avec l’indicatif international et le mot de passe choisi.",
     clientCta: 'Ouvrir Ma Carte VIP',
   },
   de: {
@@ -125,7 +130,8 @@ const EMAIL_COPY = {
     reminderBody: 'Ihre 14-tägige kostenlose Testphase endet am',
     clientSubject: 'Ihre VIP-Karte ist aktiv 🎉',
     clientTitle: 'Willkommen im VIP-Club!',
-    clientIntro: 'Ihre digitale VIP-Karte ist bereit. Zeigen Sie Ihren QR-Code im Restaurant vor, um Punkte und Gratis-Mittagessen zu sammeln:',
+    clientIntro: "Zeigen Sie den QR-Code Ihrer Karte an der Kasse vor, um Punkte zu sammeln. Ihren Punktestand und die Speisekarte finden Sie in der App.",
+    clientLogin: "Falls Sie sich anmelden müssen, verwenden Sie Ihre Telefonnummer mit Ländervorwahl und Ihr gewähltes Passwort.",
     clientCta: 'Meine VIP-Karte öffnen',
   },
   pl: {
@@ -146,7 +152,8 @@ const EMAIL_COPY = {
     reminderBody: 'Twój 14-dniowy bezpłatny okres próbny wygasa dnia',
     clientSubject: 'Twoja Karta VIP jest aktywna 🎉',
     clientTitle: 'Witamy w Klubie VIP!',
-    clientIntro: 'Twoja cyfrowa Karta VIP jest gotowa. Pokaż swój kod QR w restauracji, aby zbierać punkty i darmowe lunche:',
+    clientIntro: "Pokaż kod QR swojej karty przy kasie, aby zbierać punkty. W aplikacji sprawdzisz liczbę punktów i menu restauracji.",
+    clientLogin: "Jeśli pojawi się prośba o zalogowanie, użyj numeru telefonu z kodem kraju i wybranego hasła.",
     clientCta: 'Otwórz Moją Kartę VIP',
   },
 };
@@ -198,19 +205,26 @@ export async function welcome(body) {
     const origin = new URL(process.env.THEYEP_PUBLIC_ORIGIN || process.env.APP_ORIGIN).origin;
 
     if (type === 'welcome_client') {
-      const clientLink = origin+'/r/'+encodeURIComponent(restaurantId);
+      const locale=Object.hasOwn(EMAIL_COPY,lang)?lang:'pt';
+      const id=encodeURIComponent(restaurantId);
+      const clientLink=origin+'/r/'+id+'?vip=1&amp;lang='+locale;
       const html = `
-        <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #F6F7F4; border-radius: 16px; color: #1C2420;">
-          <h2 style="color: #355245; margin-bottom: 6px;">${copy.clientTitle}</h2>
-          <p style="font-size: 15px; margin-top: 0;"><strong>${name || ''}</strong> — ${restLabel}</p>
-          <p style="font-size: 14px; line-height: 1.5;">${copy.clientIntro}</p>
-          <div style="text-align: center; margin-top: 22px;">
-            <a href="${clientLink}" style="display: inline-block; background: #C06C52; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 12px; font-weight: bold; font-size: 14px;">
-              ${copy.clientCta}
-            </a>
-          </div>
-        </div>
-      `;
+        <div lang="${locale}" style="background:#f6f7f4;padding:18px 10px;font:16px/1.5 Arial,sans-serif;color:#1c2420">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:auto;background:white;border-radius:20px">
+            <tr><td bgcolor="#355245" style="border-radius:20px 20px 0 0;padding:24px;color:white">
+              <img src="${origin}/api/manifest/icon?size=192&amp;r=${id}" alt="" width="44" height="44" style="border-radius:10px;vertical-align:middle">
+              <span style="font-size:13px;letter-spacing:3px;font-weight:bold">&nbsp; VIP CLUB</span>
+              <h1 style="font-size:29px;line-height:1.15;margin:24px 0 6px;overflow-wrap:anywhere">${restLabel}</h1>
+              <strong style="color:#f5e1ce">${name}</strong>
+            </td></tr>
+            <tr><td style="padding:24px">
+              <h2 style="font-size:22px;line-height:1.25;color:#254437;margin:0">${copy.clientTitle}</h2>
+              <p style="margin:14px 0 22px">${copy.clientIntro}</p>
+              <a href="${clientLink}" style="display:block;text-align:center;padding:15px 10px;background:#a94e34;color:white;text-decoration:none;font-weight:bold;border-radius:12px">${copy.clientCta}</a>
+              <p style="margin:22px 0 0;padding-top:16px;border-top:1px solid #dfe7df;font-size:14px;color:#45574e">${copy.clientLogin}</p>
+            </td></tr>
+          </table>
+        </div>`;
 
       const result = await sendResendEmail({
         to: targetEmail,

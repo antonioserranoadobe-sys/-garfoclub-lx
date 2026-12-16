@@ -71,7 +71,8 @@ const formatTitle = (title, cat, lang) => {
   return title;
 };
 
-export function ClientHome({ logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
+import {VipContact} from './VipContact';
+export function ClientHome({ number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const lunchItem = items.find((i) => i.category === 'lunch_today');
   const translatedLunch = lunchItem
     ? { ...lunchItem, title: formatTitle(lunchItem.title, 'lunch_today', lang) }
@@ -101,6 +102,7 @@ export function ClientHome({ logo, client, restName, restId, items = [], setTab,
         </div>
       </div>
 
+      <VipContact number={number} lang={lang}/>
       {lunchItem && (
         <LunchSection
           stamps={Number(client?.lunch_stamps || 0)}

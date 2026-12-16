@@ -242,6 +242,7 @@ function preferenceLabels(segments,lang,icons=false){
   });
 }
 
+import {VipSettings} from './VipContact';
 export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
@@ -721,6 +722,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
 
       <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>
 
+      {section==='wa' && restaurant.id===restId && <VipSettings key={restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>}
       {section==='wa' && <div className="card-box stack">
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>

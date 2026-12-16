@@ -9,7 +9,7 @@ import { welcome } from './welcome.mjs';
 import { COURSE_TAG_MAP } from '../../courses.mjs';
 
 const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at';
-const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo';
+const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo,public_whatsapp';
 const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status});
 const reply = data => NextResponse.json({data,error:null},{headers:{'Cache-Control':'private, no-store'}});
 const eq = value => 'eq.'+field(value);
@@ -230,6 +230,13 @@ export async function POST(req) {
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});
+    }
+    if(action==='public_whatsapp'){
+      check(user?.role==='merchant' && input.rest===user.rest);
+      const number=input.number===''?null:phone(input.number).slice(1);
+      if(!await rpc('take_slot',{k:mac('wa:'+user.rest),maximum:10}))return fail(429);
+      const [row]=await db('restaurants','PATCH',{id:eq(user.rest),select:'public_whatsapp'},{public_whatsapp:number});
+      return reply({number:row.public_whatsapp});
     }
     if(action==='branding') {
       check(user?.role==='merchant');

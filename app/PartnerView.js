@@ -210,7 +210,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
   );
 }
 
-export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }) {
+export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginClient, onGoPartner }) {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -234,14 +234,14 @@ export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }
 
   return (
     <div className="stack access">
-      <section className="access-hero">
+      {onBack ? <button className="btn-role" onClick={onBack}>← {backLabel}</button> : <section className="access-hero">
         <QrCode size={32} aria-hidden="true"/>
         <h1>{t.gateTitle}</h1>
         <p>{t.gateSub}</p>
-      </section>
+      </section>}
       <form onSubmit={handleCheck} className="card-box stack">
         <strong>{t.gateHaveCard}</strong>
-        <label htmlFor="mobile">WhatsApp</label>
+        <label htmlFor="mobile">{labelsFor(lang).phone} · WhatsApp (+…)</label>
         <input
           type="tel" id="mobile"
           placeholder={labelsFor(lang).phone} autoComplete="tel" aria-label="WhatsApp"
@@ -271,13 +271,13 @@ export function ClientNoQrGate({ rest, lang = 'en', onLoginClient, onGoPartner }
         </button>
       </form>
       <Recovery lang={lang} role="client"/>
-      <button
+      {!onBack && <button
         type="button"
         onClick={onGoPartner}
         style={{ fontSize: 12, color: '#4A5550', textDecoration: 'underline', background: 'transparent', textAlign: 'center' }}
       >
         {t.gateOwner}
-      </button>
+      </button>}
     </div>
   );
 }

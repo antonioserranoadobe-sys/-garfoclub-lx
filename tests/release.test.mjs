@@ -26,6 +26,11 @@ test('transactional emails open the correct venue without exposing VIP codes',as
   assert.ok(await welcome({...fields,type:'welcome_client',qr_code:'private-marker'}));
   assert.ok(message.html.includes('https://demo.example.test/r/wl-test'));
   assert.ok(!message.html.includes('private-marker') && !message.html.includes('<Demo>'));
+  for(const lang of ['it','pt','en','fr','de','es','pl']){
+    assert.ok(await welcome({...fields,lang,type:'welcome_client',name:'<Test>'}));
+    assert.ok(message.html.includes('/r/wl-test?vip=1&amp;lang='+lang));
+    assert.ok(message.html.includes('&lt;Test&gt;') && !message.html.includes('undefined'));
+  }
   assert.ok(await welcome({...fields,type:'welcome_merchant',trialEndsAt:new Date().toISOString()}));
   assert.match(message.subject,/White Label/);
   assert.match(message.html,/staff=1&r=wl-test/);

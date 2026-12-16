@@ -11,6 +11,7 @@ import { copy, registration } from './links.mjs';
 import { action, supabase } from './db';
 import { MerchantPanel, BusinessNav } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
+import {VipContact} from './VipContact';
 import { ClientHome, SubTabs } from './ClientTabs';
 import { entry, destination, entryLanguage } from './entry.mjs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
@@ -294,7 +295,10 @@ function GarfoClubAppContent() {
           }
         }
 
-        if (!foundClient && urlRest && qrRestParam) {
+        if (urlRest && qrRestParam && params.get('vip')==='1') {
+          if(foundClient)setTab('card');
+          else setReturning(true);
+        } else if (!foundClient && urlRest && qrRestParam) {
           setHasValidQr(true);
         }
       } catch (err) {
@@ -357,6 +361,7 @@ function GarfoClubAppContent() {
       setRegPwd('');
       setConfirmPwd('');
       setClient(data);
+      setTab('card');
       setHasValidQr(false);
       setShowVipForm(false);
 
@@ -368,7 +373,10 @@ function GarfoClubAppContent() {
       setIsRegistering(false);
     }
   };
-  if(!role)return <main aria-busy="true"><img className="original-icon" src={logoIcon.src} alt="TheYep"/></main>;
+  if(!role || (role==="client" && !installReady))return <main aria-busy="true"><img className="original-icon" src={logoIcon.src} alt="TheYep"/></main>;
+  const vipLogin = (
+            <button type="button" className="btn-role vip-login" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{t.haveVip} {copy[lang][7]}</button>
+  );
   const shouldShowVipRegistration =
     role === 'client' &&
     !client &&
@@ -465,6 +473,7 @@ function GarfoClubAppContent() {
             )}
             <div className="welcome-vip"><small>{t.vip}</small><h1>{t.welcomeAt} {restName}</h1></div>
 
+            {vipLogin}
             <input
               autoComplete="name" value={regName}
               onChange={(e) => setRegName(e.target.value)}
@@ -561,12 +570,15 @@ function GarfoClubAppContent() {
       <button type="submit" className="btn-qr" disabled={isRegistering}>
               {isRegistering ? (t?.loading || 'Attivazione...') : (t?.activateVip || 'Attiva VIP')}
             </button>
-            <button type="button" className="btn-role vip-login" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{t.haveVip} {copy[lang][7]}</button>
+
           </form>
         )}
 
         {role === 'client' && !client && !hasValidQr && (!tableNumber || returning) && (
-          <ClientNoQrGate rest={restId}
+          <ClientNoQrGate rest={restId} onBack={restId ? ()=>{
+            setReturning(false);
+            setHasValidQr(true);
+          } : null} backLabel={t.backToMenu}
             lang={lang}
             onLoginClient={(cl) => {
               if (!cl) return;
@@ -575,6 +587,7 @@ function GarfoClubAppContent() {
               safeStorage.remove('garfo_is_merchant');
               safeStorage.remove('garfo_device_role');
               setClient(cl);
+              setTab('card');
               loadAll(cl.qr_code, cl.restaurant_id);
             }}
             onGoPartner={() => setRole('partner')}
@@ -587,6 +600,7 @@ function GarfoClubAppContent() {
               style={{
                 background: 'linear-gradient(135deg, #355245 0%, #1C2420 100%)',
                 color: '#fff',
+                flexWrap:'wrap',
                 padding: '12px 14px',
                 borderRadius: 14,
                 marginBottom: 12,
@@ -623,6 +637,7 @@ function GarfoClubAppContent() {
               >
                 {t?.activateVip || 'Attiva VIP'}
               </button>
+              {vipLogin}
             </div>
 
             <SubTabs
@@ -641,7 +656,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'client' && client && tab === 'home' && (
-          <ClientHome logo={restaurant.logo}
+          <ClientHome number={restaurant.public_whatsapp} logo={restaurant.logo}
             client={client}
             restName={restName}
             restId={restId}
@@ -666,6 +681,7 @@ function GarfoClubAppContent() {
             <p>
               {t?.bal || 'Saldo'}: {client?.points ?? 0} {t?.pts || 'pt'} | {t?.segLunch || 'Pranzo'}: {client?.lunch_stamps ?? 0}/5
             </p>
+            <VipContact number={restaurant.public_whatsapp} lang={lang}/>
           </div>
         )}
 

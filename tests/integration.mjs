@@ -22,6 +22,11 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.equal(login.staff_pin,undefined);
  const [item]=await insert('items',{restaurant_id:id,title:'Pasta',price:12.50,category:'primi',points_required:0});
  await api({action:'branding',logo:null,color:'#234567'});
+ const contact={action:'public_whatsapp',rest:id,number:'+351 900000001'};
+ await api({...contact,rest:'other'},400);
+ await api({...contact,number:'invalid'},400);
+ assert.equal((await api(contact)).number,'351900000001');
+ assert.equal((await api({...contact,number:''})).number,null);
  const manifest=await (await fetch(base+'/api/manifest?r='+id)).json();
  assert.equal(manifest.theme_color,'#234567');
  assert.equal(manifest.start_url,'/r/wl-demo');
@@ -89,6 +94,7 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.ok(client.qr_code && !client.password);
  await api({action:'logout'});
  await api({action:'client_login',rest:id,phone,password});
+ await api(contact,400);
  assert.equal((await api({action:'session'})).qr,client.qr_code);
  await api({table:'orders',method:'POST',body:[cart]},400);
  const single={restaurant_id:id,lines:[{id:item.id,qty:1}],request_id:randomUUID()};

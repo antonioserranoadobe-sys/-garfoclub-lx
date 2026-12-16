@@ -84,6 +84,7 @@ export function publicRestaurant(row) {
   const active=paid || trial>Date.now();
   const white=active && row.plan==='whitelabel';
   return {id:row.id,name:row.name,white,
+    ...(row.public_whatsapp?{public_whatsapp:row.public_whatsapp}:{}),
     logo:white && /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(row.logo)?row.logo:null,
     color:white && /^#[0-9a-f]{6}$/i.test(row.color)?row.color:null};
 }

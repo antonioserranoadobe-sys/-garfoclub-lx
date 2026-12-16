@@ -1,0 +1,9 @@
+# TheYep 020 · Rilascio coordinato
+
+Questo commit prepara il server. Non attiva la produzione e non cambia i permessi del database. Il controllo produzione sostituisce il blocco assoluto dei checkpoint precedenti.
+
+1. Verificare su Vercel il progetto e l'ambiente Production, il comando npm run build, le variabili server SUPABASE_URL, SUPABASE_SECRET_KEY o SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET casuale e indipendente di almeno 32 byte, APP_ORIGIN HTTPS senza barra finale, RESEND_API_KEY ed EMAIL_FROM oppure FROM_EMAIL. Nessun segreto nel repository. Verificare la rotazione delle vecchie chiavi. Le anteprime non possono collegarsi al progetto pubblico.
+2. Verificare backup ripristinabile e finestra di manutenzione. Controllare unicità dei telefoni e dei QR per locale e compatibilità degli account storici. Effettuare la prova transazionale documentata al checkpoint 017. Tenere sospese le scritture durante il passaggio per impedire che il vecchio server legga o sovrascriva le nuove credenziali.
+3. Applicare le sei migrazioni verificate in ordine, in un'unica transazione senza commit intermedi. Verificare revoche, accesso service_role e schema REST. Se fallisce una verifica prima del commit annullare la transazione.
+4. Abilitare THEYEP_DB_RELEASE=020 esclusivamente in Production. Eseguire npm run build. Il controllo iniziale richiede zero righe e blocca la build se mancano le colonne previste o la configurazione. Il controllo non verifica la consegna email né sostituisce i test dei permessi. I pagamenti di prova restano esclusi dal progetto live.
+5. Con accessi di prova controllare login, cassa, tavolo, menu, VIP, email e logout prima di riaprire al pubblico. In caso di errore mantenere la manutenzione e ripristinare insieme versione e dati coerenti. Non ripristinare il solo server legacy dopo la conversione delle password. Non riaprire le policy anonime.

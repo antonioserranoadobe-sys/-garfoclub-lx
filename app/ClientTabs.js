@@ -230,20 +230,14 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
 
   return (
     <div className="stack" style={{ paddingBottom: cartCount > 0 ? 150 : 20 }}>
-      <div className="row-between">
-        {client ? (
+      {client && (
+        <div className="row-between">
           <button type="button" className="bar-btn c-sage-light" onClick={() => setTab('home')}>
             <ArrowLeft size={15} /> {t.back || 'Back'}
           </button>
-        ) : (
-          <span className="pill-pts">
-            🪑 {ui.tableLabel} #{tableNumber}
-          </span>
-        )}
-        {client && (
-          <span className="pill-pts">{client?.points || 0} {t.pts || 'PTS'}</span>
-        )}
-      </div>
+          <span className="pill-pts">{client.points || 0} {t.pts || 'PTS'}</span>
+        </div>
+      )}
 
       {tab === 'offers' && (
         offers.length === 0 ? <div className="card-box">{ui.empty}</div> :

@@ -12,7 +12,7 @@ import { action, supabase } from './db';
 import { MerchantPanel, BusinessNav } from './MerchantView';
 import { ChatBox } from './MerchantExtra';
 import { ClientHome, SubTabs } from './ClientTabs';
-import { entry, destination } from './entry.mjs';
+import { entry, destination, entryLanguage } from './entry.mjs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
 import { T } from './lang';
@@ -204,10 +204,8 @@ function GarfoClubAppContent() {
     if(initialized.current) return;
     initialized.current=true;
     async function init() {
-      const savedLang = safeStorage.get('garfo_lang');
-      if (Object.hasOwn(copy,savedLang)) setLang(savedLang);
-
       const params=new URLSearchParams(window.location.search);
+      setLang(entryLanguage(params, safeStorage.get('garfo_lang'), navigator.languages, copy));
       const pathMatch=window.location.pathname.match(/^\/r\/([^/]+)/);
       const pathRestId=pathMatch?decodeURIComponent(pathMatch[1]):'';
       const route=destination(params,pathRestId);

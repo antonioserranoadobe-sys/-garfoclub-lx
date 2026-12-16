@@ -22,3 +22,12 @@ export function destination(params,pathRestaurant=''){
   if(params.has('qr') || params.has('c')) return {screen:'guest'};
   return {screen:'resume'};
 }
+
+// A link may override the language for this visit without changing device preferences.
+export function entryLanguage(params, saved, languages, supported) {
+  for (const tag of [params.get('lang'), saved, ...(languages || [])]) {
+    const code = tag?.toLowerCase().split('-')[0];
+    if (code && Object.hasOwn(supported, code)) return code;
+  }
+  return 'pt';
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {entry} from '../app/entry.mjs';
+import {entry,entryLanguage} from '../app/entry.mjs';
 import {filters,scope} from '../app/api/db/access.mjs';
 const a={role:'client',rest:'alpha',qr:'card-a'};
 const saved={rest:'alpha',table:'5',tableRest:'alpha'};
@@ -62,4 +62,13 @@ test('old and new venue links override remembered merchant mode',()=>{
  assert.deepEqual(route('?r=b','wl-a'),{screen:'guest',rest:'wl-a'});
  assert.equal(route('?pro=1').screen,'signup');
  assert.equal(route('').screen,'resume');
+});
+test('link locale, saved preference, device languages and Portuguese fallback',()=>{
+  const supported=Object.fromEntries(['pt','it','en','es','fr','de','pl'].map(k=>[k,true]));
+  const choose=(tag,saved,languages)=>entryLanguage(new URLSearchParams({lang:tag}),saved,languages,supported);
+  for (const code of Object.keys(supported)) assert.equal(choose(code,'pt',['en']),code);
+  assert.equal(choose('it-IT','pt',['en']),'it');
+  assert.equal(choose('__proto__','fr',['it-IT']),'fr');
+  assert.equal(choose('xx',null,['xx','de-DE']),'de');
+  assert.equal(choose('',null,undefined),'pt');
 });

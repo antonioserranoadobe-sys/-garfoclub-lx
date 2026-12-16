@@ -85,6 +85,17 @@ async function register(table,row) {
   return session(merchant?[data]:data,user);
 }
 
+function receipt({request_key,request_digest,...visible}) {
+  return visible;
+}
+async function previousOrder(data) {
+  const [saved]=await db('orders','GET',{
+    restaurant_id:eq(data.restaurant_id),request_key:eq(data.request_key)
+  });
+  if(!saved) return null;
+  check(saved.request_digest===data.request_digest);
+  return receipt(saved);
+}
 async function order(row,user) {
   const rest=field(row.restaurant_id);
   const table=row.table_number?field(row.table_number,48):null;
@@ -102,6 +113,14 @@ async function order(row,user) {
     check(client || table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
+    if(row.request_id!==undefined) {
+      check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
+      data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
+      data.request_digest=mac(JSON.stringify(['cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      // A retry must still work if the menu changed after the first commit.
+      const saved=await previousOrder(data);
+      if(saved) return reply(saved);
+    }
     data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
     const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price'});
     let cents=0;
@@ -117,7 +136,14 @@ async function order(row,user) {
     data.price=cents/100;
     data.status='Pending';
   }
-  return reply((await db('orders','POST',{},data))[0]);
+  try {
+    return reply(receipt((await db('orders','POST',{},data))[0]));
+  } catch(error) {
+    // A concurrent insert or a lost database response may have already committed.
+    const saved=data.request_key && await previousOrder(data);
+    if(saved) return reply(saved);
+    throw error;
+  }
 }
 
 export async function POST(req) {
@@ -187,6 +213,7 @@ export async function POST(req) {
     if(table==='clients') q.select=clientCols;
     if(table==='restaurants') q.select=restaurantCols;
     let rows=await db(table,method,q,payload);
+    if(table==='orders') rows=rows.map(receipt);
     if(table==='restaurants') rows=rows.map(r=>{
       const safe=publicRestaurant(r);
       if(user?.role==='merchant' && user.rest===r.id) {

@@ -1,13 +1,13 @@
 import {localStack} from './local-stack.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-await localStack(async base=>{
+await localStack(async (base,dropNextOrderReply)=>{
  let cookie='';
- async function api(input){
+ async function api(input,expected=200){
   const res=await fetch(base+'/api/db',{method:'POST',headers:{'Content-Type':'application/json',origin:base,cookie},body:JSON.stringify(input)});
   if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
   const json=await res.json();
-  assert.equal(res.status,200,input.action||input.table);
+  assert.equal(res.status,expected,input.action||input.table);
   return json.data;
  }
  const insert=(table,row)=>api({table,method:'POST',body:[row]});
@@ -22,16 +22,52 @@ await localStack(async base=>{
  const manifest=await (await fetch(base+'/api/manifest?r='+id)).json();
  assert.equal(manifest.theme_color,'#234567');
  await api({action:'logout'});
- const receipt=await insert('orders',{restaurant_id:id,table_number:'5',lines:[{id:item.id,qty:2}]});
+ const cart={restaurant_id:id,table_number:'5',lines:[{id:item.id,qty:2}],notes:'Demo',request_id:randomUUID()};
+ const [receipt,retry]=await Promise.all([insert('orders',cart),insert('orders',cart)]);
  assert.equal(Number(receipt.price),25);
+ assert.equal(receipt.id,retry.id);
+ assert.ok(receipt.id && !('request_key' in receipt) && !('request_digest' in receipt));
+ for(const changes of [{notes:'Changed'},{table_number:'6'},{request_id:'invalid'},{lines:[{id:item.id,qty:3}]}]){
+   await api({table:'orders',method:'POST',body:[{...cart,...changes}]},400);
+ }
+ const list={table:'orders',method:'GET',query:'?restaurant_id=eq.'+id};
+ await api(list,400);
+ await api({action:'partner_login',contact:id,target:id,pin});
+ const rows=await api(list);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].status,'Pending');
+ assert.equal(rows[0].table_number,'5');
+ assert.equal(rows[0].request_key,undefined);
+ const change={table:'orders',method:'PATCH',query:'?id=eq.'+receipt.id,body:{status:'Completed'}};
+ await api({...change,query:change.query+'&restaurant_id=eq.other'},400);
+ for(const status of ['Completed','Archived']){
+   assert.equal((await api({...change,body:{status}}))[0].status,status);
+   assert.equal((await api(list))[0].status,status);
+ }
+ await api({table:'items',method:'PATCH',query:'?id=eq.'+item.id,body:{title:'Pasta',price:15,category:'primi',points_required:0}});
+ await api({action:'logout'});
+ const replay=await insert('orders',cart);
+ assert.equal(replay.id,receipt.id);
+ assert.equal(replay.status,'Archived');
+ assert.equal(Number(replay.price),25);
+ const next=await insert('orders',{...cart,request_id:randomUUID()});
+ assert.notEqual(next.id,receipt.id);
+ assert.equal(Number(next.price),30);
  const password=randomUUID(), phone='+351900000001';
  const client=await insert('clients',{restaurant_id:id,full_name:'Demo',phone,password,segments:[],email:'visitor@example.test'});
  assert.ok(client.qr_code && !client.password);
  await api({action:'logout'});
  await api({action:'client_login',rest:id,phone,password});
  assert.equal((await api({action:'session'})).qr,client.qr_code);
+ await api({table:'orders',method:'POST',body:[cart]},400);
+ const single={restaurant_id:id,lines:[{id:item.id,qty:1}],request_id:randomUUID()};
+ dropNextOrderReply();
+ const placed=await insert('orders',single);
+ assert.equal((await insert('orders',single)).id,placed.id);
+ assert.equal((await api(list)).length,1);
+ await api(change,400);
  assert.ok(await api({action:'vip',operation:'draw'})>=5);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
- console.log('OK: merchant, menu, branding, guest order, client, session, draw, chat');
+ console.log('OK: merchant, menu, branding, concurrent retries, merchant completion, archive, price change, lost database reply, client order, session, draw, chat');
 });

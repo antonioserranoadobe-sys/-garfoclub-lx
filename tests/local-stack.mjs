@@ -11,6 +11,7 @@ const random=()=>randomBytes(32).toString('hex');
 export async function localStack(run){
  const pg=new PGlite();
  const key=random();
+ let dropOrderReply=false;
  const server=createServer(async(req,res)=>{
   try{
    assert.equal(req.headers.apikey,key);
@@ -52,6 +53,10 @@ export async function localStack(run){
     }
    }
    const {rows}=await pg.query(sql,args);
+   if(dropOrderReply && path==='orders' && req.method==='POST') {
+     dropOrderReply=false;
+     return res.destroy();
+   }
    res.end(JSON.stringify(rpc && path!=='rpc/partner_candidates'?Object.values(rows[0])[0]:rows));
   }catch{res.writeHead(400);res.end('{}')}
  });
@@ -67,6 +72,7 @@ export async function localStack(run){
    grant all on all tables in schema public to service_role;
   `);
   await pg.exec(readFileSync('supabase/migrations/20261215193000_theyep.sql','utf8'));
+  await pg.exec(readFileSync('supabase/migrations/20261216010000_order_retry.sql','utf8'));
   await pg.exec('set role service_role');
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -81,7 +87,8 @@ export async function localStack(run){
     if(String(chunk).includes('Ready in'))break;
   }
   assert.ok(base,'Next.js build required');
-  await run(base);
+  await run(base,()=>{dropOrderReply=true});
+  assert.equal(dropOrderReply,false);
  }finally{
   app?.kill();
   server.close();

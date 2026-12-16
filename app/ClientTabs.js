@@ -149,6 +149,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const activeRestId = restId || client?.restaurant_id;
 
   const updateCart = (item, delta) => {
+    if(sendingOrder) return;
     setCart((prev) => {
       const currentQty = prev[item.id]?.qty || 0;
       const nextQty = currentQty + delta;
@@ -174,37 +175,34 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const cartTotal = cartList.reduce((sum, it) => sum + it.price * it.qty, 0);
   const cartCount = cartList.reduce((sum, it) => sum + it.qty, 0);
 
-  const sendTableCartOrder = async () => {
-    if (!activeRestId || cartList.length === 0) return;
+  const pending = React.useRef(new Map());
+  const busy = React.useRef(false);
+  const submitOrder = async (lines,notes,single) => {
+    if (!activeRestId || !lines.length || busy.current) return;
+    busy.current=true;
     setSendingOrder(true);
     try {
-      const {error}=await supabase.from('orders').insert([{
-        restaurant_id:activeRestId,table_number:tableNumber||null,
-        lines:cartList.map(({id,qty})=>({id,qty})),notes:orderNotes.trim()
-      }]);
-      if(error) return alert(copy[lang][8]);
-      setCart({});
-      setOrderNotes('');
+      const row={restaurant_id:activeRestId,table_number:tableNumber||null,lines,notes};
+      const key=JSON.stringify([client?.qr_code,single,row]);
+      if(!pending.current.has(key)) pending.current.set(key,crypto.randomUUID());
+      const {data,error}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
+      if(error || !data?.id) return alert(copy[lang][8]);
+      pending.current.delete(key);
+      if(single) setDishModal(null);
+      else {
+        setCart({});
+        setOrderNotes('');
+      }
       alert(ui.ordered);
-      if (loadAll) await loadAll();
-      if (client) setTab('orders');
-    } catch (err) {
-      console.error('Errore invio ordine:', err);
+      if(!single && client) setTab('orders');
+      if(loadAll) await loadAll();
     } finally {
+      busy.current=false;
       setSendingOrder(false);
     }
   };
-
-  const placeSingleOrder = async (item) => {
-    if (!activeRestId) return;
-    const {error}=await supabase.from('orders').insert([{
-      restaurant_id:activeRestId,table_number:tableNumber||null,lines:[{id:item.id,qty:1}]
-    }]);
-    if(error) return alert(copy[lang][8]);
-    setDishModal(null);
-    alert(ui.ordered);
-    if (loadAll) await loadAll();
-  };
+  const sendTableCartOrder = () => submitOrder(cartList.map(({id,qty})=>({id,qty})),orderNotes.trim(),false);
+  const placeSingleOrder = item => submitOrder([{id:item.id,qty:1}],'',true);
   const redeemBonus = async (b) => {
     const req = Number(b.points_required || 0);
     const cur = Number(client?.points || 0);
@@ -254,7 +252,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
             {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
             <div className="row-between">
               {Number(it.price) > 0 && <strong style={{ color: '#C06C52' }}>{formatPrice(it.price,lang)}</strong>}
-              <button type="button" className="btn-dark" onClick={() => placeSingleOrder(it)}>{ui.order}</button>
+              <button type="button" className="btn-dark" disabled={sendingOrder} onClick={() => placeSingleOrder(it)}>{ui.order}</button>
             </div>
           </div>
         ))
@@ -357,7 +355,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
               <input
                 type="text"
                 placeholder={ui.notesPh}
-                value={orderNotes}
+                disabled={sendingOrder} maxLength={500} value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #355245', background: '#27312C', color: '#fff', fontSize: 12, marginBottom: 8, marginTop: 0 }}
               />

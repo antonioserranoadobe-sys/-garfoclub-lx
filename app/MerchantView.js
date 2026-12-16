@@ -414,8 +414,16 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       setMergeList(prev => prev.includes(tbl.id) ? prev.filter(x => x !== tbl.id) : [...prev, tbl.id]);
     } else { setSelectedTable(tbl.id); }
   };
-  const completeOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Completed' }).eq('id', orderId); await loadOrders(); };
-  const archiveOrder = async (orderId) => { await supabase.from('orders').update({ status: 'Archived' }).eq('id', orderId); await loadOrders(); };
+  const changeOrder = async (id,status) => {
+    const {data,error}=await supabase.from('orders').update({status}).eq('id',id);
+    if(error || data?.[0]?.status!==status) {
+      alert(copy[lang][8]);
+      return false;
+    }
+    return true;
+  };
+  const completeOrder = async id => { await changeOrder(id,'Completed'); await loadOrders(); };
+  const archiveOrder = async id => { await changeOrder(id,'Archived'); await loadOrders(); };
   const markLineServed = (itemKey) => {
     setServedItemsMap((prev) => {
       const next = { ...prev, [itemKey]: true };
@@ -425,7 +433,9 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   };
   const closeAndFreeTable = async (tblObj) => {
     const tblOrders = orders.filter((o) => tblObj.members.includes(extractOrderTable(o)));
-    for (const o of tblOrders) await supabase.from('orders').update({ status: 'Archived' }).eq('id', o.id);
+    for (const o of tblOrders) {
+      if(!await changeOrder(o.id,'Archived')) return loadOrders();
+    }
     setSelectedTable(null); await loadOrders();
   };
   const handleScanCode = (code) => {

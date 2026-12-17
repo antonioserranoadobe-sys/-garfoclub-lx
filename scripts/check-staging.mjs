@@ -1,3 +1,5 @@
+import {db} from '../app/api/db/store.mjs';
+import {checkSchema} from './release-schema.mjs';
 // Read-only preflight. Never print provider responses, credentials or tenant data.
 import {provider,testConfig,checkPortal,checkoutOptions} from '../app/api/billing/service.mjs';
 import {legalLinks} from '../app/legal.mjs';
@@ -17,18 +19,7 @@ const staging=/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(env.SUPABASE_URL||''
 await check('Separate Supabase staging schema',async()=>{
   const key=env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY;
   if(!staging || !key)return false;
-  const headers={apikey:key};
-  if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;
-  for(const [table,cols] of Object.entries({
-    restaurants:'id,team_digest,team_version,plan,paid_until,color,logo',orders:'id,table_number,request_key,request_digest',
-    clients:'id,last_draw',items:'id,price',billing_test_customers:'customer_id,checkout_until,checkout_fingerprint',
-    billing_test_history:'event_kind',subscription_events:'event_key'
-  })){
-    const result=await fetch(env.SUPABASE_URL+'/rest/v1/'+table+'?select='+cols+'&limit=0',{
-      headers,redirect:'error',signal:AbortSignal.timeout(6000)
-    });
-    if(!result.ok || (await result.json()).length!==0)return false;
-  }
+  await checkSchema(db);
   return true;
 });
 await check('Stripe sandbox recurring prices and webhook',async()=>{

@@ -87,7 +87,7 @@ export async function localStack(run,mailbox){
  }
 }
 
-export async function prepareDatabase(pg){
+export async function prepareDatabase(pg,beforeMigration){
   await pg.exec(`
    create role anon;create role authenticated;create role service_role bypassrls;
    create table restaurants(id text primary key,name text,owner_contact text,staff_pin text,created_at timestamptz default now());
@@ -98,6 +98,7 @@ export async function prepareDatabase(pg){
    grant all on all tables in schema public to service_role;
   `);
   for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort()){
+    if(beforeMigration)await beforeMigration(name);
     await pg.exec(readFileSync('supabase/migrations/'+name,'utf8'));
   }
 }

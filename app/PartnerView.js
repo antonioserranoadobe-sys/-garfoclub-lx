@@ -1,5 +1,6 @@
 'use client';
 import {supabase} from './db';
+import {teamText} from './TeamAccess';
 import Recovery from './Recovery';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
@@ -182,7 +183,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
           <div style={{ position: 'relative' }}>
             <input
               type={showPin ? 'text' : 'password'}
-              placeholder={labelsFor(lang).password}
+              placeholder={target ? teamText(lang)[0]+' / '+labelsFor(lang).password : labelsFor(lang).password}
               name="loginPassword" autoComplete="current-password" value={pin}
               onChange={(e) => setPin(e.target.value)}
               style={{ paddingRight: 38, marginTop: 0 }}
@@ -196,7 +197,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
               {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
-          <Stay lang={lang}/>
+          {target && pin.startsWith("TY-") ? <small>{teamText(lang)[0]} · 8 h</small> : <Stay lang={lang}/>} 
           <button
             type="submit"
             disabled={loading}

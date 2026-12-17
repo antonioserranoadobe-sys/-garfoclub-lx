@@ -6,6 +6,7 @@ import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, 
 import { T } from './lang';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import {canCampaign,planBenefits} from './plans.mjs';
+import {TeamAccess,teamText} from './TeamAccess';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import {promotionText} from './Marketing';
@@ -214,11 +215,11 @@ const openWa = (rawPhone, text, errMsg) => {
   window.location.assign(link);
 };
 
-export function BusinessNav({lang,tab,setTab}){
+export function BusinessNav({lang,tab,setTab,owner}){
   const l=labelsFor(lang);
   const items=[['home',l.dashboard,LayoutDashboard],['hall',l.hall,Utensils],['menu',l.menu,BookOpen],['clients',l.clients,Users],['wa','WhatsApp',MessageCircle]];
-  return <nav className="business-nav" aria-label="TheYep Business">
-    {items.map(([id,title,Icon])=><button type="button" key={id} data-section={id}
+  return <nav style={owner?undefined:{gridTemplateColumns:"repeat(3,1fr)"}} className="business-nav" aria-label="TheYep Business">
+    {items.filter(([id])=>owner || !["wa","menu"].includes(id)).map(([id,title,Icon])=><button type="button" key={id} data-section={id}
       aria-current={tab===id?'page':undefined} onClick={()=>{setTab(id);window.scrollTo(0,0)}}>
       <Icon size={21}/>{id==='home'?'TheYep':title}
     </button>)}
@@ -253,7 +254,8 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [origin,setOrigin]=useState('');
-  const section=tab==='home'?'orders':tab;
+  const owner=restaurant.id===restId && restaurant.access==='owner';
+  const section=tab==='home'||(!owner && ['menu','wa'].includes(tab))?'orders':tab;
   const [search,setSearch]=useState('');
   const label=labelsFor(lang);
   const [qrTableNum, setQrTableNum] = useState('');
@@ -649,7 +651,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
           <button data-section="qr" onClick={()=>setTab(section==='qr'?'home':'qr')}><QrCode size={18}/> {section==='qr'?t.hideQr:t.showQr}</button>
           <button onClick={()=>setTab('chat')}><MessageCircle size={18}/> {t.openChat}</button>
         </div>
-        {myRestaurants.length > 1 && (
+        {owner && myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
           </select>
@@ -657,7 +659,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       </div>
 
       {section==='orders' && <>
-      <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>
+      {owner && <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>}
       <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -703,7 +705,10 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>}
 
-      <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+      {owner && <>
+        <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+        <TeamAccess key={"team-"+restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+      </>}
       </>}
       {section==='qr' && (
         <div className="stack">
@@ -716,7 +721,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
             <PrintableQr lang={lang} url={staffUrl} filename={restId+"-staff"}/>
-            <span style={{ fontSize: 11, color: '#D5E2DC' }}>{t.qrStaffSub}</span>
+            <span style={{ fontSize: 11, color: '#D5E2DC' }}>{teamText(lang)[5]}</span>
           </div>
         </div>
       )}
@@ -742,7 +747,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         )}
       </div>}
 
-      <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>
+      {owner && <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>}
 
       {section==='wa' && restaurant.id===restId && <VipSettings key={restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>}
       {section==='wa' && restaurant.id===restId && restaurant.tier && !campaignsEnabled &&

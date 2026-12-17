@@ -754,11 +754,11 @@ function GarfoClubAppContent() {
                 window.location.replace('/r/'+encodeURIComponent(client.restaurant_id));
               }}/>
           </>}
-        {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
+        {tab==='home' && ((role==='merchant' && restaurant.id===restId && restaurant.access==='owner') || (role==='client' && client)) &&
           <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>
       {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner name={installName} lang={lang}/></div>}
-      {role==='merchant' && <BusinessNav lang={lang} tab={tab} setTab={setTab}/>}
+      {role==='merchant' && <BusinessNav owner={restaurant.id===restId && restaurant.access==='owner'} lang={lang} tab={tab} setTab={setTab}/>}
     </div>
   );
 }

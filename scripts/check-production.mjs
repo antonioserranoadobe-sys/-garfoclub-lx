@@ -6,7 +6,7 @@ if(process.env.VERCEL_ENV==='production'){
   try {
     databaseConfig();
     for(const [table,select] of Object.entries({
-      restaurants:'id,plan,paid_until,color,logo,session_version,recovery_digest',
+      restaurants:'id,team_digest,team_version,plan,paid_until,color,logo,session_version,recovery_digest',
       clients:'id,last_draw,session_version,recovery_digest',
       items:'id,price',orders:'id,table_number,request_key,request_digest',
       request_windows:'bucket',subscription_events:'event_key'

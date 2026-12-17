@@ -211,7 +211,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
 }
 
 import VipPhone from './VipPhone';
-export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginClient, onGoPartner }) {
+export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = 'en', onLoginClient, onGoPartner }) {
 
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -243,7 +243,7 @@ export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginCl
       <form onSubmit={handleCheck} className="card-box stack">
         <strong>{t.gateHaveCard}</strong>
         <label htmlFor="mobile">{labelsFor(lang).phone} · WhatsApp</label>
-        <VipPhone id="mobile" lang={lang}/>
+        <VipPhone initialPhone={initialPhone} id="mobile" lang={lang}/>
         <div style={{ position: 'relative' }}>
           <input
             type={showPwd ? 'text' : 'password'}

@@ -1,0 +1,12 @@
+const messages={
+ it:['Controlla il numero e il prefisso. Ogni numero può avere una sola Carta VIP in questo ristorante. Se hai già una carta, accedi con la password originale.','Troppi tentativi. Attendi qualche minuto prima di riprovare.','Non è stato possibile confermare l’attivazione. Controlla la connessione e prova ad accedere prima di ripetere l’iscrizione.'],
+ en:['Check your number and country code. Each number can have only one VIP card at this restaurant. If you have a card, sign in with your existing password.','Too many attempts. Wait a few minutes before trying again.','Activation could not be confirmed. Check your connection and try signing in before registering again.'],
+ pt:['Confirme o número e o indicativo. Cada número só pode ter um cartão VIP neste restaurante. Se já tem cartão, entre com a sua palavra-passe habitual.','Demasiadas tentativas. Aguarde alguns minutos.','Não foi possível confirmar a ativação. Verifique a ligação e tente entrar antes de repetir o registo.'],
+ es:['Revisa el número y el prefijo. Cada número solo admite una tarjeta VIP en este restaurante. Si ya tienes una, entra con tu contraseña habitual.','Demasiados intentos. Espera unos minutos.','No se pudo confirmar la activación. Comprueba la conexión e intenta entrar antes de registrarte otra vez.'],
+ fr:['Vérifiez le numéro et l’indicatif. Un seul numéro donne droit à une seule carte VIP dans ce restaurant. Si vous avez déjà une carte, utilisez votre mot de passe habituel.','Trop de tentatives. Patientez quelques minutes.','Activation non confirmée. Vérifiez votre connexion et essayez de vous connecter avant de vous réinscrire.'],
+ de:['Prüfen Sie Nummer und Vorwahl. Pro Nummer ist in diesem Restaurant nur eine VIP-Karte möglich. Melden Sie sich mit Ihrem bisherigen Passwort an, wenn Sie bereits eine Karte haben.','Zu viele Versuche. Bitte warten Sie einige Minuten.','Aktivierung nicht bestätigt. Prüfen Sie Ihre Verbindung und versuchen Sie sich vor einer erneuten Registrierung anzumelden.'],
+ pl:['Sprawdź numer i kierunkowy. W tej restauracji na jeden numer można założyć tylko jedną kartę VIP. Jeśli masz już kartę, zaloguj się dotychczasowym hasłem.','Zbyt wiele prób. Odczekaj kilka minut.','Nie udało się potwierdzić aktywacji. Sprawdź połączenie i spróbuj się zalogować przed ponowną rejestracją.']
+};
+export function signupError(lang,status){
+ return (messages[lang]||messages.en)[status===400?0:status===429?1:2];
+}

@@ -142,4 +142,28 @@ with sync_playwright() as pw:
  guest.locator('.vip-card').wait_for()
  guest.locator('.vip-contact').wait_for()
  print('OK VIP registration switch, table login, email sign-in, session and public WhatsApp')
+ guest.context.clear_cookies()
+ def signup(number):
+  guest.goto(base+'/r/reset-ui?lang=it')
+  guest.get_by_text('Attiva Carta VIP',exact=True).click()
+  form=guest.locator('.vip-registration')
+  form.locator('input[autocomplete=name]').fill('Synthetic visitor')
+  form.locator('select').select_option('39')
+  form.locator('#register-phone').fill(number)
+  for i in range(2):
+   form.locator('input[type=email]').nth(i).fill('test@example.test')
+   form.locator('input[type=password]').nth(i).fill('synthetic-password')
+  form.locator('#vip-bday').fill('1990-01-01')
+  for i in range(3):form.locator('.seg-row button').nth(i).click()
+  form.locator('button[type=submit]').click()
+ signup('900000017')
+ guest.locator('.vip-pass').wait_for()
+ guest.context.clear_cookies()
+ signup('900000017')
+ assert 'una sola Carta VIP' in guest.locator('[role=alert]').inner_text()
+ guest.locator('.vip-registration .vip-login').last.click()
+ assert guest.locator('#mobile').input_value()=='900000017'
+ assert guest.locator('form:has(#mobile) select').input_value()=='39'
+ assert guest.locator('form:has(#mobile) input[type=password]').input_value()==''
+ print('OK Italian VIP creation, duplicate guidance and sign-in without password transfer')
  b.close()

@@ -5,7 +5,7 @@ const run = async (table, method, query = '', body = null, single = false) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ table, method, query, body, single })
     });
-    return await res.json();
+    return {...await res.json(),status:res.status};
   } catch (e) {
     return { data: null, error: { message: e.message || 'Errore rete' } };
   }

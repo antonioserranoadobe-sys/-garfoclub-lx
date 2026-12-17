@@ -1,4 +1,5 @@
 'use client';
+import {signupError} from './vipSignup.mjs';
 import Recovery from './Recovery';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor,darkBrand} from './labels.mjs';
@@ -111,6 +112,7 @@ function GarfoClubAppContent() {
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
   const [regSegments, setRegSegments] = useState([]);
+  const [loginPhone,setLoginPhone]=useState('');
   const [regError, setRegError] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
 
@@ -337,14 +339,14 @@ function GarfoClubAppContent() {
         lunch_stamps: 0,
       };
 
-      const { data, error } = await supabase
+      const { data, error, status } = await supabase
         .from('clients')
         .insert([newClient])
         .select()
         .single();
 
       if (error || !data) {
-        setRegError(copy[lang][8]);
+        setRegError({status});
         setIsRegistering(false);
         return;
       }
@@ -362,15 +364,19 @@ function GarfoClubAppContent() {
 
       await loadAll(data.qr_code, data.restaurant_id);
     } catch (err) {
-      console.error('Errore registrazione cliente:', err);
-      setRegError(copy[lang][8]);
+      setRegError({status:0});
     } finally {
       setIsRegistering(false);
     }
   };
   if(!role || (role==="client" && !installReady))return <main aria-busy="true"><img className="original-icon" src={logoIcon.src} alt="TheYep"/></main>;
   const vipLogin = (
-            <button type="button" className="btn-role vip-login" onClick={()=>{setHasValidQr(false);setShowVipForm(false);setReturning(true)}}>{t.haveVip} {copy[lang][7]}</button>
+            <button type="button" className="btn-role vip-login" disabled={isRegistering} onClick={event=>{
+              const form=event.currentTarget.form;
+              setLoginPhone(form?new FormData(form).get('vipPhone')||'':'');
+              setRegPwd('');setConfirmPwd('');setRegError('');
+              setHasValidQr(false);setShowVipForm(false);setReturning(true);
+            }}>{t.haveVip} {copy[lang][7]}</button>
   );
   const shouldShowVipRegistration =
     role === 'client' &&
@@ -476,7 +482,7 @@ function GarfoClubAppContent() {
               required
             />
 
-            <VipPhone id="register-phone" lang={lang}/>
+            <VipPhone id="register-phone" lang={lang} onEdit={()=>setRegError('')}/>
             <input
               type="email"
               autoComplete="email" value={regEmail}
@@ -541,12 +547,13 @@ function GarfoClubAppContent() {
 
             {regError && (
               <p role="alert" style={{ color: '#af3025', fontSize: 13, fontWeight: 'bold', margin: 0 }}>
-                {regError}
+                {typeof regError==='string'?regError:signupError(lang,regError.status)}
               </p>
             )}
 
+            {regError?.status===400 && vipLogin}
             <LegalLinks lang={lang}/>
-      <button type="submit" className="btn-qr" disabled={isRegistering}>
+            <button type="submit" className="btn-qr" disabled={isRegistering}>
               {isRegistering ? (t?.loading || 'Attivazione...') : (t?.activateVip || 'Attiva VIP')}
             </button>
 
@@ -554,7 +561,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'client' && !client && !hasValidQr && (!tableNumber || returning) && (
-          <ClientNoQrGate rest={restId} onBack={restId ? ()=>{
+          <ClientNoQrGate initialPhone={loginPhone} rest={restId} onBack={restId ? ()=>{
             setReturning(false);
             setHasValidQr(true);
           } : null} backLabel={t.backToMenu}

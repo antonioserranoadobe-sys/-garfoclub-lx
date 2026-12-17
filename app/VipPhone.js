@@ -7,15 +7,17 @@ const words={
  it:['Prefisso internazionale','Altro'],en:['Country code','Other'],pt:['Indicativo internacional','Outro'],
  es:['Prefijo internacional','Otro'],fr:['Indicatif international','Autre'],de:['Ländervorwahl','Andere'],pl:['Numer kierunkowy','Inny']
 };
-export default function VipPhone({lang,id}){
- const [prefix,setPrefix]=useState('351');
- const [value,setValue]=useState('');
+export default function VipPhone({lang,id,initialPhone="",onEdit}){
+ const dial=CLIENT_PREFIXES.find(p=>initialPhone.startsWith('+'+p.code));
+ const [prefix,setPrefix]=useState(dial?.code||'351');
+ const [value,setValue]=useState(dial?initialPhone.slice(dial.code.length+1):initialPhone);
  const [label,other]=words[lang];
  const phone=registration(lang).phonePlaceholder;
  const full=value.trim().replace(/^00/,'+');
  const international=full.startsWith('+');
  return <div className="phone-row">
    <select aria-label={label} value={international?'':prefix} onChange={e=>{
+     onEdit?.();
      if(international)setValue('');
      setPrefix(e.target.value);
    }}>
@@ -23,7 +25,7 @@ export default function VipPhone({lang,id}){
      <option value="">+ {other}</option>
    </select>
    <input id={id} type="tel" required aria-label={phone} maxLength={26}
-     value={value} onChange={e=>setValue(e.target.value)}
+     value={value} onChange={e=>{onEdit?.();setValue(e.target.value)}}
      autoComplete={prefix&&!international?'tel-national':'tel'}
      placeholder={prefix?phone:'+…'} />
    <input type="hidden" name="vipPhone" value={international?full:'+'+prefix+full}/>

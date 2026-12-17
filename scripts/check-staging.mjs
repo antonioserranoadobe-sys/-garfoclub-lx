@@ -1,5 +1,5 @@
 // Read-only preflight. Never print provider responses, credentials or tenant data.
-import {provider,testConfig} from '../app/api/billing/service.mjs';
+import {provider,testConfig,checkPortal} from '../app/api/billing/service.mjs';
 import {legalLinks} from '../app/legal.mjs';
 const env=process.env;
 async function check(label,task){
@@ -35,10 +35,7 @@ await check('Stripe sandbox recurring prices and webhook',async()=>{
   const config=staging && testConfig();
   if(!config)return false;
   const stripe=provider(config);
-  for(const id of Object.values(config.prices)){
-    const price=await stripe.prices.retrieve(id);
-    if(price.livemode!==false || !price.active || !price.recurring || !(price.unit_amount>0))return false;
-  }
+  if(!await checkPortal(stripe,config))return false;
   const events=['invoice.paid','invoice.payment_failed','customer.subscription.updated','customer.subscription.deleted',
     'charge.refunded','charge.dispute.created','charge.dispute.closed'];
   for await(const hook of stripe.webhookEndpoints.list({limit:100})){

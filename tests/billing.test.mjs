@@ -21,19 +21,70 @@ test('SDK verifies signed test notifications and rejects a different body',()=>{
  assert.equal(stripe.webhooks.constructEvent(payload,signature,config.secret).type,'invoice.paid');
  assert.throws(()=>stripe.webhooks.constructEvent('{}',signature,config.secret));
 });
-test('checkout uses the stored plan, reuses sessions and routes subscribers to the portal',async()=>{
- const db=async table=>table==='restaurants'?[{plan:'pro',created_at:new Date().toISOString()}]:[{customer_id:'customer'}];
- const stripe={subscriptions:{list:async()=>({data:[]})},checkout:{sessions:{list:async()=>({data:[]}),create:async input=>{
-   assert.equal(input.line_items[0].price,'price_one');
-   assert.ok(input.subscription_data.trial_end>Date.now()/1000);
-   assert.equal(input.subscription_data.metadata.theyep,'demo');
-   return {url:'checkout'};
- }}},billingPortal:{sessions:{create:async()=>({url:'portal'})}}};
- assert.equal(await paymentLink(stripe,db,config,'demo','it'),'checkout');
- stripe.checkout.sessions.list=async()=>({data:[{client_reference_id:'demo',mode:'subscription',url:'open'}]});
- assert.equal(await paymentLink(stripe,db,config,'demo','it'),'open');
- stripe.subscriptions.list=async()=>({data:[{status:'active'}]});
- assert.equal(await paymentLink(stripe,db,config,'demo','it'),'portal');
+function fixture(){
+ const restaurant={plan:'pro',created_at:new Date().toISOString()};
+ const db=async table=>table==='restaurants'?[restaurant]:[{customer_id:'customer'}];
+ const sub={status:'active',id:'sub',customer:'customer',livemode:false,metadata:{theyep:'demo'},
+   items:{data:[{id:'si',price:{id:'price_one'},quantity:1}]}};
+ const change={enabled:true,proration_behavior:'none',billing_cycle_anchor:'unchanged',trial_update_behavior:'continue_trial',
+   default_allowed_updates:['price'],products:[{prices:['price_one','price_two']}]};
+ const cancel={enabled:true,mode:'at_period_end',proration_behavior:'none'};
+ const calls=[],subs=[],open=[];
+ const create=async data=>{calls.push(data);return {url:'stripe'}};
+ const stripe={subscriptions:{list:async()=>({data:subs})},checkout:{sessions:{list:async()=>({data:open}),create}},
+  prices:{retrieve:async id=>({id,livemode:false,active:true,unit_amount:100,currency:'eur',billing_scheme:'per_unit',
+    recurring:{interval:'month',interval_count:1,usage_type:'licensed'}})},
+  billingPortal:{configurations:{retrieve:async()=>({livemode:false,active:true,features:{subscription_update:change,subscription_cancel:cancel}})},sessions:{create}}};
+ return {sub,subs,open,calls,change,cancel,restaurant,stripe,go:target=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it',target)};
+}
+test('checkout uses trusted prices, keeps original trial and reuses only matching sessions',async()=>{
+ const {restaurant,open,calls,go}=fixture();
+ await go();
+ assert.equal(calls[0].line_items[0].price,'price_one');
+ assert.equal(calls[0].subscription_data.metadata.theyep,'demo');
+ await go('whitelabel');
+ assert.equal(calls[1].line_items[0].price,'price_two');
+ assert.equal(calls[1].subscription_data.trial_end,Math.ceil(Date.parse(restaurant.created_at)/1000)+30*86400);
+ open.push({customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{price:{id:'price_one'}}]},url:'open'});
+ assert.equal(await go('pro'),'open');
+ await assert.rejects(go('whitelabel'));
+ await assert.rejects(go('price_forged'));
+ await assert.rejects(go('cancel'));
+ assert.equal(calls.length,2);
+});
+test('portal confirmation targets only the mapped subscription and item',async()=>{
+ const {sub,subs,calls,go}=fixture();subs.push(sub);
+ await go('whitelabel');
+ assert.deepEqual(calls[0].flow_data.subscription_update_confirm,{subscription:'sub',items:[{id:'si',price:'price_two',quantity:1}]});
+ await go('cancel');
+ assert.equal(calls[1].flow_data.subscription_cancel.subscription,'sub');
+ sub.cancel_at_period_end=true;
+ await assert.rejects(go('pro'));
+ await go('manage');
+ assert.equal(calls[2].flow_data,undefined);
+ sub.metadata.theyep='other';
+ await assert.rejects(go('manage'));
+ assert.equal(calls.length,3);
+});
+test('no immediate cancellation, prorations, ambiguous subscriptions or live checkout',async()=>{
+ const {sub,subs,calls,go,cancel,change}=fixture();subs.push(sub);
+ cancel.mode='immediately';await assert.rejects(go('cancel'));
+ cancel.mode='at_period_end';change.proration_behavior='always_invoice';await assert.rejects(go('whitelabel'));
+ change.proration_behavior='none';subs.push(sub);await assert.rejects(go('manage'));
+ assert.equal(calls.length,0);
+ assert.equal(testConfig({...env,VERCEL_ENV:'production'}),null);
+});
+test('expired trials are not restarted and overlapping paid access is blocked',async()=>{
+ const {restaurant,calls,go,stripe}=fixture();
+ restaurant.created_at=new Date(Date.now()-29*86400000).toISOString();
+ await assert.rejects(go('pro'));
+ restaurant.created_at='2020-01-01';
+ await go('pro');
+ assert.equal(calls[0].subscription_data.trial_end,undefined);
+ restaurant.paid_until='2099-01-01';await assert.rejects(go('pro'));
+ restaurant.paid_until=null;
+ stripe.prices.retrieve=async id=>({id,livemode:true});await assert.rejects(go('whitelabel'));
+ assert.equal(calls.length,1);
 });
 test('paid invoices update only the mapped tenant, once, and never shorten coverage',async()=>{
  const pg=new PGlite();
@@ -70,4 +121,19 @@ test('paid invoices update only the mapped tenant, once, and never shorten cover
  assert.equal(rows[0].plan,'whitelabel');assert.equal(rows[0].paid_until.getTime(),end*1000);
  assert.equal(rows[1].paid_until,null);
  }finally{await pg.close()}
+});
+test('a checkout cannot start without a safe cancellation and plan-change option',async()=>{
+ const {cancel,change,go,calls}=fixture();
+ change.enabled=false;await assert.rejects(go('pro'));
+ change.enabled=true;cancel.enabled=false;await assert.rejects(go('pro'));
+ cancel.enabled=true;change.trial_update_behavior='end_trial';await assert.rejects(go('pro'));
+ assert.equal(calls.length,0);
+});
+test('all supported languages have billing controls',async()=>{
+ const {billingActions}=await import('../app/billingLabels.mjs');
+ const langs=['pt','it','en','fr','de','es','pl'];
+ for(const key of ['next','cancel','notice','wait','error']){
+   const texts=langs.map(lang=>billingActions(lang)[key]);
+   assert.ok(texts.every(Boolean));assert.equal(new Set(texts).size,langs.length);
+ }
 });

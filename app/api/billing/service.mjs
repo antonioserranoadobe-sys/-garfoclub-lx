@@ -5,48 +5,114 @@ import {createHash} from 'node:crypto';
 export function testConfig(env=process.env){
  const {STRIPE_TEST_KEY:key,STRIPE_TEST_WEBHOOK_SECRET:secret,APP_ORIGIN:origin,
  STRIPE_TEST_PRICE_PRO:pro,STRIPE_TEST_PRICE_WHITE:whitelabel}=env;
- if(!key?.startsWith('sk_test_') || !secret?.startsWith('whsec_') ||
+ if(env.VERCEL_ENV==='production' || !key?.startsWith('sk_test_') || !secret?.startsWith('whsec_') ||
  ![pro,whitelabel].every(x=>/^price_[a-zA-Z0-9]+$/.test(x)) || pro===whitelabel ||
  !origin?.startsWith('https://') || new URL(origin).origin!==origin ||
  !env.SUPABASE_URL || new URL(env.SUPABASE_URL).hostname==='bberhpcwqmaurifebswe.supabase.co') return null;
- return {key,secret,origin,prices:{pro,whitelabel}};
+ return {key,secret,origin,portal:env.STRIPE_TEST_PORTAL_CONFIG,prices:{pro,whitelabel}};
 }
 export const provider=config=>new Stripe(config.key,{timeout:8000,maxNetworkRetries:1});
 const token=value=>createHash('sha256').update(value).digest('hex');
 
-export async function paymentLink(stripe,db,config,rest,lang){
+const ongoing=s=>!['canceled','incomplete_expired'].includes(s.status);
+const owns=(s,customer,rest)=>s.livemode===false && s.customer===customer && s.metadata?.theyep===rest;
+const planFor=(config,price)=>Object.keys(config.prices).find(key=>config.prices[key]===price);
+const endOf=s=>s.cancel_at || s.items?.data?.[0]?.current_period_end;
+const returnUrl=(config,rest)=>config.origin+'/?staff=1&r='+encodeURIComponent(rest);
+
+async function checkedPrices(stripe,config){
+ const prices=await Promise.all(Object.values(config.prices).map(id=>stripe.prices.retrieve(id)));
+ if(prices.some((p,i)=>p.id!==Object.values(config.prices)[i] || p.livemode!==false || !p.active ||
+   p.recurring?.interval!=='month' || p.recurring.interval_count!==1 || p.recurring.usage_type!=='licensed' ||
+   p.billing_scheme!=='per_unit' || !(p.unit_amount>0) || p.currency!==prices[0].currency ||
+   p.transform_quantity || p.custom_unit_amount))throw Error('Invalid monthly prices');
+ return prices;
+}
+
+export async function checkPortal(stripe,config){
+ if(!config.portal)throw Error('Missing test portal');
+ const portal=await stripe.billingPortal.configurations.retrieve(config.portal);
+ const change=portal.features.subscription_update;
+ const cancel=portal.features.subscription_cancel;
+ if(portal.livemode!==false || !portal.active || !cancel.enabled || cancel.mode!=='at_period_end' ||
+    cancel.proration_behavior!=='none' || portal.features.subscription_pause?.enabled)throw Error('Unsafe portal');
+ if(change.enabled){
+   const prices=await checkedPrices(stripe,config);
+   const allowed=change.products?.flatMap(p=>p.prices)||[];
+   if(change.proration_behavior!=='none' || change.billing_cycle_anchor!=='unchanged' ||
+      change.trial_update_behavior!=='continue_trial' || change.schedule_at_period_end?.conditions?.length ||
+      change.default_allowed_updates.join(',')!=='price' || allowed.length!==2 ||
+      prices.some(p=>!allowed.includes(p.id)))throw Error('Unsafe plan change');
+ }
+ return change.enabled;
+}
+
+async function portalLink(stripe,config,sub,rest,locale,target){
+ const enabled=await checkPortal(stripe,config);
+ const params={configuration:config.portal,customer:sub.customer,return_url:returnUrl(config,rest),locale};
+ const item=sub.items?.data?.[0];
+ if(!item?.id || sub.items.has_more || sub.items.data.length!==1 || item.quantity!==1 ||
+    !planFor(config,item.price.id))throw Error('Unexpected subscription');
+ if(target){
+   if(!['active','trialing'].includes(sub.status)||sub.cancel_at_period_end||sub.cancel_at||sub.schedule)
+     throw Error('Review current subscription');
+   if(target==='cancel'){
+     params.flow_data={type:'subscription_cancel',subscription_cancel:{subscription:sub.id}};
+   }else if(config.prices[target]!==item.price.id){
+     if(!enabled)throw Error('Plan changes disabled');
+     params.flow_data={type:'subscription_update_confirm',subscription_update_confirm:{
+       subscription:sub.id,items:[{id:item.id,price:config.prices[target],quantity:1}]
+     }};
+   }
+ }
+ return (await stripe.billingPortal.sessions.create(params)).url;
+}
+
+export async function paymentLink(stripe,db,config,rest,lang,target){
+ if(target!==undefined && !['pro','whitelabel','cancel','manage'].includes(target))throw Error('Unknown plan');
  const [restaurant]=await db('restaurants','GET',{id:'eq.'+rest,select:'id,plan,paid_until,created_at'});
- if(!restaurant || !Object.hasOwn(config.prices,restaurant.plan)) throw Error('Unknown plan');
+ if(!restaurant || !Object.hasOwn(config.prices,restaurant.plan))throw Error('Unknown plan');
  const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
  let customer=mapping?.customer_id;
+ const locale=['it','pt','en','fr','de','es','pl'].includes(lang)?lang:'auto';
+ if(customer){
+   const list=await stripe.subscriptions.list({customer,status:'all',limit:100});
+   const current=list.data.filter(ongoing);
+   if(list.has_more || current.length>1 || list.data.some(s=>!owns(s,customer,rest)))throw Error('Check mapping');
+   if(current.length)return portalLink(stripe,config,current[0],rest,locale,target==='manage'?undefined:target);
+ }
+ if(target==='cancel'||target==='manage')throw Error('No subscription');
+ const plan=target??restaurant.plan;
+ const trialSeconds=restaurant.paid_until?0:Math.ceil(trialEnd(restaurant)/1000);
+ if(!Number.isFinite(trialSeconds)||Date.parse(restaurant.paid_until)>Date.now())throw Error('Check coverage');
+ const subscription_data={metadata:{theyep:rest}};
+ if(trialSeconds>Date.now()/1000+49*3600) subscription_data.trial_end=trialSeconds;
+ else if(trialSeconds>Date.now()/1000)throw Error('Trial still running');
+ if(!await checkPortal(stripe,config))throw Error('Missing plan configuration');
  if(!customer){
    const created=await stripe.customers.create({metadata:{theyep:rest}},{idempotencyKey:token('customer:'+rest)});
-   if(created.livemode!==false) throw Error('Invalid mode');
+   if(created.livemode!==false)throw Error('Invalid mode');
    customer=created.id;
    await db('billing_test_customers','POST',{}, {restaurant_id:rest,customer_id:customer});
  }
- const locale=['it','pt','en','fr','de','es','pl'].includes(lang)?lang:'auto';
- const subscriptions=await stripe.subscriptions.list({customer,status:'all',limit:100});
- if(subscriptions.has_more || subscriptions.data.some(s=>!['canceled','incomplete_expired'].includes(s.status))){
-   const portal=await stripe.billingPortal.sessions.create({customer,return_url:config.origin+'/',locale});
-   return portal.url;
+ const open=await stripe.checkout.sessions.list({customer,status:'open',limit:10,expand:['data.line_items']});
+ const pending=open.data.filter(s=>s.mode==='subscription');
+ if(open.has_more || pending.length>1)throw Error('Review open sessions');
+ const existing=pending[0];
+ if(existing){
+   if(existing.customer!==customer || existing.livemode!==false || existing.client_reference_id!==rest ||
+      existing.line_items?.data?.length!==1 || existing.line_items.has_more ||
+      existing.line_items.data[0].price.id!==config.prices[plan])throw Error('Different checkout pending');
+   return existing.url;
  }
- const open=await stripe.checkout.sessions.list({customer,status:'open',limit:10});
- const existing=open.data.find(s=>s.mode==='subscription' && s.client_reference_id===rest);
- if(existing)return existing.url;
- const trialSeconds=Math.floor(trialEnd(restaurant)/1000);
- const subscription_data={metadata:{theyep:rest}};
- if(trialSeconds>Date.now()/1000+49*3600) subscription_data.trial_end=trialSeconds;
- else if(trialSeconds>Date.now()/1000) throw Error('Trial still running');
- if(Date.parse(restaurant.paid_until)>Date.now())throw Error('Already paid');
+ const url=returnUrl(config,rest);
  const session=await stripe.checkout.sessions.create({
    customer,locale,mode:'subscription',client_reference_id:rest,
-   line_items:[{price:config.prices[restaurant.plan],quantity:1}],
-   subscription_data,success_url:config.origin+'/',cancel_url:config.origin+'/'
- },{idempotencyKey:token([rest,restaurant.plan,Math.floor(Date.now()/3600000)].join(':'))});
+   line_items:[{price:config.prices[plan],quantity:1}],
+   subscription_data,success_url:url,cancel_url:url
+ },{idempotencyKey:token([rest,customer,Math.floor(Date.now()/3600000)].join(':'))});
  return session.url;
 }
-
 // Only paid invoice lines for the exact customer and subscription can extend access.
 export async function applyInvoice(event,stripe,db,config){
  if(event.livemode!==false || event.type!=='invoice.paid')return false;
@@ -60,7 +126,7 @@ export async function applyInvoice(event,stripe,db,config){
  const line=lines[0];
  const price=line.pricing?.price_details?.price;
  const plan=Object.keys(config.prices).find(p=>config.prices[p]===price);
- if(!plan || !Number.isSafeInteger(line.period?.end) || line.period.end*1000<=Date.now())return false;
+ if(!plan || invoice.livemode===true || !Number.isSafeInteger(line.period?.end) || line.period.end*1000<=Date.now())return false;
  const [owner]=await db('billing_test_customers','GET',{customer_id:'eq.'+invoice.customer,select:'restaurant_id'});
  if(!owner)return false;
  const sub=await stripe.subscriptions.retrieve(subscription);
@@ -131,7 +197,7 @@ export async function billingSummary(stripe,db,rest,config){
  const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
  if(!mapping)return {state:'none',history:[]};
  const list=await stripe.subscriptions.list({customer:mapping.customer_id,status:'all',limit:100});
- const own=list.data.filter(s=>s.livemode===false && s.customer===mapping.customer_id && s.metadata?.theyep===rest);
+ const own=list.data.filter(s=>owns(s,mapping.customer_id,rest));
  const current=own.filter(s=>!['canceled','incomplete_expired'].includes(s.status));
  let state='none';
  if(current.length>1 || list.has_more)state='review';
@@ -159,5 +225,8 @@ export async function billingSummary(stripe,db,rest,config){
    }
  }
  const history=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,select:'event_kind,occurred_at',order:'occurred_at.desc',limit:6});
- return {state,history};
+ const sub=current.length===1 && !list.has_more?current[0]:null;
+ const end=sub && endOf(sub);
+ return {state,history,renewalPlan:sub && config?planFor(config,sub.items?.data?.[0]?.price?.id):null,
+   periodEnd:Number.isSafeInteger(end)?new Date(end*1000).toISOString():null};
 }

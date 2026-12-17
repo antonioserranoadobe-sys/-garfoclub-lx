@@ -208,7 +208,13 @@ function GarfoClubAppContent() {
       const pathMatch=window.location.pathname.match(/^\/r\/([^/]+)/);
       const pathRestId=pathMatch?decodeURIComponent(pathMatch[1]):'';
       const route=destination(params,pathRestId);
-      if(route.screen==='staff') return askPin(route.rest);
+      if(route.screen==='staff'){
+        const {data}=await action('session');
+        if(!data?.remember || data.role!=='merchant'||data.rest!==route.rest)return askPin(route.rest);
+        setRestId(route.rest);setRole('merchant');setTab('home');
+        await loadAll(null,route.rest);
+        return;
+      }
       if(route.screen==='signup') return setRole('partner');
       const isMerchant = safeStorage.get('garfo_is_merchant');
       const deviceRole = safeStorage.get('garfo_device_role');
@@ -444,6 +450,7 @@ function GarfoClubAppContent() {
             lang={lang}
             onLoginSuccess={(id, name) => {
               guestPreview.current=false;
+              safeStorage.set('garfo_lang',lang);
               safeStorage.set('garfo_device_role', 'restaurant');
               for (const key of ['qr','table','table_rest']) safeStorage.remove('garfo_'+key);
               setTableNumber('');

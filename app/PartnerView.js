@@ -117,7 +117,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'partner_login', contact:target || contact, pin, target }),
+        body: JSON.stringify({ action: 'partner_login', remember:new FormData(e.currentTarget).has('remember'), contact:target || contact, pin, target }),
       });
       const { data: found, error } = await res.json();
       setLoading(false);
@@ -163,6 +163,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
         <SetupRestaurant lang={lang} onComplete={onLoginSuccess} />
       ) : (
         <form onSubmit={handleLogin} className="card-box stack">
+          {target && <input type="hidden" name="username" autoComplete="username" value={target}/>}
           <h2 style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
             <LogIn size={18} color="#C06C52" /> {t.loginTitle}
           </h2>
@@ -174,7 +175,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
           ) : <input
             type="text"
             placeholder={t.loginPlaceholder}
-            autoComplete="username" value={contact}
+            name="username" autoComplete="username" value={contact}
             onChange={(e) => setContact(e.target.value)}
             required
           />}
@@ -182,7 +183,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
             <input
               type={showPin ? 'text' : 'password'}
               placeholder={labelsFor(lang).password}
-              autoComplete="current-password" value={pin}
+              name="loginPassword" autoComplete="current-password" value={pin}
               onChange={(e) => setPin(e.target.value)}
               style={{ paddingRight: 38, marginTop: 0 }}
               required
@@ -195,6 +196,7 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
               {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
+          <Stay lang={lang}/>
           <button
             type="submit"
             disabled={loading}
@@ -223,7 +225,7 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'client_login', rest, phone:new FormData(e.currentTarget).get('vipPhone'), password }),
+        body: JSON.stringify({ action: 'client_login', remember:new FormData(e.currentTarget).has('remember'), rest, phone:new FormData(e.currentTarget).get('vipPhone'), password }),
       });
       const { data: found } = await res.json();
       if (!found) return alert(t.gateErr);
@@ -248,7 +250,7 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
           <input
             type={showPwd ? 'text' : 'password'}
             placeholder={labelsFor(lang).password}
-            autoComplete="current-password" value={password}
+            name="loginPassword" autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={{ paddingRight: 38, marginTop: 0 }}
             required
@@ -261,6 +263,7 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
             {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
+        <Stay lang={lang}/>
         <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>
           {t.gateBtn}
         </button>
@@ -276,3 +279,6 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
     </div>
   );
 }
+
+import {words as catalogueText} from './Catalogue';
+function Stay({lang}){return <label className="alcohol-check"><input name="remember" type="checkbox"/>{catalogueText(lang)[17]}</label>}

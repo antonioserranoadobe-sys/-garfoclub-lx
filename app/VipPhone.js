@@ -26,7 +26,7 @@ export default function VipPhone({lang,id,initialPhone="",onEdit}){
    </select>
    <input id={id} type="tel" required aria-label={phone} maxLength={26}
      value={value} onChange={e=>{onEdit?.();setValue(e.target.value)}}
-     autoComplete={prefix&&!international?'tel-national':'tel'}
+     name={id==='mobile'?'username':undefined} autoComplete={id==='mobile'?'username':prefix&&!international?'tel-national':'tel'}
      placeholder={prefix?phone:'+…'} />
    <input type="hidden" name="vipPhone" value={international?full:'+'+prefix+full}/>
  </div>;

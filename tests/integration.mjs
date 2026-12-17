@@ -84,7 +84,7 @@ await localStack(async (base,dropNextOrderReply)=>{
  const merchantSession=cookie;
  const controls={action:'set_service',rest:id,key:'delivery_open',value:true};
  const defaults=await api({action:'services',rest:id});
- assert.deepEqual(defaults,{alcohol_start:null,alcohol_end:null,alcohol_zone:null,delivery_fee:0,delivery_minimum:0,delivery_free:null,delivery_zones:"",delivery_revision:null,delivery_open:false,takeaway_open:true,delivery_minutes:40,takeaway_minutes:30});
+ assert.deepEqual(defaults,{routing:false,route_limit:null,route_origin:null,alcohol_start:null,alcohol_end:null,alcohol_zone:null,delivery_fee:0,delivery_minimum:0,delivery_free:null,delivery_zones:"",delivery_revision:null,delivery_open:false,takeaway_open:true,delivery_minutes:40,takeaway_minutes:30});
  await api({...controls,rest:'other'},400);
  await api({...controls,key:'plan'},400);
  await api({...controls,key:'delivery_minutes',value:0},400);
@@ -191,6 +191,21 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.equal((await insert('orders',pickup)).id,collected.id);
  await api({table:'orders',method:'POST',body:[{...pickup,service:'standard'}]},400);
  assert.ok(await api({action:'vip',operation:'draw'})>=5);
+ assert.ok(!(await api(list)).some(o=>o.id===shipped.id));
+ cookie=merchantSession;
+ const product={restaurant_id:id,category:'primi',title:'Shared pasta',price:12,points_required:1,
+  catalogue:{menus:['room','takeaway','offer','bonus'],prices:{takeaway:11,offer:10},course:1,allergens:'',photo:''}};
+ const [shared]=await insert('items',product);
+ cookie=vipSession;
+ const chosen={restaurant_id:id,lines:[{id:shared.id,qty:1}]};
+ for(const [service,price] of [['standard',12],['takeaway',11],['offer',10]]){
+   assert.equal(Number((await insert('orders',{...chosen,service})).price),price);
+ }
+ await api({action:'vip',operation:'bonus',item:shared.id});
+ cookie=merchantSession;
+ await api({table:'items',method:'PATCH',query:'?id=eq.'+shared.id,body:{...product,catalogue:{...product.catalogue,paused:true}}});
+ cookie=vipSession;
+ await api(submit(chosen),400);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
  async function testReset(role,oldPassword,login){

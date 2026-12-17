@@ -71,20 +71,23 @@ const LB_TEXT = {
 export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
   const t = LB_TEXT[lang] || LB_TEXT.en;
   const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
-  const starters = (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
-  const mains = (parts[1] || 'Prato do dia').split(',').map(s => s.trim());
-  const drinks = (parts[2] || 'Água + Café').split(',').map(s => s.trim());
+  const starters = lunchItem?.choices?.[0] || (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
+  const mains = lunchItem?.choices?.[1] || (parts[1] || 'Prato do dia').split(',').map(s => s.trim());
+  const drinks = lunchItem?.choices?.[2] || (parts[2] || 'Água + Café').split(',').map(s => s.trim());
 
   const [selS, setSelS] = useState(starters[0]);
   const [selM, setSelM] = useState(mains[0]);
   const [selD, setSelD] = useState(drinks[0]);
+  const desserts=lunchItem?.choices?.[3]||[];
+  const [sweet,pickSweet]=useState(desserts[0]);
   const [dishInfo, setDishInfo] = useState(null);
 
   useEffect(() => {
+    pickSweet(desserts[0]);
     setSelS(starters[0]);
     setSelM(mains[0]);
     setSelD(drinks[0]);
-  }, [lunchItem?.description]);
+  }, [lunchItem?.description,JSON.stringify(lunchItem?.choices)]);
 
   const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: t.catStart }); };
   const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: t.catMain }); };
@@ -131,7 +134,8 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
               {drinks.map(d => <button key={d} onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button>)}
             </div>
           </div>
-          <button onClick={() => onOrderLunch(`${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
+          {!!desserts.length && <div className="product-tabs">{desserts.map(d=><button key={d} aria-pressed={sweet===d} onClick={()=>pickSweet(d)}>🍰 {d}</button>)}</div>}
+          <button onClick={() => onOrderLunch([selS,selM,selD,sweet].filter(Boolean).join(' + '), stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
             <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
           </button>
         </div>

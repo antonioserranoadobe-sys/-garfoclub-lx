@@ -74,13 +74,16 @@ const formatTitle = (title, cat, lang) => {
 
 import {groupName,terms} from './TakeawayFields';
 import {alcoholAllowed} from './takeaway.mjs';
+import {published,priceFor,visibleOrder,executive as executiveMenu} from './catalogue.mjs';
+import {words as catalogueText} from './Catalogue';
+import {RouteLink} from './RouteLink';
 import {Terms,DeliveryReview} from './Delivery';
 import {quote} from './delivery.mjs';
 import {fulfil,useServices,Estimate,ServiceChoice} from './Services';
 import {VipContact} from './VipContact';
 export function ClientHome({ tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const [executive,setExecutive]=useState(false);
-  const lunchItem = items.find((i) => i.category === 'lunch_today');
+  const lunchItem = executiveMenu(items);
   const translatedLunch = lunchItem
     ? { ...lunchItem, title: formatTitle(lunchItem.title, 'lunch_today', lang) }
     : null;
@@ -179,7 +182,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const cartLines=React.useRef(null);
   const [sent,setSent]=useState(null);
   const [recent,setRecent]=useState(null);
-  const history=recent||orders;
+  const history=(recent||orders).filter(o=>visibleOrder(o));
   React.useEffect(()=>{
     if(tab!=='orders'||!client?.qr_code)return;
     let stopped=false,loading=false;
@@ -227,13 +230,26 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     });
   };
 
-  const cartList = Object.values(cart);
+  const currentChannel=pickup?choice:'room';
+  const cartList = Object.values(cart).map(i=>{
+    const product=items.find(p=>p.id===i.id);
+    return product?{...i,price:priceFor(product,currentChannel),allowed:published(product,currentChannel)}:{...i,allowed:false};
+  });
   const subtotal=cartList.reduce((sum,it)=>sum+Math.round(it.price*100)*it.qty,0);
   const delivery=pickup && choice==='delivery';
   const cost=delivery && settings?quote(settings,subtotal,postal):null;
   const cartTotal=(cost?.total??subtotal)/100;
   const restricted=delivery && cartList.some(i=>i.alcoholic) && !alcoholAllowed(settings);
-  const ready=!pickup || (available && (!delivery || (!restricted && address.trim().length>=5 && cost?.ok)));
+  const [route,setRoute]=useState(null);
+  const routeKey=JSON.stringify([activeRestId,settings?.route_origin,settings?.route_limit,address,postal]);
+  const measured=route?.key===routeKey&&route.expires>Date.now();
+  async function measure(){
+    const {data}=await action('distance',{rest:activeRestId,address,postal:settings.delivery_zones?postal:''});
+    if(!data)return alert(copy[lang][8]);
+    setRoute({...data,key:routeKey});
+  }
+  const routeOK=!settings?.route_limit||(measured&&route.metres<=settings.route_limit);
+  const ready=!pickup || cartList.every(i=>i.allowed) && (available && (!delivery || (routeOK && !restricted && address.trim().length>=5 && cost?.ok)));
   const cartCount = cartList.reduce((sum, it) => sum + it.qty, 0);
 
   const pending = React.useRef(new Map());
@@ -243,11 +259,11 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     busy.current=true;
     setSendingOrder(true);
     try {
-      const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?choice:'standard',lines,notes,
-        ...(pickup?{quoted_minutes:minutes}:{}),...(delivery?{delivery_address:address.trim(),
+      const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?choice:single?'offer':'standard',lines,notes,quoted_total:single?Math.round(priceFor(items.find(i=>i.id===lines[0].id),'offer')*100):subtotal,
+        ...(pickup?{quoted_minutes:minutes}:{}),...(delivery?{delivery_address:address.trim(),route:settings.route_limit?route:undefined,
         delivery_postal:settings.delivery_zones?postal.trim():'',delivery_revision:settings.delivery_revision,quoted_total:cost.total}:{})};
       // A revised wait time must not duplicate an order after a lost response.
-      const key=JSON.stringify([client?.qr_code,single,{...row,quoted_minutes:undefined,delivery_revision:undefined,quoted_total:undefined}]);
+      const key=JSON.stringify([client?.qr_code,single,{...row,quoted_minutes:undefined,delivery_revision:undefined,quoted_total:undefined,route:undefined}]);
       if(!pending.current.has(key)) pending.current.set(key,crypto.randomUUID());
       const {data,error,status}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
       if(status===409 && pickup){await refresh();return alert(ft[8])}
@@ -289,9 +305,12 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     if (loadAll) await loadAll();
   };
 
-  const offers = items.filter((i) => i.category === 'offer');
-  const bonuses = items.filter((i) => i.category === 'bonus');
-  const menuList = items.filter(i=>pickup?i.category==='takeaway':!['offer','bonus','lunch_today','takeaway'].includes(i.category));
+  const offers = items.filter(i=>published(i,'offer')).map(i=>({...i,price:priceFor(i,'offer')}));
+  const bonuses = items.filter(i=>published(i,'bonus'));
+  const outside=i=>published(i,'takeaway')||published(i,'delivery');
+  const menuList=items.filter(i=>pickup?outside(i):published(i,'room')).map(i=>({...i,
+    image_url:i.catalogue?.photo||i.image_url,price:priceFor(i,pickup&&!published(i,choice)?choice==='delivery'?'takeaway':'delivery':currentChannel)}));
+  const only=i=>pickup&&published(i,'delivery')!==published(i,'takeaway')?catalogueText(lang)[21]+' '+ft[published(i,'delivery')?2:1]:'';
   const categoryOf=i=>pickup?(i.takeaway_group||'other'):i.category;
   if(pickup)menuList.sort((a,b)=>groupName(categoryOf(a),lang).localeCompare(groupName(categoryOf(b),lang)));
   const orderedCats = pickup?[...new Set(menuList.map(categoryOf))]:Object.keys(MENU_CATS).filter((k) => menuList.some((m) => m.category === k));
@@ -313,7 +332,8 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
         offers.map((it) => (
           <div key={it.id} className="card-box stack">
             <strong>{formatTitle(it.title, it.category, lang)}</strong>
-            {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
+            {it.catalogue?.allergens && <div>{catalogueText(lang)[12]} · {it.catalogue.allergens}</div>}
+                    {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
             <div className="row-between">
               {Number(it.price) > 0 && <strong style={{ color: '#C06C52' }}>{formatPrice(it.price,lang)}</strong>}
               <button type="button" className="btn-dark" disabled={sendingOrder} onClick={() => placeSingleOrder(it)}>{ui.order}</button>
@@ -338,7 +358,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
         ))
       )}
       {['menu','takeaway','orders'].includes(tab) && <VipContact number={number} lang={lang}/>}
-      {!client && !cartCount && items.some(i=>i.category==='takeaway') && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:ft[0]}</button>}
+      {!client && !cartCount && items.some(outside) && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:ft[0]}</button>}
       {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
       {pickup && <small role="status">{settings?[1,2].map((n)=>{const k=n===1?'takeaway':'delivery';return ft[n]+' · '+(settings[k+'_open']?settings[k+'_minutes']+' min':ft[3])}).join(' | '):settings===undefined?'…':copy[lang][8]}</small>}
       {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
@@ -390,8 +410,10 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                   <div onClick={() => setDishModal(it)} style={{ flex: 1, cursor: 'pointer' }}>
                     <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?groupName(categoryOf(it),lang)+(it.alcoholic?' · '+terms[lang][2]:''):MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
+                    {it.catalogue?.allergens && <div>{catalogueText(lang)[12]} · {it.catalogue.allergens}</div>}
                     {it.description && <div style={{ fontSize: 12, opacity: 0.75 }}>{it.description}</div>}
-                    <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
+                    {only(it)&&<div>{only(it)}</div>}
+                    {pickup&&published(it,'delivery')&&published(it,'takeaway')&&priceFor(it,'delivery')!==priceFor(it,'takeaway')?<strong style={{display:'block'}}>{ft[1]} {formatPrice(priceFor(it,'takeaway'),lang)} · {ft[2]} {formatPrice(priceFor(it,'delivery'),lang)}</strong>:<strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>}
                   </div>
 
                   {canOrder && (!pickup || settings?.takeaway_open || settings?.delivery_open) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -432,7 +454,8 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                 {cartList.map(it=>(
                   <div key={it.id} className="cart-line">
                     <div><b>{it.qty} × {formatTitle(it.title,it.category,lang)}</b>
-                      {it.description && <small>{it.description}</small>}
+                      {it.catalogue?.allergens && <div>{catalogueText(lang)[12]} · {it.catalogue.allergens}</div>}
+                    {it.description && <small>{it.description}</small>}
                     </div>
                     <span>{formatPrice(it.price*it.qty,lang)}</span>
                     {review && <div className="cart-step">
@@ -444,7 +467,13 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
               </div>
               {review && <>
                 {pickup?<><ServiceChoice lang={lang} settings={settings} choice={choice} choose={choose} busy={sendingOrder} address={address} edit={edit}/>
+                  {cartList.filter(i=>!i.allowed).map(i=><strong key={i.id} role="alert">{i.title} · {only(items.find(p=>p.id===i.id)||{})||ft[3]}</strong>)}
                   {restricted && <strong role="alert" style={{color:'#ffd5ab'}}>{terms[lang][8]}</strong>}
+                  {cost && <RouteLink origin={settings.route_origin} address={address} postal={postal} lang={lang}/>}
+                  {cost&&!!settings.route_limit&&<>
+                    <button className="btn-role" disabled={address.trim().length<5||!cost.zoneOK} onClick={measure}>Google Maps · km</button>
+                    <strong>{measured?(route.metres/1000)+' km · ':''}max {settings.route_limit/1000} km {measured&&!routeOK?'⛔':''}</strong>
+                  </>}
                   {cost && <DeliveryReview lang={lang} s={settings} cost={cost} postal={postal} update={setPostal} busy={sendingOrder}/>}
                   <strong role="status">{ft[choice==='delivery'?2:1]} · {available?ft[6]+' '+orderTime(Date.now()+minutes*60000,lang):settings?ft[3]:'…'}</strong></>:!tableNumber && <small>{words[5]}</small>}
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}

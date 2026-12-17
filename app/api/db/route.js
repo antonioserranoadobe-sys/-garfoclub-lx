@@ -1,3 +1,5 @@
+import {drivingMeters} from './distance.mjs';
+import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
 import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
@@ -21,10 +23,10 @@ const phone = value => {
   return number.startsWith('+')?number:'+'+number;
 };
 const rpc=(name,args)=>db('rpc/'+name,'POST',{},args);
-function session(data,user) {
+function session(data,user,remember=false) {
   const res=reply(data);
-  const ttl=!user?0:user.role==='merchant'?28800:604800;
-  res.cookies.set('theyep',user?sign({version:0,...user},ttl):'',{
+  const ttl=!user?0:remember?2592000:user.role==='merchant'?28800:604800;
+  res.cookies.set('theyep',user?sign({version:0,remember,...user},ttl):'',{
     httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:ttl
   });
   return res;
@@ -55,7 +57,7 @@ async function login(input) {
     delete row[column];
     const version=row.session_version;
     delete row.session_version;
-    return session(row,merchant?{role:'merchant',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id});
+    return session(row,merchant?{role:'merchant',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id},input.remember===true);
   }
   return fail(401);
 }
@@ -106,11 +108,14 @@ async function previousOrder(data) {
   return receipt(saved);
 }
 const switches='takeaway_open,delivery_open,takeaway_minutes,delivery_minutes';
-const serviceCols=switches+',delivery_fee,delivery_minimum,delivery_free,delivery_zones,delivery_revision,alcohol_start,alcohol_end,alcohol_zone';
+const serviceCols=switches+',delivery_fee,delivery_minimum,delivery_free,delivery_zones,delivery_revision,alcohol_start,alcohol_end,alcohol_zone,route_origin,route_limit';
 async function availability(rest){
   const [settings]=await db('restaurants','GET',{id:eq(rest),select:serviceCols});
   check(settings);
   return settings;
+}
+function proof(user,s,address,postal,metres,expires){
+  return mac(JSON.stringify(['route',user.id,user.rest,s.route_origin,s.route_limit,address,postal||'',metres,expires]));
 }
 async function order(row,user) {
   const rest=field(row.restaurant_id);
@@ -128,6 +133,7 @@ async function order(row,user) {
   } else {
     const delivery=row.service==='delivery';
     const takeaway=delivery || row.service==='takeaway';
+    const channel=takeaway?row.service:row.service==='offer'?'offer':'room';
     if(takeaway){
       data.fulfilment=row.service;
       if(row.quoted_minutes!=null){
@@ -149,7 +155,7 @@ async function order(row,user) {
     if(row.request_id!==undefined) {
       check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
       data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
-      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':channel==='offer'?'offer':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
       if(saved) return reply(saved);
@@ -160,21 +166,27 @@ async function order(row,user) {
       if(!settings[row.service+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[row.service+'_minutes'])) return fail(409);
     }
     data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
-    const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price,alcoholic,takeaway_group'});
+    const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price,alcoholic,takeaway_group,catalogue'});
     let cents=0;
     const lines=row.lines.map(({id,qty})=>{
       const item=menu.find(i=>i.id===id);
       check(item && !['bonus','lunch_today'].includes(item.category) && Number.isInteger(qty) && qty>=1 && qty<=99);
-      check((item.category==='takeaway')===takeaway);
+      check(published(item,channel));
+      item.price=priceFor(item,channel);
       if(takeaway && (item.alcoholic || alcoholic(item.takeaway_group)))data.contains_alcohol=true;
       check(item.price!=null && Number(item.price)>=0);
       cents+=Math.round(Number(item.price)*100)*qty;
-      return '['+(COURSE_TAG_MAP[item.category]||item.category)+'] '+qty+'x '+item.title;
+      return '['+(takeaway?'takeaway':COURSE_TAG_MAP[item.category]||item.category)+'] '+qty+'x '+item.title;
     });
     if(row.notes) lines.push('📝 '+field(row.notes,500).replace(/[\r\n]/g,' '));
     data.item_title=(table?'[Tavolo '+table+'] ':'')+lines.join('\n');
     if(delivery){
       if(data.contains_alcohol && !alcoholAllowed(settings))return fail(409);
+      if(settings.route_limit){
+        const {metres,expires,token}=row.route||{};
+        if(!Number.isInteger(metres)||metres>settings.route_limit||!Number.isInteger(expires)||expires<=Date.now()||
+           token!==proof(user,settings,data.delivery_address,data.delivery_postal,metres,expires))return fail(409);
+      }
       const cost=quote(settings,cents,data.delivery_postal);
       if(!cost.ok || (row.delivery_revision??null)!==settings.delivery_revision ||
         (row.quoted_total!==undefined && row.quoted_total!==cost.total) ||
@@ -183,6 +195,7 @@ async function order(row,user) {
       data.delivery_fee=cost.fee;
       cents=cost.total;
     }
+    if(!delivery && row.quoted_total!==undefined && row.quoted_total!==cents)return fail(409);
     data.price=cents/100;
     data.status='Pending';
   }
@@ -267,10 +280,10 @@ export async function POST(req) {
       if(action==='request_email_reset')return reply(answer);
       return answer?session(null,null):fail(401);
     }
-    if(action==='services')return reply(await availability(input.rest));
+    if(action==='services')return reply({...await availability(input.rest),routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     const user=await currentUser(req.cookies.get('theyep')?.value);
     if(recovering)return await recovery(input,user);
-    if(action==='session') return reply(user?{role:user.role,rest:user.rest,qr:user.role==='client'?user.qr:undefined}:null);
+    if(action==='session') return reply(user?{role:user.role,rest:user.rest,remember:user.remember,qr:user.role==='client'?user.qr:undefined}:null);
     if(action?.endsWith('_login') || method==='POST' || action==='vip') {
       const ip=req.headers.get('x-real-ip') || 'local';
       const sensitive=action?.endsWith('_login') || ['clients','restaurants'].includes(table);
@@ -294,13 +307,30 @@ export async function POST(req) {
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});
     }
+    if(action==='distance'){
+      check(user?.role==='client'&&input.rest===user.rest&&process.env.THEYEP_ROUTES_KEY);
+      const s=await availability(user.rest);
+      check(s.route_origin&&s.route_limit&&s.delivery_open);
+      const address=field(input.address,250),postal=input.postal?field(input.postal,16).toUpperCase():'';
+      if(!await rpc('take_slot',{k:mac('distance:'+user.id),maximum:5}))return fail(429);
+      const metres=await drivingMeters(s.route_origin,[address,postal].filter(Boolean).join(', '),process.env.THEYEP_ROUTES_KEY);
+      const expires=Date.now()+600000;
+      return reply({metres,expires,token:proof(user,s,address,postal,metres,expires)});
+    }
+    if(action==='set_origin'){
+      check(user?.role==='merchant' && input.rest===user.rest);
+      const {origin,limit}=input.value;
+      check(limit===null||(origin&&process.env.THEYEP_ROUTES_KEY&&Number.isInteger(limit)&&limit>0&&limit<=500000));
+      const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},{route_origin:origin?field(origin,240):null,route_limit:limit,delivery_revision:randomUUID()});
+      return reply({...settings,routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
+    }
     if(action==='set_alcohol'){
       check(user?.role==='merchant' && input.rest===user.rest);
       const {start,end,zone}=input.value||{};
       check(validZone(zone) && ((start===null&&end===null)||(validClock(start)&&validClock(end)&&start!==end)));
       const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},
         {alcohol_zone:zone,alcohol_start:start,alcohol_end:end});
-      return reply(settings);
+      return reply({...settings,routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     }
     if(action==='set_delivery_rules'){
       check(user?.role==='merchant' && input.rest===user.rest);
@@ -308,7 +338,7 @@ export async function POST(req) {
       check(changes);
       const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},
         {...changes,delivery_revision:randomUUID()});
-      return reply(settings);
+      return reply({...settings,routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     }
     if(action==='set_service'){
       check(user?.role==='merchant' && input.rest===user.rest);
@@ -316,7 +346,7 @@ export async function POST(req) {
       check(typeof key==='string' && switches.split(',').includes(key));
       check(key.endsWith('_open')?typeof value==='boolean':Number.isInteger(value)&&value>=1&&value<=360);
       const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},{[key]:value});
-      return reply(settings);
+      return reply({...settings,routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     }
     if(action==='public_whatsapp'){
       check(user?.role==='merchant' && input.rest===user.rest);
@@ -349,11 +379,16 @@ export async function POST(req) {
       if(table==='items') {
         check(Number.isFinite(row.price) && row.price>=0 && Number.isInteger(row.points_required) && row.points_required>=0);
         payload={restaurant_id:user.rest,title:field(row.title,250),description:row.description||'',category:field(row.category),price:row.price,points_required:row.points_required};
-        if(payload.category==='takeaway'){
+        if(row.catalogue){
+          check(payload.category!=='lunch_today' && payload.category!=='bonus' && payload.category!=='offer' && payload.category!=='takeaway');
+          payload.catalogue=normalize(row.catalogue);
+          if(payload.catalogue.menus.includes('bonus'))check(row.points_required>0);
+        }
+        if(payload.category==='takeaway'||payload.catalogue){
           const group=row.takeaway_group??'other';
           check(validGroup(group) && (row.alcoholic===undefined||typeof row.alcoholic==='boolean'));
           if(method==='POST'||row.takeaway_group!==undefined)payload.takeaway_group=group;
-          if(row.alcoholic!==undefined||alcoholic(group))payload.alcoholic=alcoholic(group)||row.alcoholic;
+          if(row.alcoholic!==undefined||alcoholic(group))payload.alcoholic=alcoholic(group)||row.alcoholic||['birre','vino_bianco','vino_rosso','amari','superalcolici','liquori'].includes(payload.category);
         }else{
           payload.takeaway_group='other';
           payload.alcoholic=false;
@@ -370,6 +405,7 @@ export async function POST(req) {
     if(table==='clients') q.select=clientCols;
     if(table==='restaurants') q.select=restaurantCols;
     let rows=await db(table,method,q,payload);
+    if(table==='orders' && user?.role==='client')rows=rows.filter(o=>o.status?.startsWith('CHAT_')||visibleOrder(o));
     if(table==='orders') rows=rows.map(receipt);
     if(table==='restaurants') rows=rows.map(r=>{
       const safe=publicRestaurant(r);

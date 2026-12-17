@@ -31,7 +31,7 @@ with sync_playwright() as pw:
   for venue,name in [('wl-demo','Demo'),('demo-pro','Bistro')]:
    page.goto(sys.argv[1]+'/?staff=1&r='+venue+'&name=Fake&lang='+lang)
    page.get_by_text(name,exact=True).wait_for(timeout=7000)
-   assert page.locator('main input').count()==1
+   assert page.locator('main input[autocomplete=current-password]').count()==1
    assert not page.locator('main > div > button').count()
    assert 'Fake' not in page.locator('body').inner_text()
    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')

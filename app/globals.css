@@ -193,3 +193,16 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .alcohol-check{display:flex;align-items:center;gap:10px;min-height:44px}
 .alcohol-check input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:#355245}
 .alcohol-hours select,.alcohol-hours input[type=time]{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.product-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.product-tabs button{font-size:13px;font-weight:700;overflow-wrap:anywhere;border-radius:12px;padding:8px;color:#23483a;background:#e6ece8}
+.product-tabs button[aria-pressed=true]{background:#355245;color:white}
+.product-editor [hidden]{display:none}
+.product-editor fieldset{margin:0;border:0;padding:0;min-width:0}
+.catalogue summary,.catalogue label,.product-editor label{font-size:14px;font-weight:650}
+.catalogue article{overflow-wrap:anywhere}
+.quick-service{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.quick-service button{justify-content:center}
+.quick-service details[open]{grid-column:1/-1}
+.quick-service summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
+.print-ticket{display:none}
+@media print{body:has(>.print-ticket)>:not(.print-ticket){display:none!important}body>.print-ticket{display:block;color:black;background:white;white-space:pre-wrap;overflow-wrap:anywhere;font:14px monospace}}

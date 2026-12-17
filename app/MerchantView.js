@@ -238,6 +238,9 @@ function preferenceLabels(segments,lang,icons=false){
   });
 }
 
+import {RouteLink} from './RouteLink';
+import {terms as alcoholTerms} from './TakeawayFields';
+import {words as catalogueText} from './Catalogue';
 import {fulfil,ServicePanel,Estimate} from './Services';
 import {VipSettings} from './VipContact';
 export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
@@ -247,6 +250,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const [restCountry, setRestCountry] = useState('PT');
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
+  const [origin,setOrigin]=useState('');
   const section=tab==='home'?'orders':tab;
   const [search,setSearch]=useState('');
   const label=labelsFor(lang);
@@ -641,7 +645,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       </div>
 
       {section==='orders' && <>
-      <ServicePanel key={restId} rest={restId} lang={lang}/>
+      <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>
       <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -660,11 +664,20 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
                   <div style={{ fontSize: 13, flex: 1 }}>
                     {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{o.fulfilment==='delivery'?fulfil[lang][2]:isTakeaway(o)?service[lang][0]:orderLabels[lang][0]}</small>}
                     <Estimate order={o} lang={lang}/>
+                    <RouteLink origin={origin} address={o.delivery_address} postal={o.delivery_postal} lang={lang}/>
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
                     <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name || ""} • {orderTime(o.created_at,lang)}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {Number(o.price) > 0 && <strong style={{ fontSize: 12 }}>{formatPrice(o.price,lang)}</strong>}
+                    <button className="btn-role print-order" onClick={()=>{
+                      const slip=document.createElement('pre');
+                      slip.className='print-ticket';
+                      slip.textContent=[restaurant.name,'#'+o.id.slice(0,8),orderTime(o.created_at,lang,true),tableTag?label.hall+' '+tableTag:o.fulfilment==='delivery'?fulfil[lang][2]:isTakeaway(o)?service[lang][0]:orderLabels[lang][0],
+                       o.client_name,orderTime(o.estimated_at,lang,true),o.delivery_address,o.delivery_postal,o.contains_alcohol?'⚠ '+alcoholTerms[lang][2]:'','----------------',sortedTitle,'----------------',o.delivery_fee?fulfil[lang][2]+' '+formatPrice(o.delivery_fee/100,lang):'',orderLabels[lang][3]+' '+formatPrice(o.price,lang)].filter(Boolean).join('\n');
+                      document.body.append(slip);
+                      try{window.print()}finally{slip.remove()}
+                    }}>{catalogueText(lang)[18]}</button>
                     {isDone ? (<><span className="pill-pts" style={{ fontSize: 11 }}>{t.completed}</span><button type="button" onClick={() => archiveOrder(o.id)} style={{ fontSize: 11, padding: '5px 8px', borderRadius: 8, background: '#E6ECE8', color: '#1C2420', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}><Archive size={12} /> {t.archiveBtn}</button></>) : (<button type="button" onClick={() => completeOrder(o.id)} className="btn-dark" style={{ fontSize: 11, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4 }}><Check size={12} /> {t.markDone}</button>)}
                   </div>
                 </div>

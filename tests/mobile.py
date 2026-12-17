@@ -160,7 +160,7 @@ with sync_playwright() as pw:
  guest.locator('.vip-pass').wait_for()
  guest.context.clear_cookies()
  signup('900000017')
- assert 'una sola Carta VIP' in guest.locator('[role=alert]').inner_text()
+ assert 'una sola Carta VIP' in guest.locator('.vip-registration [role=alert]').inner_text()
  guest.locator('.vip-registration .vip-login').last.click()
  assert guest.locator('#mobile').input_value()=='900000017'
  assert guest.locator('form:has(#mobile) select').input_value()=='39'

@@ -190,3 +190,6 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .service-row button:disabled,.live-cart .btn-qr:disabled{opacity:.6;cursor:not-allowed}
 .delivery-settings summary{font-weight:700;cursor:pointer;padding:12px 0}
 .delivery-settings textarea{display:block;width:100%;font-size:16px;padding:10px;border:1px solid #bbcfc6;border-radius:10px}
+.alcohol-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.alcohol-check input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:#355245}
+.alcohol-hours select,.alcohol-hours input[type=time]{width:100%;min-width:0;max-width:100%;box-sizing:border-box}

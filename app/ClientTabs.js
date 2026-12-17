@@ -72,6 +72,8 @@ const formatTitle = (title, cat, lang) => {
   return title;
 };
 
+import {groupName,terms} from './TakeawayFields';
+import {alcoholAllowed} from './takeaway.mjs';
 import {Terms,DeliveryReview} from './Delivery';
 import {quote} from './delivery.mjs';
 import {fulfil,useServices,Estimate,ServiceChoice} from './Services';
@@ -217,6 +219,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
           title:item.title,
           description:item.description,
           category: item.category,
+          alcoholic:item.alcoholic,
           price: Number(item.price || 0),
           qty: nextQty,
         },
@@ -229,7 +232,8 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const delivery=pickup && choice==='delivery';
   const cost=delivery && settings?quote(settings,subtotal,postal):null;
   const cartTotal=(cost?.total??subtotal)/100;
-  const ready=!pickup || (available && (!delivery || (address.trim().length>=5 && cost?.ok)));
+  const restricted=delivery && cartList.some(i=>i.alcoholic) && !alcoholAllowed(settings);
+  const ready=!pickup || (available && (!delivery || (!restricted && address.trim().length>=5 && cost?.ok)));
   const cartCount = cartList.reduce((sum, it) => sum + it.qty, 0);
 
   const pending = React.useRef(new Map());
@@ -288,8 +292,10 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const offers = items.filter((i) => i.category === 'offer');
   const bonuses = items.filter((i) => i.category === 'bonus');
   const menuList = items.filter(i=>pickup?i.category==='takeaway':!['offer','bonus','lunch_today','takeaway'].includes(i.category));
-  const orderedCats = Object.keys(MENU_CATS).filter((k) => menuList.some((m) => m.category === k));
-  const shownMenu = catFilter === 'all' ? menuList : menuList.filter((m) => m.category === catFilter);
+  const categoryOf=i=>pickup?(i.takeaway_group||'other'):i.category;
+  if(pickup)menuList.sort((a,b)=>groupName(categoryOf(a),lang).localeCompare(groupName(categoryOf(b),lang)));
+  const orderedCats = pickup?[...new Set(menuList.map(categoryOf))]:Object.keys(MENU_CATS).filter((k) => menuList.some((m) => m.category === k));
+  const shownMenu = catFilter === 'all' ? menuList : menuList.filter((m) => categoryOf(m) === catFilter);
 
   return (
     <div className="stack" style={{ paddingBottom: cartCount > 0 ? 'calc(22dvh + 135px)' : 20 }}>
@@ -336,6 +342,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
       {pickup && <small role="status">{settings?[1,2].map((n)=>{const k=n===1?'takeaway':'delivery';return ft[n]+' · '+(settings[k+'_open']?settings[k+'_minutes']+' min':ft[3])}).join(' | '):settings===undefined?'…':copy[lang][8]}</small>}
       {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
+      {pickup && settings?.delivery_open && menuList.some(i=>i.alcoholic) && <small>{terms[lang][3]} · {settings.alcohol_start?settings.alcohol_start+' – '+settings.alcohol_end+' '+settings.alcohol_zone:'OFF'}</small>}
       {pickup && settings?.delivery_open && <Terms s={settings} lang={lang}/>}
       {pickup&&!client && <><small>{labels[4]}</small>{React.cloneElement(login,{'data-pickup':'true'})}</>}
       {tab==='menu' && sent && <article role="status" className="card-box order-ticket">
@@ -345,7 +352,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       </article>}
       {(tab === 'menu'||pickup) && (
         <>
-          {!pickup && <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+          {(!pickup || orderedCats.length>1) && <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
             <button
               type="button"
               className={catFilter === 'all' ? 'btn-dark' : 'bar-btn c-sage-light'}
@@ -362,7 +369,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                 onClick={() => setCatFilter(k)}
                 style={{ whiteSpace: 'nowrap' }}
               >
-                {MENU_CATS[k][lang] || MENU_CATS[k].en}
+                {pickup?groupName(k,lang):MENU_CATS[k][lang] || MENU_CATS[k].en}
               </button>
             ))}
           </div>}
@@ -381,7 +388,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                     />
                   )}
                   <div onClick={() => setDishModal(it)} style={{ flex: 1, cursor: 'pointer' }}>
-                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?ft[0]:MENU_CATS[it.category]?.[lang] || it.category}</small>
+                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?groupName(categoryOf(it),lang)+(it.alcoholic?' · '+terms[lang][2]:''):MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
                     {it.description && <div style={{ fontSize: 12, opacity: 0.75 }}>{it.description}</div>}
                     <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
@@ -437,6 +444,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
               </div>
               {review && <>
                 {pickup?<><ServiceChoice lang={lang} settings={settings} choice={choice} choose={choose} busy={sendingOrder} address={address} edit={edit}/>
+                  {restricted && <strong role="alert" style={{color:'#ffd5ab'}}>{terms[lang][8]}</strong>}
                   {cost && <DeliveryReview lang={lang} s={settings} cost={cost} postal={postal} update={setPostal} busy={sendingOrder}/>}
                   <strong role="status">{ft[choice==='delivery'?2:1]} · {available?ft[6]+' '+orderTime(Date.now()+minutes*60000,lang):settings?ft[3]:'…'}</strong></>:!tableNumber && <small>{words[5]}</small>}
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}

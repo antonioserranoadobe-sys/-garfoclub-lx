@@ -15,6 +15,7 @@ const LUNCH_TITLE = {
   pl: 'Menu Obiadowe (Executive)',
 };
 
+import {TakeawayFields,takeawayData,groupName,terms} from './TakeawayFields';
 import {fulfil} from './Services';
 const CATS = {
   takeaway:Object.fromEntries(Object.entries(fulfil).map(([lang,w])=>[lang,'🛍️ '+w[0]])),
@@ -121,6 +122,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
     const payload = {
       restaurant_id: restId,
       category: cat,
+      ...(cat==='takeaway'?takeawayData(e.currentTarget):{}),
       title: title.trim(),
       description: desc.trim(),
       price: cat === 'bonus' ? 0 : numVal,
@@ -152,12 +154,14 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
       const isLunch = editModalItem.category === 'lunch_today';
       const payload = {
         category: isLunch ? 'lunch_today' : editCat,
+        ...(!isLunch&&editCat==='takeaway'?takeawayData(e.currentTarget):{}),
         title: editTitle.trim(),
         description: editDesc.trim(),
         price: !isLunch && editCat === 'bonus' ? 0 : numVal,
         points_required: !isLunch && editCat === 'bonus' ? Math.round(numVal) : 0,
       };
-      await supabase.from('items').update(payload).eq('id', editModalItem.id);
+      const {error}=await supabase.from('items').update(payload).eq('id', editModalItem.id);
+      if(error)return alert(copy[lang][8]);
       setEditModalItem(null);
       await loadList();
       if (reloadItems) await reloadItems();
@@ -191,6 +195,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
         <select value={cat} onChange={(e) => setCat(e.target.value)}>
           {selectCats.map((k) => <option key={k} value={k}>{CATS[k][lang] || CATS[k].en}</option>)}
         </select>
+        {cat==='takeaway' && <TakeawayFields items={items} lang={lang}/>}
         <input type="text" placeholder={ui.name} value={title} onChange={(e) => setTitle(e.target.value)} required />
         <input type="text" placeholder={ui.desc} value={desc} onChange={(e) => setDesc(e.target.value)} />
         <input type="text" placeholder={ui.pricePts} value={val} onChange={(e) => setVal(e.target.value)} />
@@ -217,6 +222,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
 
         {Object.keys(CATS).map((k) => {
           const group = items.filter((i) => i.category === k);
+          if(k==='takeaway')group.sort((a,b)=>groupName(a.takeaway_group,lang).localeCompare(groupName(b.takeaway_group,lang)));
           if (group.length === 0) return null;
           return (
             <details key={k} className="menu-group">
@@ -224,6 +230,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
               {group.map((it) => (
                 <div key={it.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
                   <span style={{ fontSize: 13 }}>
+                    {k==='takeaway' && <div>{groupName(it.takeaway_group,lang)}{it.alcoholic?' · '+terms[lang][2]:''}</div>}
                     <strong>{formatLunchTitle(it.title, it.category, lang)}</strong> — {it.category === 'bonus' ? `${it.points_required} pts` : formatPrice(it.price,lang)}
                   </span>
                   <div style={{ display: 'flex', gap: 6 }}>
@@ -253,7 +260,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
           <form
             onSubmit={handleSaveModalEdit}
             className="card-box stack"
-            style={{ width: '100%', maxWidth: 400, background: '#fff', boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }}
+            style={{ width: '100%', maxWidth: 400, maxHeight:'90dvh', overflowY:'auto', background: '#fff', boxShadow: '0 16px 40px rgba(0,0,0,0.35)' }}
           >
             <div className="row-between">
               <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 6, color: '#1C2420' }}>
@@ -278,6 +285,7 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
               </select>
             )}
 
+            {editModalItem.category!=='lunch_today' && editCat==='takeaway' && <TakeawayFields items={items} item={editModalItem} lang={lang}/>}
             <input
               type="text"
               placeholder={ui.name}

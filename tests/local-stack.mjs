@@ -62,18 +62,7 @@ export async function localStack(run,mailbox){
  });
  let app;
  try{
-  await pg.exec(`
-   create role anon;create role authenticated;create role service_role bypassrls;
-   create table restaurants(id text primary key,name text,owner_contact text,staff_pin text,created_at timestamptz default now());
-   create table clients(id uuid primary key default gen_random_uuid(),restaurant_id text,points int,lunch_stamps int,qr_code text unique,full_name text,phone text,segments text[],birth_date date,password text,last_visit timestamptz,created_at timestamptz default now());
-   create table items(id uuid primary key default gen_random_uuid(),restaurant_id text,category text,title text,description text,points_required int,price numeric,created_at timestamptz default now());
-   create table orders(id uuid primary key default gen_random_uuid(),restaurant_id text,client_qr text,client_name text,item_title text,price numeric,status text,created_at timestamptz default now());
-   create table messages(id uuid,restaurant_id text,client_qr text,created_at timestamptz,is_merchant boolean,content text);
-   grant all on all tables in schema public to service_role;
-  `);
-  for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort()){
-    await pg.exec(readFileSync('supabase/migrations/'+name,'utf8'));
-  }
+  await prepareDatabase(pg);
   await pg.exec('set role service_role');
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -96,4 +85,19 @@ export async function localStack(run,mailbox){
   server.close();
   await pg.close();
  }
+}
+
+export async function prepareDatabase(pg){
+  await pg.exec(`
+   create role anon;create role authenticated;create role service_role bypassrls;
+   create table restaurants(id text primary key,name text,owner_contact text,staff_pin text,created_at timestamptz default now());
+   create table clients(id uuid primary key default gen_random_uuid(),restaurant_id text,points int,lunch_stamps int,qr_code text unique,full_name text,phone text,segments text[],birth_date date,password text,last_visit timestamptz,created_at timestamptz default now());
+   create table items(id uuid primary key default gen_random_uuid(),restaurant_id text,category text,title text,description text,points_required int,price numeric,created_at timestamptz default now());
+   create table orders(id uuid primary key default gen_random_uuid(),restaurant_id text,client_qr text,client_name text,item_title text,price numeric,status text,created_at timestamptz default now());
+   create table messages(id uuid,restaurant_id text,client_qr text,created_at timestamptz,is_merchant boolean,content text);
+   grant all on all tables in schema public to service_role;
+  `);
+  for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')).sort()){
+    await pg.exec(readFileSync('supabase/migrations/'+name,'utf8'));
+  }
 }

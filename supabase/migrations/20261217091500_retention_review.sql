@@ -1,3 +1,21 @@
+-- Historical closures have no timestamp. Start their retention clock at rollout.
+alter table public.orders add column closed_at timestamptz;
+update public.orders set closed_at=now() where status in ('Completed','Archived');
+create function theyep_privacy.track_closure() returns trigger
+ language plpgsql security invoker set search_path='' as $$
+begin
+ if new.status in ('Completed','Archived') then
+   if tg_op='INSERT' then new.closed_at:=now();
+   else new.closed_at:=coalesce(old.closed_at,now()); end if;
+ else new.closed_at:=null;
+ end if;
+ return new;
+end $$;
+revoke all on function theyep_privacy.track_closure() from public,anon,authenticated;
+grant execute on function theyep_privacy.track_closure() to service_role;
+create trigger track_order_closure before insert or update of status on public.orders
+ for each row execute function theyep_privacy.track_closure();
+
 -- Private maintenance, deliberately unreachable via the public Data API.
 create table theyep_privacy.retention_runs (
  run_day date primary key,
@@ -25,7 +43,7 @@ begin
  select count(*) into chats from public.orders where status in ('CHAT_CLIENT','CHAT_MERCHANT') and created_at<cutoff_chat;
  select chats+count(*) into chats from public.messages where created_at<cutoff_chat;
  select count(*) into receipts from public.orders where status in ('Archived','Completed')
-   and created_at<cutoff_order and client_qr not like 'closed-%';
+   and closed_at<cutoff_order and client_qr not like 'closed-%';
  if apply_personal then
    delete from public.orders where status in ('CHAT_CLIENT','CHAT_MERCHANT') and created_at<cutoff_chat;
    get diagnostics removed=row_count;
@@ -35,7 +53,7 @@ begin
    update public.orders set status='Archived',client_qr='closed-'||gen_random_uuid()::text,
      client_name=null,item_title='—',table_number=null,delivery_address=null,delivery_postal=null,
      request_key=null,request_digest=null
-    where status in ('Archived','Completed') and created_at<cutoff_order and client_qr not like 'closed-%';
+    where status in ('Archived','Completed') and closed_at<cutoff_order and client_qr not like 'closed-%';
    get diagnostics scrubbed=row_count;
  end if;
  delete from public.vip_email_resets where expires_at<=now();
@@ -60,6 +78,6 @@ do $$
 begin
  if exists(select from pg_available_extensions where name='pg_cron') then
    create extension if not exists pg_cron;
-   perform cron.schedule('theyep-retention','17 3 * * *','select theyep_privacy.maintain(false)');
+   perform cron.schedule('theyep-retention','17 3 * * *','select theyep_privacy.maintain(true)');
  end if;
 end $$;

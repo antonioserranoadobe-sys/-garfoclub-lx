@@ -4,9 +4,9 @@
 
 Il processo theyep-retention usa pg_cron alle 03:17 nel fuso dello scheduler. La funzione confronta le date in UTC. Un job è operativo soltanto se cron.job.active è vero e l'ultima esecuzione prevista è riuscita. Il registro privato conserva 90 giorni di conteggi aggregati.
 
-Con il parametro false vengono rimossi i codici di recupero via email scaduti e i contatori antiabuso più vecchi di un giorno. Le chat di oltre 90 giorni e gli ordini Completed o Archived creati oltre 12 mesi fa vengono solo contati. Con true la procedura rimuove le chat scadute e scollega gli ordini interessati, eliminando testo libero, dati di consegna e riferimenti al cliente. Restano importi, date e metadati operativi. I due modi escludono account, punti e ordini aperti. Il numero di giorni di visibilità nell'app è indipendente.
+Con il parametro false vengono rimossi i codici di recupero via email scaduti e i contatori antiabuso più vecchi di un giorno. Le chat di oltre 90 giorni e gli ordini Completed o Archived chiusi da oltre 12 mesi vengono solo contati. Con true la procedura rimuove le chat scadute e scollega gli ordini interessati, eliminando testo libero, dati di consegna e riferimenti al cliente. Restano importi, date e metadati operativi. I due modi escludono account, punti e ordini aperti. Il numero di giorni di visibilità nell'app è indipendente.
 
-Prima di attivare il trattamento dei dati personali verificare scadenze approvate, eventuali contestazioni e obblighi di conservazione, piano di backup e ripristino. Non avviare il trattamento in presenza di eccezioni finché mancano esclusioni mirate.
+Il job usa true per le scadenze approvate. La prima chiusura avvia i 12 mesi. Il passaggio da completato ad archiviato lascia invariata la scadenza. Per gli ordini storici già chiusi si parte dalla data di attivazione. I documenti fiscali sono esterni. In presenza di obblighi specifici o contestazioni sospendere la procedura prima della scadenza e valutare le eccezioni necessarie.
 
 Controlli per l'amministratore del database
 

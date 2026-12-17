@@ -84,7 +84,7 @@ await localStack(async (base,dropNextOrderReply)=>{
  const merchantSession=cookie;
  const controls={action:'set_service',rest:id,key:'delivery_open',value:true};
  const defaults=await api({action:'services',rest:id});
- assert.deepEqual(defaults,{delivery_open:false,takeaway_open:true,delivery_minutes:40,takeaway_minutes:30});
+ assert.deepEqual(defaults,{delivery_fee:0,delivery_minimum:0,delivery_free:null,delivery_zones:"",delivery_revision:null,delivery_open:false,takeaway_open:true,delivery_minutes:40,takeaway_minutes:30});
  await api({...controls,rest:'other'},400);
  await api({...controls,key:'plan'},400);
  await api({...controls,key:'delivery_minutes',value:0},400);

@@ -238,6 +238,7 @@ function preferenceLabels(segments,lang,icons=false){
   });
 }
 
+import {fulfil,ServicePanel,Estimate} from './Services';
 import {VipSettings} from './VipContact';
 export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
@@ -640,6 +641,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       </div>
 
       {section==='orders' && <>
+      <ServicePanel key={restId} rest={restId} lang={lang}/>
       <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -656,7 +658,8 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
               return (
                 <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, alignItems: 'flex-start' }}>
                   <div style={{ fontSize: 13, flex: 1 }}>
-                    {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{isTakeaway(o)?service[lang][0]:orderLabels[lang][0]}</small>}
+                    {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{o.fulfilment==='delivery'?fulfil[lang][2]:isTakeaway(o)?service[lang][0]:orderLabels[lang][0]}</small>}
+                    <Estimate order={o} lang={lang}/>
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
                     <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name || ""} • {orderTime(o.created_at,lang)}</div>
                   </div>

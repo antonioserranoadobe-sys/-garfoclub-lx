@@ -182,3 +182,9 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .vip-actions .tile:last-child:nth-child(3n+2){grid-column:span 2}
 .vip-actions .tile:last-child:nth-child(3n+1){grid-column:span 3}
 .live-cart input[type=time]{width:100%;min-width:0;appearance:none;min-height:44px}
+.service-row{display:flex;align-items:stretch;gap:8px}
+.service-row>*{flex:1;min-width:0}
+.service-row label{display:flex;align-items:center;gap:6px;flex:2;font-size:14px}
+.service-row input{width:76px;margin:0}
+.service-row .cart-toggle[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px}
+.service-row button:disabled,.live-cart .btn-qr:disabled{opacity:.6;cursor:not-allowed}

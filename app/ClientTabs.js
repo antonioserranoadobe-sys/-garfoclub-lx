@@ -72,6 +72,7 @@ const formatTitle = (title, cat, lang) => {
   return title;
 };
 
+import {fulfil,useServices,Estimate,ServiceChoice} from './Services';
 import {VipContact} from './VipContact';
 export function ClientHome({ tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const [executive,setExecutive]=useState(false);
@@ -103,7 +104,7 @@ export function ClientHome({ tableNumber, number, logo, client, restName, restId
   const tiles = [
     { id:'menu',label:t.menu,icon:UtensilsCrossed,cls:'tile c-sage-pastel' },
     ...(lunchItem?[{id:'executive',label:'Executive',icon:Briefcase,cls:'tile c-sand-light'}]:[]),
-    { id:'takeaway',label:service[lang][0],icon:ShoppingBag,cls:'tile c-sage-light' },
+    { id:'takeaway',label:fulfil[lang][0],icon:ShoppingBag,cls:'tile c-sage-light' },
     { id: 'offers', label: t.offers || 'Offers', icon: Tag, cls: 'tile c-terracotta' },
     { id: 'card', label: t.myCard || 'My Card', icon: QrCode, cls: 'tile c-sage-light' },
     { id: 'bonus', label: t.myBonus || 'Bonus', icon: Gift, cls: 'tile c-ochre' },
@@ -127,7 +128,6 @@ export function ClientHome({ tableNumber, number, logo, client, restName, restId
       </div>
 
       <VipContact number={number} lang={lang}/>
-      {!number && <button className="btn-role" type="button" onClick={()=>setTab('chat')}>{service[lang][3]}</button>}
       <div className="grid-3 vip-actions">
         {tiles.map((tl) => {
           const Icon = tl.icon;
@@ -161,10 +161,16 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const activeRestId = restId || client?.restaurant_id;
   const words=orderLabels[lang];
   const [guestPickup,setGuestPickup]=useState(false);
-  const [pickupTime,setPickupTime]=useState('');
   const pickup=tab==='takeaway'||(!client && guestPickup);
   const labels=service[lang];
-  const mode=pickup?labels[0]+' · '+labels[1]:tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
+  const ft=fulfil[lang];
+  const {settings,refresh}=useServices(activeRestId,pickup);
+  const [choice,choose]=useState('takeaway');
+  const [address,edit]=useState('');
+  const available=settings?.[choice+'_open'];
+  const minutes=settings?.[choice+'_minutes'];
+  const ready=!pickup || (available && (choice!=='delivery'||address.trim().length>=5));
+  const mode=pickup?ft[0]:tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
   const [review,setReview]=useState(false);
   const cartLines=React.useRef(null);
   const [sent,setSent]=useState(null);
@@ -223,21 +229,24 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const pending = React.useRef(new Map());
   const busy = React.useRef(false);
   const submitOrder = async (lines,notes,single) => {
-    if (!canOrder || !activeRestId || !lines.length || busy.current) return;
+    if (!ready || !canOrder || !activeRestId || !lines.length || busy.current) return;
     busy.current=true;
     setSendingOrder(true);
     try {
-      const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?'takeaway':'standard',lines,notes};
-      const key=JSON.stringify([client?.qr_code,single,row]);
+      const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?choice:'standard',lines,notes,
+        ...(pickup?{quoted_minutes:minutes}:{}),...(pickup&&choice==='delivery'?{delivery_address:address.trim()}:{})};
+      // A revised wait time must not duplicate an order after a lost response.
+      const key=JSON.stringify([client?.qr_code,single,{...row,quoted_minutes:undefined}]);
       if(!pending.current.has(key)) pending.current.set(key,crypto.randomUUID());
-      const {data,error}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
+      const {data,error,status}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
+      if(status===409 && pickup){await refresh();return alert(ft[8])}
       if(error || !data?.id) return alert(copy[lang][8]);
       pending.current.delete(key);
       if(single) setDishModal(null);
       else {
         setCart({});
         setOrderNotes('');
-        setPickupTime('');
+        edit('');
       }
       if(single)alert(ui.ordered);
       else if(client)setRecent([data,...orders.filter(o=>o.id!==data.id)]);
@@ -249,7 +258,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       setSendingOrder(false);
     }
   };
-  const sendTableCartOrder = () => submitOrder(cartList.map(({id,qty})=>({id,qty})),[pickup&&pickupTime?'🕐 '+pickupTime:'',orderNotes.trim()].filter(Boolean).join(' · '),false);
+  const sendTableCartOrder = () => submitOrder(cartList.map(({id,qty})=>({id,qty})),orderNotes.trim(),false);
   const placeSingleOrder = item => submitOrder([{id:item.id,qty:1}],'',true);
   const redeemBonus = async (b) => {
     const req = Number(b.points_required || 0);
@@ -316,8 +325,9 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
         ))
       )}
       {['menu','takeaway','orders'].includes(tab) && <VipContact number={number} lang={lang}/>}
-      {!client && !cartCount && items.some(i=>i.category==='takeaway') && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:labels[0]}</button>}
+      {!client && !cartCount && items.some(i=>i.category==='takeaway') && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:ft[0]}</button>}
       {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
+      {pickup && <small role="status">{settings?[1,2].map((n)=>{const k=n===1?'takeaway':'delivery';return ft[n]+' · '+(settings[k+'_open']?settings[k+'_minutes']+' min':ft[3])}).join(' | '):settings===undefined?'…':copy[lang][8]}</small>}
       {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
       {pickup&&!client && <><small>{labels[4]}</small>{React.cloneElement(login,{'data-pickup':'true'})}</>}
       {tab==='menu' && sent && <article role="status" className="card-box order-ticket">
@@ -363,13 +373,13 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                     />
                   )}
                   <div onClick={() => setDishModal(it)} style={{ flex: 1, cursor: 'pointer' }}>
-                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?labels[0]:MENU_CATS[it.category]?.[lang] || it.category}</small>
+                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?ft[0]:MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
                     {it.description && <div style={{ fontSize: 12, opacity: 0.75 }}>{it.description}</div>}
                     <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
                   </div>
 
-                  {canOrder && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  {canOrder && (!pickup || settings?.takeaway_open || settings?.delivery_open) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {qty > 0 && (
                       <>
                         <button
@@ -418,11 +428,12 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                 ))}
               </div>
               {review && <>
-                {pickup?<label>{labels[5]}<input type="time" value={pickupTime} disabled={sendingOrder} onChange={e=>setPickupTime(e.target.value)}/></label>:!tableNumber && <small>{words[5]}</small>}
+                {pickup?<><ServiceChoice lang={lang} settings={settings} choice={choice} choose={choose} busy={sendingOrder} address={address} edit={edit}/>
+                  <strong role="status">{ft[choice==='delivery'?2:1]} · {available?ft[6]+' '+orderTime(Date.now()+minutes*60000,lang):settings?ft[3]:'…'}</strong></>:!tableNumber && <small>{words[5]}</small>}
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}
                   disabled={sendingOrder} maxLength={pickup?480:500} value={orderNotes}
                   onChange={e=>setOrderNotes(e.target.value)}/>
-                <button type="button" disabled={sendingOrder} onClick={sendTableCartOrder} className="btn-qr">
+                <button type="button" disabled={sendingOrder||!ready} onClick={sendTableCartOrder} className="btn-qr">
                   <Send size={16}/> {ui.sendOrder} · {formatPrice(cartTotal,lang)}
                 </button>
               </>}
@@ -470,9 +481,10 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
           const table=extractOrderTable(o);
           return <article key={o.id} className="card-box stack order-ticket">
             <div className="row-between">
-              <strong>{table?ui.tableLabel+' #'+table:isTakeaway(o)?labels[0]:words[0]}</strong>
+              <strong>{table?ui.tableLabel+' #'+table:o.fulfilment==='delivery'?ft[2]:isTakeaway(o)?labels[0]:words[0]}</strong>
               <span className="pill-pts" role="status">{({Pending:words[6],Completed:words[7],Archived:words[4],'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
             </div>
+            <Estimate order={o} lang={lang}/>
             <small>{orderTime(o.created_at,lang,true)}</small>
             <ul>{dishLines(orderBody(o)).map((line,i)=><li key={i}>{line}</li>)}</ul>
             {Number(o.price)>0 && <strong className="row-between">{words[3]}<span>{formatPrice(o.price,lang)}</span></strong>}

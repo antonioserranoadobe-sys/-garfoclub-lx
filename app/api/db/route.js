@@ -103,6 +103,12 @@ async function previousOrder(data) {
   check(saved.request_digest===data.request_digest);
   return receipt(saved);
 }
+const serviceCols='takeaway_open,delivery_open,takeaway_minutes,delivery_minutes';
+async function availability(rest){
+  const [settings]=await db('restaurants','GET',{id:eq(rest),select:serviceCols});
+  check(settings);
+  return settings;
+}
 async function order(row,user) {
   const rest=field(row.restaurant_id);
   const table=row.table_number?field(row.table_number,48):null;
@@ -117,17 +123,33 @@ async function order(row,user) {
     data.status=client?'CHAT_CLIENT':'CHAT_MERCHANT';
     data.price=0;
   } else {
-    const takeaway=row.service==='takeaway';
+    const delivery=row.service==='delivery';
+    const takeaway=delivery || row.service==='takeaway';
+    if(takeaway){
+      data.fulfilment=row.service;
+      if(row.quoted_minutes!=null){
+        check(Number.isInteger(row.quoted_minutes));
+        data.quoted_minutes=row.quoted_minutes;
+      }
+    }
+    if(delivery){
+      data.delivery_address=field(row.delivery_address,250);
+      check(data.delivery_address.length>=5);
+    }
     check(takeaway ? client && !table : client || table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
     if(row.request_id!==undefined) {
       check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
       data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
-      data.request_digest=mac(JSON.stringify([takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address]:takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
       if(saved) return reply(saved);
+    }
+    if(takeaway){
+      const settings=await availability(rest);
+      if(!settings[row.service+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[row.service+'_minutes'])) return fail(409);
     }
     data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
     const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price'});
@@ -151,6 +173,10 @@ async function order(row,user) {
     // A concurrent insert or a lost database response may have already committed.
     const saved=data.request_key && await previousOrder(data);
     if(saved) return reply(saved);
+    if(data.fulfilment){
+      const settings=await availability(rest);
+      if(!settings[data.fulfilment+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[data.fulfilment+'_minutes'])) return fail(409);
+    }
     throw error;
   }
 }
@@ -220,6 +246,7 @@ export async function POST(req) {
       if(action==='request_email_reset')return reply(answer);
       return answer?session(null,null):fail(401);
     }
+    if(action==='services')return reply(await availability(input.rest));
     const user=await currentUser(req.cookies.get('theyep')?.value);
     if(recovering)return await recovery(input,user);
     if(action==='session') return reply(user?{role:user.role,rest:user.rest,qr:user.role==='client'?user.qr:undefined}:null);
@@ -245,6 +272,14 @@ export async function POST(req) {
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});
+    }
+    if(action==='set_service'){
+      check(user?.role==='merchant' && input.rest===user.rest);
+      const {key,value}=input;
+      check(typeof key==='string' && serviceCols.split(',').includes(key));
+      check(key.endsWith('_open')?typeof value==='boolean':Number.isInteger(value)&&value>=1&&value<=360);
+      const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},{[key]:value});
+      return reply(settings);
     }
     if(action==='public_whatsapp'){
       check(user?.role==='merchant' && input.rest===user.rest);
@@ -279,7 +314,7 @@ export async function POST(req) {
         payload={restaurant_id:user.rest,title:field(row.title,250),description:row.description||'',category:field(row.category),price:row.price,points_required:row.points_required};
       } else if(table==='orders') {
         check(['Archived','Completed'].includes(row.status));
-        payload={status:row.status};
+        payload={status:row.status,...(row.status==='Archived'?{delivery_address:null}:{})};
       } else {
         const key='points' in row?'points':'lunch_stamps';
         check(Number.isInteger(row[key]) && row[key]>=0);

@@ -185,11 +185,7 @@ const sortOrderLinesByCountry = (rawTitle, countryCode) => {
   return [...lines].sort((a, b) => getCourseRank(a, countryCode) - getCourseRank(b, countryCode)).join('\n');
 };
 
-const extractOrderTable = (o) => {
-  if (o?.table_number) return String(o.table_number).trim();
-  const m = (o?.item_title || '').match(/^\[([^\]]+)\]/);
-  return m ? m[1].trim() : '';
-};
+import {extractOrderTable,orderBody,dishLines,orderLabels} from './orderView.mjs';
 
 const playOrderBell = () => {
   try {
@@ -488,8 +484,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
     const activeTblObj = floorTables.find(tb => tb.id === selectedTable);
     const tblOrders = activeTblObj ? orders.filter((o) => activeTblObj.members.includes(extractOrderTable(o))) : [];
     const tblLines = tblOrders.flatMap((o) => {
-      const m = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
-      return (m ? m[2] : (o.item_title || '')).split('\n').filter(Boolean).map((line, idx) => ({ key: `${o.id}_${idx}`, text: line }));
+      return orderBody(o).split('\n').filter(Boolean).map((line, idx) => ({ key: `${o.id}_${idx}`, text: line }));
     });
     const toServeLines = tblLines.filter((l) => !servedItemsMap[l.key]).sort((a, b) => getCourseRank(a.text, restCountry) - getCourseRank(b.text, restCountry));
     const servedLines = tblLines.filter((l) => servedItemsMap[l.key]);
@@ -585,7 +580,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
                 <strong style={{ fontSize: 13, color: '#C06C52' }}>{t.toServe} ({toServeLines.length})</strong>
                 {toServeLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : toServeLines.map((item) => (
                   <div key={item.key} className="row-between" style={{ background: '#F6F7F4', padding: '6px 10px', borderRadius: 8, fontSize: 13 }}>
-                    <span>{item.text}</span>
+                    <span>{dishLines(item.text).join(" ")}</span>
                     <button type="button" onClick={() => markLineServed(item.key)} className="btn-dark" style={{ fontSize: 11, padding: '4px 8px' }}>{t.servedOut}</button>
                   </div>
                 ))}
@@ -593,7 +588,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
               <div className="stack" style={{ gap: 4 }}>
                 <strong style={{ fontSize: 13, color: '#355245' }}>{t.alreadyServed} ({servedLines.length})</strong>
                 {servedLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : servedLines.map((item) => (
-                  <div key={item.key} style={{ fontSize: 12, opacity: 0.65, textDecoration: 'line-through', paddingLeft: 4 }}>✓ {item.text}</div>
+                  <div key={item.key} style={{ fontSize: 12, opacity: 0.65, textDecoration: 'line-through', paddingLeft: 4 }}>✓ {dishLines(item.text).join(" ")}</div>
                 ))}
               </div>
               <div className="stack" style={{ background: '#EBF2EE', padding: 12, borderRadius: 12, gap: 8 }}>
@@ -656,13 +651,12 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
           <div className="stack" style={{ maxHeight: 300, overflowY: 'auto', gap: 8 }}>
             {orders.map((o) => {
               const isDone = [t.completed, 'Completed', 'Concluído', 'Completato'].includes(o.status);
-              const tableMatch = (o.item_title || '').match(/^\[([^\]]+)\]\s*(.*)$/s);
-              const tableTag = o.table_number || (tableMatch ? tableMatch[1] : '');
-              const sortedTitle = sortOrderLinesByCountry(tableMatch ? tableMatch[2] : (o.item_title || ''), restCountry);
+              const tableTag=extractOrderTable(o);
+              const sortedTitle=dishLines(sortOrderLinesByCountry(orderBody(o),restCountry)).join('\n');
               return (
                 <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, alignItems: 'flex-start' }}>
                   <div style={{ fontSize: 13, flex: 1 }}>
-                    {tableTag && <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span>}
+                    {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{orderLabels[lang][0]}</small>}
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
                     <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name || ""} • {orderTime(o.created_at,lang)}</div>
                   </div>

@@ -53,7 +53,7 @@ const MENU_CATS = {
   menu: { en: '🍴 Other Dishes', pt: '🍴 Outros Pratos', it: '🍴 Altri Piatti', es: '🍴 Otros Platos', fr: '🍴 Autres Plats', de: '🍴 Weitere Gerichte', pl: '🍴 Inne Dania' },
 };
 
-import { COURSE_TAG_MAP } from './courses.mjs';
+import {orderLabels,extractOrderTable,orderBody,dishLines} from './orderView.mjs';
 const TAB_UI = {
   en: { all: 'All', order: 'Order', add: 'Add', sendOrder: 'Send Order', notesPh: 'Kitchen notes (e.g. well done, no onion...)', tableLabel: 'Table', itemsLabel: 'items', redeem: 'Redeem', lowPts: 'Not enough points', redeemed: 'Reward redeemed! Show at cashier.', ordered: 'Order sent to kitchen!', empty: 'No items yet.', noOrders: 'No orders yet.', spinTitle: 'InstaWin', spinDesc: 'Tap to win 5 to 19 instant points!', spinBtn: 'Spin & Win', won: 'You won' },
   pt: { all: 'Todos', order: 'Pedir', add: 'Adicionar', sendOrder: 'Enviar Pedido', notesPh: 'Notas para a cozinha (ex. bem passado, sem cebola...)', tableLabel: 'Mesa', itemsLabel: 'itens', redeem: 'Resgatar', lowPts: 'Pontos insuficientes', redeemed: 'Prémio resgatado! Mostre no caixa.', ordered: 'Pedido enviado para a cozinha!', empty: 'Sem itens.', noOrders: 'Sem pedidos.', spinTitle: 'InstaWin', spinDesc: 'Toque para ganhar de 5 a 19 pontos!', spinBtn: 'Girar & Ganhar', won: 'Ganhou' },
@@ -149,13 +149,40 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const [sendingOrder, setSendingOrder] = useState(false);
 
   const activeRestId = restId || client?.restaurant_id;
+  const words=orderLabels[lang];
+  const mode=tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
+  const [review,setReview]=useState(false);
+  const cartLines=React.useRef(null);
+  const [sent,setSent]=useState(null);
+  const [recent,setRecent]=useState(null);
+  const history=recent||orders;
+  React.useEffect(()=>{
+    if(tab!=='orders'||!client?.qr_code)return;
+    let stopped=false,loading=false;
+    const refresh=async()=>{
+      if(stopped||loading||document.hidden)return;
+      loading=true;
+      try{
+        const {data}=await supabase.from('orders').select().eq('client_qr',client.qr_code).order('created_at',{ascending:false});
+        if(!stopped && Array.isArray(data))setRecent(data.filter(o=>!o.status?.startsWith('CHAT_')));
+      }finally{loading=false}
+    };
+    refresh();
+    const timer=setInterval(refresh,10000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[tab,client?.qr_code,activeRestId]);
+  React.useEffect(()=>{
+    if(!Object.keys(cart).length)setReview(false);
+    if(!review && cartLines.current)cartLines.current.scrollTop=cartLines.current.scrollHeight;
+  },[cart,review]);
   const canOrder=Boolean(client || tableNumber);
 
   const updateCart = (item, delta) => {
     if(sendingOrder) return;
     setCart((prev) => {
       const currentQty = prev[item.id]?.qty || 0;
-      const nextQty = currentQty + delta;
+      const nextQty = Math.min(99,currentQty + delta);
       if (nextQty <= 0) {
         const copy = { ...prev };
         delete copy[item.id];
@@ -165,7 +192,8 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
         ...prev,
         [item.id]: {
           id: item.id,
-          title: formatTitle(item.title, item.category, lang),
+          title:item.title,
+          description:item.description,
           category: item.category,
           price: Number(item.price || 0),
           qty: nextQty,
@@ -196,7 +224,9 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
         setCart({});
         setOrderNotes('');
       }
-      alert(ui.ordered);
+      if(single)alert(ui.ordered);
+      else if(client)setRecent([data,...orders.filter(o=>o.id!==data.id)]);
+      else setSent(data);
       if(!single && client) setTab('orders');
       if(loadAll) await loadAll();
     } finally {
@@ -231,7 +261,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
   const shownMenu = catFilter === 'all' ? menuList : menuList.filter((m) => m.category === catFilter);
 
   return (
-    <div className="stack" style={{ paddingBottom: cartCount > 0 ? 150 : 20 }}>
+    <div className="stack" style={{ paddingBottom: cartCount > 0 ? 'calc(22dvh + 135px)' : 20 }}>
       {client && (
         <div className="row-between">
           <button type="button" className="bar-btn c-sage-light" onClick={() => setTab('home')}>
@@ -270,6 +300,12 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
           </div>
         ))
       )}
+      {tab==='menu' && canOrder && <strong className="menu-mode">{mode}</strong>}
+      {tab==='menu' && sent && <article role="status" className="card-box order-ticket">
+        <strong>{ui.ordered} · {mode}</strong>
+        <ul>{dishLines(orderBody(sent)).map((line,i)=><li key={i}>{line}</li>)}</ul>
+        <b>{formatPrice(sent.price,lang)}</b>
+      </article>}
       {tab === 'menu' && (
         <>
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
@@ -341,33 +377,38 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
             })
           }
 
-          {cartCount > 0 && (
-            <div style={{ position: 'fixed', bottom: 12, left: 12, right: 12, maxWidth: 460, margin: '0 auto', background: '#1C2420', color: '#fff', borderRadius: 16, padding: 14, boxShadow: '0 10px 30px rgba(0,0,0,0.35)', zIndex: 45 }}>
-              <div className="row-between" style={{ marginBottom: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShoppingBag size={16} color="#E3CBB3" /> {cartCount} {ui.itemsLabel} {tableNumber ? `• ${ui.tableLabel} #${tableNumber}` : ''}
-                </span>
-                <strong style={{ fontSize: 16, color: '#E3CBB3' }}>{formatPrice(cartTotal,lang)}</strong>
-              </div>
-              <input
-                type="text"
-                placeholder={ui.notesPh}
-                disabled={sendingOrder} maxLength={500} value={orderNotes}
-                onChange={(e) => setOrderNotes(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #355245', background: '#27312C', color: '#fff', fontSize: 12, marginBottom: 8, marginTop: 0 }}
-              />
-              <button
-                type="button"
-                disabled={sendingOrder}
-                onClick={sendTableCartOrder}
-                className="btn-qr"
-                style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 14 }}
-              >
-                <Send size={15} /> {ui.sendOrder}
+          {cartCount>0 && (
+            <section className={'live-cart'+(review?' reviewing':'')}>
+              <button type="button" className="cart-toggle" aria-expanded={review} onClick={()=>setReview(!review)}>
+                <ShoppingBag size={18}/><span>{review?words[2]:words[1]} ({cartCount})</span>
+                <strong aria-live="polite">{formatPrice(cartTotal,lang)}</strong>
               </button>
-            </div>
+              <strong className="order-mode">{mode}</strong>
+              <div className="cart-lines" ref={cartLines}>
+                {cartList.map(it=>(
+                  <div key={it.id} className="cart-line">
+                    <div><b>{it.qty} × {formatTitle(it.title,it.category,lang)}</b>
+                      {it.description && <small>{it.description}</small>}
+                    </div>
+                    <span>{formatPrice(it.price*it.qty,lang)}</span>
+                    {review && <div className="cart-step">
+                      <button type="button" disabled={sendingOrder} aria-label={'− '+it.title} onClick={()=>updateCart(it,-1)}>−</button>
+                      <button type="button" disabled={sendingOrder||it.qty>=99} aria-label={'+ '+it.title} onClick={()=>updateCart(it,1)}>+</button>
+                    </div>}
+                  </div>
+                ))}
+              </div>
+              {review && <>
+                {!tableNumber && <small>{words[5]}</small>}
+                <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}
+                  disabled={sendingOrder} maxLength={500} value={orderNotes}
+                  onChange={e=>setOrderNotes(e.target.value)}/>
+                <button type="button" disabled={sendingOrder} onClick={sendTableCartOrder} className="btn-qr">
+                  <Send size={16}/> {ui.sendOrder} · {formatPrice(cartTotal,lang)}
+                </button>
+              </>}
+            </section>
           )}
-
           {dishModal && (
             <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }}>
               <div className="card-box stack" style={{ width: '100%', maxWidth: 380 }}>
@@ -403,22 +444,22 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
         </>
       )}
 
-      {tab === 'orders' && (
-        orders.length === 0 ? <div className="card-box">{ui.noOrders}</div> :
-        orders.map((o) => (
-          <div key={o.id} className="card-box row-between">
-            <div>
-              <strong style={{ whiteSpace: 'pre-line' }}>{o.item_title}</strong>
-              <div style={{ fontSize: 11, opacity: 0.7 }}>{orderTime(o.created_at,lang,true)}</div>
+      {tab === 'orders' && <>
+        <h2>{t.myOrders}</h2>
+        {history.length===0 && <div className="card-box">{ui.noOrders}</div>}
+        {history.map(o=>{
+          const table=extractOrderTable(o);
+          return <article key={o.id} className="card-box stack order-ticket">
+            <div className="row-between">
+              <strong>{table?ui.tableLabel+' #'+table:words[0]}</strong>
+              <span className="pill-pts" role="status">{({Pending:words[6],Completed:words[7],Archived:words[4],'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <span className="pill-pts" style={{ fontSize: 11 }}>{({Pending:t.prep,Completed:t.ready,'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
-              {Number(o.price) > 0 && <div style={{ fontSize: 12, marginTop: 4 }}>{formatPrice(o.price,lang)}</div>}
-            </div>
-          </div>
-        ))
-      )}
-
+            <small>{orderTime(o.created_at,lang,true)}</small>
+            <ul>{dishLines(orderBody(o)).map((line,i)=><li key={i}>{line}</li>)}</ul>
+            {Number(o.price)>0 && <strong className="row-between">{words[3]}<span>{formatPrice(o.price,lang)}</span></strong>}
+          </article>;
+        })}
+      </>}
       {tab === 'instawin' && (
         <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', padding: 24 }}>
           <Trophy size={40} color="#C06C52" />

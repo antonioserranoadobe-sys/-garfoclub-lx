@@ -14,6 +14,17 @@ with sync_playwright() as pw:
   assert page.evaluate('document.documentElement.lang')==lang
   assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),lang
   assert page.title()=='Demo'
+  page.locator('main button.btn-dark:has(svg.lucide-plus)').first.click()
+  page.locator('.cart-lines').get_by_text('1 × Pasta',exact=True).wait_for(timeout=5000)
+  assert '#5' in page.locator('.order-mode').inner_text()
+  page.locator('.cart-toggle').click()
+  page.locator('.cart-step button').last.click()
+  assert '2 × Pasta' in page.locator('.cart-lines').inner_text()
+  page.locator('.cart-step button').first.click()
+  assert '1 × Pasta' in page.locator('.cart-lines').inner_text()
+  assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+  page.locator('.cart-step button').first.click()
+  assert page.locator('.live-cart').count()==0
   assert not errors,errors
   print('OK',lang,flush=True)
  for lang in ['it','en','fr','pt','de','es','pl']:

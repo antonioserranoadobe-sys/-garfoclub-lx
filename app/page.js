@@ -1,5 +1,6 @@
 'use client';
 import {signupError} from './vipSignup.mjs';
+import VipPrivacy from './VipPrivacy';
 import {Marketing} from './Marketing';
 import Recovery from './Recovery';
 import {LegalLinks} from './LegalLinks';
@@ -743,7 +744,16 @@ function GarfoClubAppContent() {
           />
         )}
         {['home','card'].includes(tab) && role==='client' && client &&
-          <Marketing key={client.id} client={client} setClient={setClient} lang={lang}/>}
+          <>
+            <Marketing key={client.id} client={client} setClient={setClient} lang={lang}/>
+            <VipPrivacy key={'data-'+client.id} client={client} venue={restName} lang={lang}
+              onDeleted={message=>{
+                for(const key of ['qr','table','table_rest','rest_id','rest_name'])safeStorage.remove('garfo_'+key);
+                setClient(null);setOrders([]);
+                alert(message);
+                window.location.replace('/r/'+encodeURIComponent(client.restaurant_id));
+              }}/>
+          </>}
         {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
           <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>

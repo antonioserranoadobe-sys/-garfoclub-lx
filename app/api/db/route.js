@@ -290,6 +290,22 @@ export async function POST(req) {
       if(!await rpc('take_slot',{k:mac((sensitive?'auth:':'write:')+ip),maximum:sensitive?30:180})) return fail(429);
     }
     if(['partner_login','client_login'].includes(action)) return await login(input);
+    if(action==='vip_export'||action==='vip_erase'){
+      check(user?.role==='client' && input.id===user.id && input.rest===user.rest);
+      const erase=action==='vip_erase';
+      check(!erase || input.confirm===true);
+      if(!await rpc('take_slot',{k:mac('privacy:'+user.id),maximum:8}))return fail(429);
+      const [account]=await db('clients','GET',{id:eq(user.id),restaurant_id:eq(user.rest),
+        session_version:eq(String(user.version)),select:'password'});
+      if(!account || !await matches(field(input.password,256),account.password))return fail(401);
+      const result=await rpc('vip_privacy',{venue:user.rest,member_id:user.id,
+        expected_version:user.version,operation:erase?'erase':'export'});
+      if(!result)return fail(401);
+      if(!erase)return reply(result);
+      if(result.blocked)return fail(409);
+      check(result.deleted===true);
+      return session({deleted:true},null);
+    }
     if(action==='wa_choice'){
       check(user?.role==='client' && user.rest===input.rest && user.id===input.id);
       const {key,value,lang}=input;

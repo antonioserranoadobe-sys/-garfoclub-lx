@@ -209,4 +209,23 @@ with sync_playwright() as pw:
  assert guest.locator('form:has(#mobile) select').input_value()=='39'
  assert guest.locator('form:has(#mobile) input[type=password]').input_value()==''
  print('OK Italian VIP creation, duplicate guidance and sign-in without password transfer')
+ import json
+ signup('900000018')
+ privacy=guest.locator('.vip-data')
+ privacy.locator('summary').click()
+ privacy.get_by_text('Scarica i miei dati',exact=True).click()
+ privacy.locator('input[name=current]').fill('synthetic-password')
+ with guest.expect_download() as downloaded:
+  privacy.locator('[type=submit]').click()
+ data=json.loads(downloaded.value.path().read_text())
+ assert data['profile']['name']=='Synthetic visitor' and data['restaurant']=='reset-ui'
+ privacy.get_by_text('Elimina questa Carta VIP',exact=True).click()
+ privacy.locator('input[name=current]').fill('synthetic-password')
+ assert not privacy.locator('form').evaluate('f=>f.checkValidity()')
+ privacy.locator('input[name=confirmErase]').check()
+ guest.once('dialog',lambda dialog:dialog.accept())
+ privacy.locator('[type=submit]').click()
+ guest.wait_for_url(base+'/r/reset-ui?r=reset-ui')
+ assert guest.request.post(base+'/api/db',data={'action':'session'}).json()['data'] is None
+ print('OK mobile VIP file download, deletion confirmation and logout')
  b.close()

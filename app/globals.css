@@ -188,3 +188,5 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .service-row input{width:76px;margin:0}
 .service-row .cart-toggle[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px}
 .service-row button:disabled,.live-cart .btn-qr:disabled{opacity:.6;cursor:not-allowed}
+.delivery-settings summary{font-weight:700;cursor:pointer;padding:12px 0}
+.delivery-settings textarea{display:block;width:100%;font-size:16px;padding:10px;border:1px solid #bbcfc6;border-radius:10px}

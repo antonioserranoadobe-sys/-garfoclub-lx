@@ -1,3 +1,4 @@
+import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
@@ -103,7 +104,8 @@ async function previousOrder(data) {
   check(saved.request_digest===data.request_digest);
   return receipt(saved);
 }
-const serviceCols='takeaway_open,delivery_open,takeaway_minutes,delivery_minutes';
+const switches='takeaway_open,delivery_open,takeaway_minutes,delivery_minutes';
+const serviceCols=switches+',delivery_fee,delivery_minimum,delivery_free,delivery_zones,delivery_revision';
 async function availability(rest){
   const [settings]=await db('restaurants','GET',{id:eq(rest),select:serviceCols});
   check(settings);
@@ -135,6 +137,10 @@ async function order(row,user) {
     if(delivery){
       data.delivery_address=field(row.delivery_address,250);
       check(data.delivery_address.length>=5);
+      if(row.delivery_postal){
+        data.delivery_postal=field(row.delivery_postal,16).toUpperCase();
+        check(/^[A-Z0-9 -]+$/.test(data.delivery_postal));
+      }
     }
     check(takeaway ? client && !table : client || table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
@@ -142,13 +148,14 @@ async function order(row,user) {
     if(row.request_id!==undefined) {
       check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
       data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
-      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address]:takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
       if(saved) return reply(saved);
     }
+    let settings;
     if(takeaway){
-      const settings=await availability(rest);
+      settings=await availability(rest);
       if(!settings[row.service+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[row.service+'_minutes'])) return fail(409);
     }
     data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
@@ -164,6 +171,15 @@ async function order(row,user) {
     });
     if(row.notes) lines.push('📝 '+field(row.notes,500).replace(/[\r\n]/g,' '));
     data.item_title=(table?'[Tavolo '+table+'] ':'')+lines.join('\n');
+    if(delivery){
+      const cost=quote(settings,cents,data.delivery_postal);
+      if(!cost.ok || (row.delivery_revision??null)!==settings.delivery_revision ||
+        (row.quoted_total!==undefined && row.quoted_total!==cost.total) ||
+        (settings.delivery_revision && row.quoted_total===undefined))return fail(409);
+      data.delivery_revision=settings.delivery_revision;
+      data.delivery_fee=cost.fee;
+      cents=cost.total;
+    }
     data.price=cents/100;
     data.status='Pending';
   }
@@ -175,6 +191,7 @@ async function order(row,user) {
     if(saved) return reply(saved);
     if(data.fulfilment){
       const settings=await availability(rest);
+      if(data.fulfilment==='delivery' && settings.delivery_revision!==data.delivery_revision)return fail(409);
       if(!settings[data.fulfilment+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[data.fulfilment+'_minutes'])) return fail(409);
     }
     throw error;
@@ -273,10 +290,18 @@ export async function POST(req) {
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});
     }
+    if(action==='set_delivery_rules'){
+      check(user?.role==='merchant' && input.rest===user.rest);
+      const changes=rules(input.value);
+      check(changes);
+      const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},
+        {...changes,delivery_revision:randomUUID()});
+      return reply(settings);
+    }
     if(action==='set_service'){
       check(user?.role==='merchant' && input.rest===user.rest);
       const {key,value}=input;
-      check(typeof key==='string' && serviceCols.split(',').includes(key));
+      check(typeof key==='string' && switches.split(',').includes(key));
       check(key.endsWith('_open')?typeof value==='boolean':Number.isInteger(value)&&value>=1&&value<=360);
       const [settings]=await db('restaurants','PATCH',{id:eq(user.rest),select:serviceCols},{[key]:value});
       return reply(settings);
@@ -314,7 +339,7 @@ export async function POST(req) {
         payload={restaurant_id:user.rest,title:field(row.title,250),description:row.description||'',category:field(row.category),price:row.price,points_required:row.points_required};
       } else if(table==='orders') {
         check(['Archived','Completed'].includes(row.status));
-        payload={status:row.status,...(row.status==='Archived'?{delivery_address:null}:{})};
+        payload={status:row.status,...(row.status==='Archived'?{delivery_address:null,delivery_postal:null}:{})};
       } else {
         const key='points' in row?'points':'lunch_stamps';
         check(Number.isInteger(row[key]) && row[key]>=0);

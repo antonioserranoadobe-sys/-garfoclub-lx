@@ -132,6 +132,28 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.equal(shipped.delivery_address,delivery.delivery_address);
  await api(submit({...delivery,delivery_address:'Other street 9'}),400);
  cookie=merchantSession;
+ const terms={action:'set_delivery_rules',rest:id,value:{delivery_fee:250,delivery_minimum:1000,delivery_free:2400,delivery_zones:'1050*,00100'}};
+ await api({...terms,rest:'other'},400);
+ await api({...terms,value:{...terms.value,delivery_fee:-1}},400);
+ const savedTerms=await api(terms);
+ cookie=vipSession;
+ await api(terms,400);
+ const priced={...delivery,request_id:randomUUID(),delivery_revision:savedTerms.delivery_revision,
+   delivery_postal:'1050-001',quoted_total:1850,lines:[{id:take.id,qty:2}]};
+ for(const change of [{delivery_postal:'10000'},{delivery_revision:null},{quoted_total:1600},{lines:pickup.lines,quoted_total:1050}])
+   await api(submit({...priced,...change}),409);
+ const paidOrder=await insert('orders',priced);
+ assert.equal(Number(paidOrder.price),18.5);
+ assert.equal(paidOrder.delivery_fee,250);
+ const noFee=await insert('orders',{...priced,request_id:randomUUID(),lines:[{id:take.id,qty:3}],quoted_total:2400});
+ assert.equal(noFee.delivery_fee,0);
+ assert.equal(Number(noFee.price),24);
+ cookie=merchantSession;
+ await api({...terms,value:{...terms.value,delivery_fee:500}});
+ cookie=vipSession;
+ assert.equal((await insert('orders',priced)).id,paidOrder.id);
+ await api(submit({...priced,request_id:randomUUID()}),409);
+ cookie=merchantSession;
  await api({...controls,key:'delivery_minutes',value:55});
  await api({...controls,value:false});
  await api({...controls,key:'takeaway_open'});

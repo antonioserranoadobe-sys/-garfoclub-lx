@@ -72,6 +72,8 @@ const formatTitle = (title, cat, lang) => {
   return title;
 };
 
+import {Terms,DeliveryReview} from './Delivery';
+import {quote} from './delivery.mjs';
 import {fulfil,useServices,Estimate,ServiceChoice} from './Services';
 import {VipContact} from './VipContact';
 export function ClientHome({ tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
@@ -169,7 +171,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   const [address,edit]=useState('');
   const available=settings?.[choice+'_open'];
   const minutes=settings?.[choice+'_minutes'];
-  const ready=!pickup || (available && (choice!=='delivery'||address.trim().length>=5));
+  const [postal,setPostal]=useState('');
   const mode=pickup?ft[0]:tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
   const [review,setReview]=useState(false);
   const cartLines=React.useRef(null);
@@ -223,7 +225,11 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
   };
 
   const cartList = Object.values(cart);
-  const cartTotal = cartList.reduce((sum, it) => sum + it.price * it.qty, 0);
+  const subtotal=cartList.reduce((sum,it)=>sum+Math.round(it.price*100)*it.qty,0);
+  const delivery=pickup && choice==='delivery';
+  const cost=delivery && settings?quote(settings,subtotal,postal):null;
+  const cartTotal=(cost?.total??subtotal)/100;
+  const ready=!pickup || (available && (!delivery || (address.trim().length>=5 && cost?.ok)));
   const cartCount = cartList.reduce((sum, it) => sum + it.qty, 0);
 
   const pending = React.useRef(new Map());
@@ -234,9 +240,10 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     setSendingOrder(true);
     try {
       const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?choice:'standard',lines,notes,
-        ...(pickup?{quoted_minutes:minutes}:{}),...(pickup&&choice==='delivery'?{delivery_address:address.trim()}:{})};
+        ...(pickup?{quoted_minutes:minutes}:{}),...(delivery?{delivery_address:address.trim(),
+        delivery_postal:settings.delivery_zones?postal.trim():'',delivery_revision:settings.delivery_revision,quoted_total:cost.total}:{})};
       // A revised wait time must not duplicate an order after a lost response.
-      const key=JSON.stringify([client?.qr_code,single,{...row,quoted_minutes:undefined}]);
+      const key=JSON.stringify([client?.qr_code,single,{...row,quoted_minutes:undefined,delivery_revision:undefined,quoted_total:undefined}]);
       if(!pending.current.has(key)) pending.current.set(key,crypto.randomUUID());
       const {data,error,status}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
       if(status===409 && pickup){await refresh();return alert(ft[8])}
@@ -246,7 +253,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       else {
         setCart({});
         setOrderNotes('');
-        edit('');
+        edit('');setPostal('');
       }
       if(single)alert(ui.ordered);
       else if(client)setRecent([data,...orders.filter(o=>o.id!==data.id)]);
@@ -329,6 +336,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
       {pickup && <small role="status">{settings?[1,2].map((n)=>{const k=n===1?'takeaway':'delivery';return ft[n]+' · '+(settings[k+'_open']?settings[k+'_minutes']+' min':ft[3])}).join(' | '):settings===undefined?'…':copy[lang][8]}</small>}
       {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
+      {pickup && settings?.delivery_open && <Terms s={settings} lang={lang}/>}
       {pickup&&!client && <><small>{labels[4]}</small>{React.cloneElement(login,{'data-pickup':'true'})}</>}
       {tab==='menu' && sent && <article role="status" className="card-box order-ticket">
         <strong>{ui.ordered} · {mode}</strong>
@@ -429,6 +437,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
               </div>
               {review && <>
                 {pickup?<><ServiceChoice lang={lang} settings={settings} choice={choice} choose={choose} busy={sendingOrder} address={address} edit={edit}/>
+                  {cost && <DeliveryReview lang={lang} s={settings} cost={cost} postal={postal} update={setPostal} busy={sendingOrder}/>}
                   <strong role="status">{ft[choice==='delivery'?2:1]} · {available?ft[6]+' '+orderTime(Date.now()+minutes*60000,lang):settings?ft[3]:'…'}</strong></>:!tableNumber && <small>{words[5]}</small>}
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}
                   disabled={sendingOrder} maxLength={pickup?480:500} value={orderNotes}

@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {DeliveryForm,Breakdown} from './Delivery';
 import {action} from './db';
 import {orderTime} from './format.mjs';
 import {copy} from './links.mjs';
@@ -23,7 +24,7 @@ export function useServices(rest,active=true){
    if(saving.current || !active || !rest)return;
    const seq=++serial.current;
    if(key){saving.current=true;lock(true)}
-   const {data}=await action(key?'set_service':'services',{rest,key,value});
+   const {data}=await action(key==='rules'?'set_delivery_rules':key?'set_service':'services',{rest,key,value});
    if(key){saving.current=false;lock(false)}
    if(seq===serial.current)set({rest,data});
    return !!data;
@@ -42,7 +43,9 @@ export function ServicePanel({rest,lang}){
  const {settings:s,busy,refresh}=useServices(rest);
  const t=fulfil[lang];
  async function change(key,value){
-   if(!await refresh(key,value))alert(copy[lang][8]);
+   const ok=await refresh(key,value);
+   if(!ok)alert(copy[lang][8]);
+   return ok;
  }
  return <section className="card-box stack">
    <strong>{t[0]}</strong>
@@ -60,6 +63,7 @@ export function ServicePanel({rest,lang}){
        </form>
      </div>
    })}
+   {s && <DeliveryForm s={s} lang={lang} busy={busy} save={change} submitLabel={t[7]}/>}
  </section>
 }
 export function ServiceChoice({lang,settings:s,choice,choose,busy,address,edit}){
@@ -78,6 +82,8 @@ export function Estimate({order,lang}){
  if(!order.estimated_at)return null;
  return <div style={{overflowWrap:'anywhere'}}>
    <strong>{fulfil[lang][6]} · {orderTime(order.estimated_at,lang,true)}</strong>
+   {order.delivery_fee!=null && <Breakdown lang={lang} fee={order.delivery_fee} total={Math.round(order.price*100)}/>}
+   {order.delivery_postal && <div>{order.delivery_postal}</div>}
    {order.delivery_address && <div>{order.delivery_address}</div>}
  </div>
 }

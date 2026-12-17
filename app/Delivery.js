@@ -36,7 +36,7 @@ export function DeliveryForm({s,lang,busy,save,submitLabel}){
     <label>{t[4]}<textarea name="zones" maxLength={3000} placeholder="1050*, 00100" defaultValue={s.delivery_zones} disabled={busy}/></label>
     <small>{t[5]}</small>
     <button className="btn-dark" disabled={busy}>{submitLabel}</button>
-    <strong role="status">{message?t[message]:''}</strong>
+    {message && <span role="status">{t[message]}</span>}
    </form>
  </details>
 }

@@ -1,4 +1,5 @@
 'use client';
+import {planLabels} from './plans.mjs';
 import {useState} from 'react';
 import {billingLabels} from './billingLabels.mjs';
 import {orderTime} from './format.mjs';
@@ -53,12 +54,14 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     onChange({...restaurant,...data});
   }
   if(!restaurant.plan) return null;
+  const free=restaurant.tier==='free' || !restaurant.until || Date.parse(restaurant.until)<=Date.now();
   return <section className="card-box stack">
     <div className="row-between">
-      <strong>{restaurant.plan==='pro'?'TheYep PRO':'White Label'}</strong>
-      <span className="btn-role" style={{minHeight:28}}>{Date.parse(restaurant.until)<=Date.now()?words[6]:labels[restaurant.paid?1:0]}</span>
+      <strong>{free?'TheYep':restaurant.plan==='pro'?'TheYep PRO':'White Label'}</strong>
+      <span className="btn-role" style={{minHeight:28}}>{free?planLabels(lang)[0]:labels[restaurant.paid?1:0]}</span>
     </div>
-    <small>{Date.parse(restaurant.until)>Date.now()?words[5]:words[6]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>
+    {!free && <small>{words[5]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>}
+    {!free && !restaurant.paid && <small>{planLabels(lang)[1]}</small>}
     {restaurant.billingTest && <button type="button" className="btn-dark" disabled={busy} onClick={billing}>{labels[2]}</button>}
     {restaurant.billingTest && <>
       <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={checkRenewal}>{text.summary}</button>
@@ -70,7 +73,7 @@ export default function BrandSettings({restaurant,lang,onChange}) {
         </div>)}
       </div>}
     </>}
-    {restaurant.white && <details>
+    {!free && restaurant.white && <details>
       <summary>{words[10]}</summary>
       <div className="stack">
         <input type="file" accept="image/png,image/jpeg" onChange={upload}/>

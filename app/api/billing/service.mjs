@@ -1,3 +1,4 @@
+import {trialEnd} from '../../plans.mjs';
 import Stripe from 'stripe';
 import {createHash} from 'node:crypto';
 
@@ -33,10 +34,10 @@ export async function paymentLink(stripe,db,config,rest,lang){
  const open=await stripe.checkout.sessions.list({customer,status:'open',limit:10});
  const existing=open.data.find(s=>s.mode==='subscription' && s.client_reference_id===rest);
  if(existing)return existing.url;
- const trialEnd=Math.floor((Date.parse(restaurant.created_at)+14*86400000)/1000);
+ const trialSeconds=Math.floor(trialEnd(restaurant)/1000);
  const subscription_data={metadata:{theyep:rest}};
- if(trialEnd>Date.now()/1000+49*3600) subscription_data.trial_end=trialEnd;
- else if(trialEnd>Date.now()/1000) throw Error('Trial still running');
+ if(trialSeconds>Date.now()/1000+49*3600) subscription_data.trial_end=trialSeconds;
+ else if(trialSeconds>Date.now()/1000) throw Error('Trial still running');
  if(Date.parse(restaurant.paid_until)>Date.now())throw Error('Already paid');
  const session=await stripe.checkout.sessions.create({
    customer,locale,mode:'subscription',client_reference_id:rest,

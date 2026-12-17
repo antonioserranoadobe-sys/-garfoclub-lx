@@ -1,3 +1,4 @@
+import {trialEnd,membership} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
 import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
@@ -77,7 +78,7 @@ async function register(table,row) {
       id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan
     });
     user={role:'merchant',rest:id};
-    notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(Date.parse(data.created_at)+14*86400000).toISOString()};
+    notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(trialEnd({...data,plan})).toISOString()};
   } else {
     const rest=field(row.restaurant_id);
     const [restaurant]=await db('restaurants','GET',{id:eq(rest),select:'name'});
@@ -449,8 +450,7 @@ export async function POST(req) {
       if(user?.role==='merchant' && user.rest===r.id) {
         safe.plan=r.plan;
         safe.billingTest=Boolean(testConfig());
-        safe.paid=Date.parse(r.paid_until)>Date.now();
-        safe.until=Date.parse(r.paid_until)>Date.now()?r.paid_until:new Date(Date.parse(r.created_at)+14*86400000).toISOString();
+        Object.assign(safe,membership(r));
       }
       return safe;
     });

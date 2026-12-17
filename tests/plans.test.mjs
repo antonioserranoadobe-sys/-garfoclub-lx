@@ -28,3 +28,10 @@ for(const [plan,days] of [['pro',30],['whitelabel',14]]){
    }
  });
 }
+
+test('paid expiry never revives a trial after a plan change',()=>{
+ const end=Date.parse(created_at)+15*86400000;
+ const row={created_at,plan:'pro',paid_until:new Date(end).toISOString()};
+ assert.equal(membership(row,end-1).paid,true);
+ assert.deepEqual(membership(row,end),{tier:'free',paid:false,until:row.paid_until});
+});

@@ -3,7 +3,7 @@ export const trialEnd = row => Date.parse(row.created_at) + trialDays(row.plan)*
 
 export function membership(row, now=Date.now()){
   const paid=Date.parse(row.paid_until)>now;
-  const end=paid?Date.parse(row.paid_until):trialEnd(row);
+  const end=row.paid_until!=null?Date.parse(row.paid_until):trialEnd(row);
   const active=Number.isFinite(end) && end>now;
   return {paid, tier:active?row.plan:'free', until:Number.isFinite(end)?new Date(end).toISOString():null};
 }

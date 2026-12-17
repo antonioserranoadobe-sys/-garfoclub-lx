@@ -21,7 +21,7 @@ await check('Separate Supabase staging schema',async()=>{
   if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;
   for(const [table,cols] of Object.entries({
     restaurants:'id,team_digest,team_version,plan,paid_until,color,logo',orders:'id,table_number,request_key,request_digest',
-    clients:'id,last_draw',items:'id,price',billing_test_customers:'customer_id',
+    clients:'id,last_draw',items:'id,price',billing_test_customers:'customer_id,checkout_until,checkout_fingerprint',
     billing_test_history:'event_kind',subscription_events:'event_key'
   })){
     const result=await fetch(env.SUPABASE_URL+'/rest/v1/'+table+'?select='+cols+'&limit=0',{

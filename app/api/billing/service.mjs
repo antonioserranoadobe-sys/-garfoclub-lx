@@ -72,7 +72,7 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  if(target!==undefined && !['pro','whitelabel','cancel','manage'].includes(target))throw Error('Unknown plan');
  const [restaurant]=await db('restaurants','GET',{id:'eq.'+rest,select:'id,plan,paid_until,created_at'});
  if(!restaurant || !Object.hasOwn(config.prices,restaurant.plan))throw Error('Unknown plan');
- const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id'});
+ const [mapping]=await db('billing_test_customers','GET',{restaurant_id:'eq.'+rest,select:'customer_id,checkout_until,checkout_fingerprint'});
  let customer=mapping?.customer_id;
  const locale=['it','pt','en','fr','de','es','pl'].includes(lang)?lang:'auto';
  if(customer){
@@ -102,15 +102,39 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  if(existing){
    if(existing.customer!==customer || existing.livemode!==false || existing.client_reference_id!==rest ||
       existing.line_items?.data?.length!==1 || existing.line_items.has_more ||
+      existing.status!=='open' || !existing.url || existing.line_items.data[0].quantity!==1 ||
       existing.line_items.data[0].price.id!==config.prices[plan])throw Error('Different checkout pending');
    return existing.url;
  }
  const url=returnUrl(config,rest);
- const session=await stripe.checkout.sessions.create({
+ const params={
    customer,locale,mode:'subscription',client_reference_id:rest,
    line_items:[{price:config.prices[plan],quantity:1}],
    subscription_data,success_url:url,cancel_url:url
- },{idempotencyKey:token([rest,customer,Math.floor(Date.now()/3600000)].join(':'))});
+ };
+ // One absolute deadline per venue. A stale writer cannot replace a newer attempt.
+ const now=Math.floor(Date.now()/1000);
+ const last=mapping?mapping.checkout_until:0;
+ if(!Number.isSafeInteger(last)||last<0)throw Error('Missing checkout guard');
+ const fingerprint=token(JSON.stringify(params));
+ let expires=last;
+ if(last<=now){
+   expires=now+3600;
+   const claimed=await db('billing_test_customers','PATCH',{
+     restaurant_id:'eq.'+rest,customer_id:'eq.'+customer,checkout_until:'eq.'+last,select:'checkout_until'
+   },{checkout_until:expires,checkout_fingerprint:fingerprint});
+   if(claimed.length!==1 || claimed[0].checkout_until!==expires)throw Error('Checkout in progress');
+ }else if(mapping.checkout_fingerprint!==fingerprint || expires-now<=1800){
+   throw Error('Review pending checkout');
+ }
+ // A previously open session may have completed during the checks above.
+ const latest=await stripe.subscriptions.list({customer,status:'all',limit:100});
+ if(latest.has_more || latest.data.some(s=>!owns(s,customer,rest)||ongoing(s)))throw Error('Refresh subscription');
+ const session=await stripe.checkout.sessions.create({...params,expires_at:expires},{
+   idempotencyKey:token(JSON.stringify(['checkout-v2',rest,customer,expires]))
+ });
+ if(session.livemode!==false || session.customer!==customer || session.status!=='open' ||
+    session.client_reference_id!==rest || session.expires_at!==expires || !session.url)throw Error('Unexpected checkout');
  return session.url;
 }
 // Only paid invoice lines for the exact customer and subscription can extend access.

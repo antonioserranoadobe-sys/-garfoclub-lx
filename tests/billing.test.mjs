@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {testConfig,provider,paymentLink,applyInvoice} from '../app/api/billing/service.mjs';
+import {testConfig,provider,paymentLink,applyInvoice,billingSummary} from '../app/api/billing/service.mjs';
+import {membership,canCampaign} from '../app/plans.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync} from 'node:fs';
 
@@ -23,29 +24,40 @@ test('SDK verifies signed test notifications and rejects a different body',()=>{
 });
 function fixture(){
  const restaurant={plan:'pro',created_at:new Date().toISOString()};
- const db=async table=>table==='restaurants'?[restaurant]:[{customer_id:'customer'}];
+ const mapping={customer_id:'customer',checkout_until:0};
+ const db=async (table,method,q,data)=>{
+   if(table==='restaurants')return [restaurant];
+   assert.equal(table,'billing_test_customers');
+   if(method==='PATCH'){
+     if(q.checkout_until!=='eq.'+mapping.checkout_until)return [];
+     Object.assign(mapping,data);
+   }
+   return [{...mapping}];
+ };
  const sub={status:'active',id:'sub',customer:'customer',livemode:false,metadata:{theyep:'demo'},
    items:{data:[{id:'si',price:{id:'price_one'},quantity:1}]}};
  const change={enabled:true,proration_behavior:'none',billing_cycle_anchor:'unchanged',trial_update_behavior:'continue_trial',
    default_allowed_updates:['price'],products:[{prices:['price_one','price_two']}]};
  const cancel={enabled:true,mode:'at_period_end',proration_behavior:'none'};
  const calls=[],subs=[],open=[];
- const create=async data=>{calls.push(data);return {url:'stripe'}};
+ const create=async data=>{calls.push(data);return {...data,status:'open',livemode:false,url:'stripe'}};
  const stripe={subscriptions:{list:async()=>({data:subs})},checkout:{sessions:{list:async()=>({data:open}),create}},
   prices:{retrieve:async id=>({id,livemode:false,active:true,unit_amount:100,currency:'eur',billing_scheme:'per_unit',
     recurring:{interval:'month',interval_count:1,usage_type:'licensed'}})},
   billingPortal:{configurations:{retrieve:async()=>({livemode:false,active:true,features:{subscription_update:change,subscription_cancel:cancel}})},sessions:{create}}};
- return {sub,subs,open,calls,change,cancel,restaurant,stripe,go:target=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it',target)};
+ return {sub,subs,open,calls,change,cancel,restaurant,stripe,mapping,db,go:target=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it',target)};
 }
 test('checkout uses trusted prices, keeps original trial and reuses only matching sessions',async()=>{
- const {restaurant,open,calls,go}=fixture();
+ const {restaurant,open,calls,go,mapping}=fixture();
  await go();
  assert.equal(calls[0].line_items[0].price,'price_one');
  assert.equal(calls[0].subscription_data.metadata.theyep,'demo');
+ await assert.rejects(go('whitelabel'));
+ mapping.checkout_until=1; // previous checkout expired
  await go('whitelabel');
  assert.equal(calls[1].line_items[0].price,'price_two');
  assert.equal(calls[1].subscription_data.trial_end,Math.ceil(Date.parse(restaurant.created_at)/1000)+30*86400);
- open.push({customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{price:{id:'price_one'}}]},url:'open'});
+ open.push({status:'open',customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{quantity:1,price:{id:'price_one'}}]},url:'open'});
  assert.equal(await go('pro'),'open');
  await assert.rejects(go('whitelabel'));
  await assert.rejects(go('price_forged'));
@@ -120,6 +132,40 @@ test('paid invoices update only the mapped tenant, once, and never shorten cover
  const rows=(await pg.query('select id,plan,paid_until from restaurants order by id')).rows;
  assert.equal(rows[0].plan,'whitelabel');assert.equal(rows[0].paid_until.getTime(),end*1000);
  assert.equal(rows[1].paid_until,null);
+
+ // Exercise both changes with the real renewal function and simulated Stripe statuses.
+ const venue=async()=> (await pg.query("select * from restaurants where id='a'")).rows[0];
+ const summary=()=>billingSummary({...stripe,subscriptions:{list:async()=>({data:[sub]})},invoices:{list:async()=>({data:[]})}},
+   async path=>path==='billing_test_customers'?[{customer_id:'customer'}]:[],'a',config);
+ sub.id='sub';
+ const item=sub.items.data[0];
+ item.price.id='price_one';
+ assert.equal((await summary()).renewalPlan,'pro');
+ assert.equal(membership(await venue()).tier,'whitelabel');
+ sub.cancel_at_period_end=true;
+ assert.equal((await summary()).state,'scheduled');
+ sub.cancel_at_period_end=false;
+ assert.equal((await summary()).state,'active');
+ sub.status='past_due';
+ assert.equal((await summary()).state,'failed');
+ assert.equal(membership(await venue(),end*1000).tier,'free');
+ for(const [key,plan,period] of [['price_one','pro',1],['price_two','whitelabel',2]]){
+   invoice.id='renewal'+period;
+   item.price.id=line.pricing.price_details.price=key;
+   item.current_period_end=line.period.end=end+period*30*86400;
+   if(period===1)assert.equal(await apply(),false);
+   sub.status='active';
+   assert.equal(await apply(),true);
+   assert.equal(await apply(),false);
+   assert.equal(membership(await venue()).tier,plan);
+ }
+ sub.status='canceled';
+ assert.equal((await summary()).state,'cancelled');
+ const until=line.period.end*1000;
+ assert.equal(membership(await venue(),until-1).tier,'whitelabel');
+ assert.equal(membership(await venue(),until).tier,'free');
+ assert.equal(canCampaign(membership(await venue(),until).tier),false);
+ assert.equal((await pg.query("select paid_until from restaurants where id='b'")).rows[0].paid_until,null);
  }finally{await pg.close()}
 });
 test('a checkout cannot start without a safe cancellation and plan-change option',async()=>{
@@ -136,4 +182,58 @@ test('all supported languages have billing controls',async()=>{
    const texts=langs.map(lang=>billingActions(lang)[key]);
    assert.ok(texts.every(Boolean));assert.equal(new Set(texts).size,langs.length);
  }
+});
+
+test('two simultaneous choices for one venue produce one checkout',async()=>{
+ const {go,calls}=fixture();
+ const results=await Promise.allSettled([go('pro'),go('whitelabel')]);
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+ assert.equal(calls.length,1);
+});
+test('lost reply across an hour boundary retries the same Stripe operation',async t=>{
+ const {stripe,go,mapping}=fixture();
+ let now=Math.ceil(Date.now()/3600000)*3600000-1000;
+ t.mock.method(Date,'now',()=>now);
+ const attempts=[];
+ stripe.checkout.sessions.create=async(data,opts)=>{
+   attempts.push({data,opts});
+   if(attempts.length===1)throw Error('Lost reply');
+   return {...data,livemode:false,status:'open',url:'retry'};
+ };
+ await assert.rejects(go('pro'),/Lost reply/);
+ now+=2000;
+ assert.equal(await go('pro'),'retry');
+ assert.deepEqual(attempts[1],attempts[0]);
+ now=mapping.checkout_until*1000-1000;
+ await assert.rejects(go('pro'));
+ now+=2000;
+ await go('whitelabel');
+ assert.notEqual(attempts[2].opts.idempotencyKey,attempts[0].opts.idempotencyKey);
+});
+test('a checkout completed during validation blocks a second subscription',async()=>{
+ const {stripe,sub,go,calls}=fixture();
+ let checks=0;
+ stripe.subscriptions.list=async()=>({data:++checks===1?[]:[sub]});
+ await assert.rejects(go('pro'),/Refresh subscription/);
+ assert.equal(calls.length,0);
+});
+test('database rejects stale claims, cross-venue changes and public writes',async()=>{
+ const pg=new PGlite();
+ try{
+   await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;create table restaurants(id text primary key);insert into restaurants values('a'),('b')");
+   for(const name of ['20261215220000_billing_test','20261217153000_checkout_guard'])
+     await pg.exec(readFileSync('supabase/migrations/'+name+'.sql','utf8'));
+   for(const role of ['anon','authenticated']){
+     await pg.exec('set role '+role);
+     await assert.rejects(pg.query("update billing_test_customers set checkout_until=0"),{code:'42501'});
+     await pg.exec('reset role');
+   }
+   await pg.exec("set role service_role;insert into billing_test_customers(restaurant_id,customer_id) values ('a','one'),('b','two')");
+   const claim=async id=>(await pg.query("update billing_test_customers set checkout_until=100,checkout_fingerprint=repeat('a',64) where restaurant_id='a' and customer_id=$1 and checkout_until=0 returning checkout_until",[id])).rows.length;
+   assert.equal(await claim('two'),0);
+   assert.equal(await claim('one'),1);
+   assert.equal(await claim('one'),0);
+   await assert.rejects(pg.query("update billing_test_customers set customer_id='other'"),{code:'42501'});
+   assert.equal(Number((await pg.query("select checkout_until from billing_test_customers where restaurant_id='b'")).rows[0].checkout_until),0);
+ }finally{await pg.close()}
 });

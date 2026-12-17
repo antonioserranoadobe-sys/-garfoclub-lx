@@ -11,26 +11,32 @@ const mail={
  pl:['Resetowanie hasła','Kod jednorazowy jest ważny przez 15 minut. Wpisz kod swojej restauracji na stronie zgłoszenia. Jeśli nie prosisz o zmianę, zignoruj ten e-mail. Nie udostępniaj kodu.']
 };
 const valid=/^[^\s@,;<>|]+@[^\s@,;<>|]+\.[^\s@,;<>|]+$/;
-const digest=(id,email,code)=>mac(JSON.stringify(['merchant-email-v1',id,email,code]));
+export function vipEmailKey(email,phone){
+ check(valid.test(email));
+ return mac(JSON.stringify(['vip-contact-v1',email.toLowerCase(),phone]));
+}
 export async function emailReset(input,rpc,schedule){
  const address=field(input.email,254).toLowerCase();
  check(valid.test(address));
+ const vip=input.role==='client';
+ const identity=vip?{account_key:vipEmailKey(address,input.phone)}:{address};
+ const digest=(id,email,code)=>mac(JSON.stringify([vip?'vip-email-v1':'merchant-email-v1',id,email,code]));
  if(input.action==='finish_email_reset'){
    const id=field(input.challenge,36),password=field(input.password,256),code=field(input.code,6);
    check(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)&&/^\d{6}$/.test(code)&&password.length>=12);
-   return rpc('finish_merchant_reset',{request_id:id,candidate:digest(id,address,code),new_hash:await hash(password),address});
+   return rpc(vip?'finish_vip_reset':'finish_merchant_reset',{request_id:id,candidate:digest(id,address,code),new_hash:await hash(password),...identity});
  }
  const target_id=input.target?field(input.target):'';
  const challenge=randomUUID();
  const from=process.env.EMAIL_FROM||process.env.FROM_EMAIL,key=process.env.RESEND_API_KEY;
  if(!from||!key)throw Error('Mail configuration');
- if(!await rpc('take_slot',{k:mac('reset-mail:'+address),maximum:3}))return {challenge};
+ if(!await rpc('take_slot',{k:mac((vip?'vip-reset-mail:':'reset-mail:')+address),maximum:3}))return {challenge};
  const codes=new Set();
  while(codes.size<10)codes.add(String(randomInt(1000000)).padStart(6,'0'));
  const list=[...codes];
- const rows=await rpc('request_merchant_reset',{address,target_id,request_id:challenge,digests:list.map(c=>digest(challenge,address,c))});
+ const rows=await rpc(vip?'request_vip_reset':'request_merchant_reset',{...identity,target_id,request_id:challenge,digests:list.map(c=>digest(challenge,address,c))});
  if(rows.length){
-   const to=rows[0].recipient;
+   const to=vip?address:rows[0].recipient;
    check(valid.test(to)&&to.toLowerCase()===address);
    const [subject,body]=Object.hasOwn(mail,input.lang)?mail[input.lang]:mail.en;
    const text=body+'\n\n'+rows.map(({id},i)=>id.replace(/[\r\n]/g,' ')+' — '+list[i]).join('\n');
@@ -38,7 +44,7 @@ export async function emailReset(input,rpc,schedule){
      try{
        const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
          headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'reset-'+challenge},
-         body:JSON.stringify({from,to:[to],subject:'TheYep · '+subject,text})});
+         body:JSON.stringify({from,to:[to],subject:(vip?'TheYep VIP · ':'TheYep · ')+subject,text})});
        if(!res.ok)console.error('Reset email rejected',res.status);
      }catch{console.error('Reset email delivery unavailable')}
    });

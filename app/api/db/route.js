@@ -1,7 +1,7 @@
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
 import {db} from './store.mjs';
-import {emailReset} from './email-reset.mjs';
+import {emailReset,vipEmailKey} from './email-reset.mjs';
 import { NextResponse, after } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { check, field, filters, hash, mac, matches, publicRestaurant, scope, sign, verify } from './access.mjs';
@@ -82,7 +82,7 @@ async function register(table,row) {
     check(restaurant && Array.isArray(row.segments) && row.segments.length<=12);
     [data]=await db(table,'POST',{select:clientCols},{
       restaurant_id:rest,qr_code:'GC-'+randomUUID(),full_name:field(row.full_name),
-      phone:phone(row.phone),birth_date:row.birth_date||null,segments:row.segments.map(x=>field(x,40)),
+      vip_email_key:vipEmailKey(to,phone(row.phone)),phone:phone(row.phone),birth_date:row.birth_date||null,segments:row.segments.map(x=>field(x,40)),
       password:await hash(secret),points:0,lunch_stamps:0
     });
     user={role:'client',id:data.id,rest,qr:data.qr_code};
@@ -166,6 +166,16 @@ async function currentUser(token){
 async function recovery(input,user){
   const merchant=input.role==='merchant';
   check(merchant || input.role==='client');
+  if(input.action==='link_vip_email'){
+    check(!merchant && user?.role==='client');
+    const q={id:eq(user.id),restaurant_id:eq(user.rest),session_version:eq(String(user.version))};
+    const [account]=await db('clients','GET',{...q,select:'password,phone'});
+    if(!account || !await matches(field(input.password,256),account.password))return fail(401);
+    const key=vipEmailKey(field(input.email,254),phone(account.phone));
+    const changed=await db('clients','PATCH',{...q,select:'id'},{vip_email_key:key});
+    check(changed.length===1);
+    return reply({linked:true});
+  }
   if(input.action==='issue_code'){
     check(user?.role===input.role);
     const table=merchant?'restaurants':'clients';
@@ -197,12 +207,13 @@ export async function POST(req) {
     if(action==='logout') return session(null,null);
     mac('config');
     const byMail=['request_email_reset','finish_email_reset'].includes(action);
-    const recovering=byMail || ['issue_code','recover'].includes(action);
+    const recovering=byMail || ['issue_code','recover','link_vip_email'].includes(action);
     if(recovering){
       const ip=req.headers.get('x-real-ip') || 'local';
       if(!await rpc('take_slot',{k:mac('recovery-ip:'+ip),maximum:10}))return fail(429);
     }
     if(byMail){
+      if(input.role==='client')input.phone=phone(input.phone);
       const answer=await emailReset(input,rpc,after);
       if(action==='request_email_reset')return reply(answer);
       return answer?session(null,null):fail(401);

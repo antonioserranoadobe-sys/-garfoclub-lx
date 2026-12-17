@@ -210,8 +210,9 @@ export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
   );
 }
 
+import VipPhone from './VipPhone';
 export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginClient, onGoPartner }) {
-  const [phone, setPhone] = useState('');
+
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const t = PT_TEXT[lang] || PT_TEXT.en;
@@ -222,7 +223,7 @@ export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginCl
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'client_login', rest, phone, password }),
+        body: JSON.stringify({ action: 'client_login', rest, phone:new FormData(e.currentTarget).get('vipPhone'), password }),
       });
       const { data: found } = await res.json();
       if (!found) return alert(t.gateErr);
@@ -241,14 +242,8 @@ export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginCl
       </section>}
       <form onSubmit={handleCheck} className="card-box stack">
         <strong>{t.gateHaveCard}</strong>
-        <label htmlFor="mobile">{labelsFor(lang).phone} · WhatsApp (+…)</label>
-        <input
-          type="tel" id="mobile"
-          placeholder={labelsFor(lang).phone} autoComplete="tel" aria-label="WhatsApp"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          required
-        />
+        <label htmlFor="mobile">{labelsFor(lang).phone} · WhatsApp</label>
+        <VipPhone id="mobile" lang={lang}/>
         <div style={{ position: 'relative' }}>
           <input
             type={showPwd ? 'text' : 'password'}
@@ -270,7 +265,7 @@ export function ClientNoQrGate({ rest, onBack, backLabel, lang = 'en', onLoginCl
           {t.gateBtn}
         </button>
       </form>
-      <Recovery lang={lang} role="client"/>
+      <Recovery lang={lang} role="client" target={rest}/>
       {!onBack && <button
         type="button"
         onClick={onGoPartner}

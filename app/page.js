@@ -17,7 +17,7 @@ import { entry, destination, entryLanguage } from './entry.mjs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
 import { T } from './lang';
-import { CLIENT_PREFIXES } from './prefixes';
+import VipPhone from './VipPhone';
 
 const safeStorage = {
   get: (key) => {
@@ -79,7 +79,7 @@ const LANG_OPTIONS = [
   { code: 'pl', label: '🇵🇱 PL' },
 ];
 
-const DEFAULT_PREFIXES = ['+351', '+39', '+34', '+33', '+44', '+1'];
+
 function GarfoClubAppContent() {
   const [returning,setReturning]=useState(false);
   const [restaurant,setRestaurant]=useState({});
@@ -103,8 +103,6 @@ function GarfoClubAppContent() {
   const [orders, setOrders] = useState([]);
 
   const [regName, setRegName] = useState('');
-  const [regPrefix, setRegPrefix] = useState('351');
-  const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regEmailConfirm, setRegEmailConfirm] = useState('');
   const [confirmPwd,setConfirmPwd]=useState('');
@@ -117,9 +115,6 @@ function GarfoClubAppContent() {
   const [isRegistering, setIsRegistering] = useState(false);
 
   const t = {...T[lang],...registration(lang)};
-  const safePrefixes = (Array.isArray(CLIENT_PREFIXES) && CLIENT_PREFIXES.length > 0 ? CLIENT_PREFIXES : DEFAULT_PREFIXES)
-    .map((item) => (typeof item === 'object' && item !== null ? item : { code: String(item), label: String(item) }));
-
   useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
   const [installReady,setInstallReady]=useState(false);
   const installId=role==='client'?restaurant.id:null;
@@ -331,7 +326,7 @@ function GarfoClubAppContent() {
       
       const newClient = {
         full_name: regName.trim(),
-        phone: `${regPrefix}${regPhone.trim()}`,
+        phone: new FormData(e.currentTarget).get('vipPhone'),
         email: cleanEmail,
         password: regPwd,
         birth_date: regBday || null,
@@ -481,23 +476,7 @@ function GarfoClubAppContent() {
               required
             />
 
-            <div className="phone-row">
-              <select value={regPrefix} onChange={(e) => setRegPrefix(e.target.value)}>
-                {safePrefixes.map((pref) => (
-                  <option key={pref.code} value={pref.code}>
-                    {pref.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="tel"
-                autoComplete="tel-national" value={regPhone}
-                onChange={(e) => setRegPhone(e.target.value)}
-                placeholder={t?.phonePlaceholder || 'Telefono'}
-                required
-              />
-            </div>
-
+            <VipPhone id="register-phone" lang={lang}/>
             <input
               type="email"
               autoComplete="email" value={regEmail}

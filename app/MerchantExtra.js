@@ -15,7 +15,9 @@ const LUNCH_TITLE = {
   pl: 'Menu Obiadowe (Executive)',
 };
 
+import {service} from './orderView.mjs';
 const CATS = {
+  takeaway:Object.fromEntries(Object.entries(service).map(([lang,w])=>[lang,'🛍️ '+w[0]])),
   aperitivo: { en: '🍸 Aperitifs & Cocktails', pt: '🍸 Aperitivos & Cocktails', it: '🍸 Aperitivi & Cocktail', es: '🍸 Aperitivos y Cócteles', fr: '🍸 Apéritifs & Cocktails', de: '🍸 Aperitifs & Cocktails', pl: '🍸 Aperitify i Koktajle' },
   entradas: { en: '🥗 Starters', pt: '🥗 Entradas', it: '🥗 Antipasti', es: '🥗 Entrantes', fr: '🥗 Entrées', de: '🥗 Vorspeisen', pl: '🥗 Przystawki' },
   primi: { en: '🍝 First Courses', pt: '🍝 Primeiros Pratos', it: '🍝 Primi Piatti', es: '🍝 Primeros Platos', fr: '🍝 Premiers Plats', de: '🍝 Erste Gänge', pl: '🍝 Pierwsze Dania' },
@@ -124,7 +126,8 @@ export function MerchantForms({ restId, reloadItems, lang = 'en' }) {
       price: cat === 'bonus' ? 0 : numVal,
       points_required: cat === 'bonus' ? Math.round(numVal) : 0,
     };
-    await supabase.from('items').insert([payload]);
+    const {error}=await supabase.from('items').insert([payload]);
+    if(error)return alert(copy[lang][8]);
     setTitle('');
     setDesc('');
     setVal('');

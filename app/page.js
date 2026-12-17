@@ -112,6 +112,7 @@ function GarfoClubAppContent() {
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regBday, setRegBday] = useState('');
   const [regSegments, setRegSegments] = useState([]);
+  const [resumePickup,setResumePickup]=useState(false);
   const [loginPhone,setLoginPhone]=useState('');
   const [regError, setRegError] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -372,6 +373,7 @@ function GarfoClubAppContent() {
   if(!role || (role==="client" && !installReady))return <main aria-busy="true"><img className="original-icon" src={logoIcon.src} alt="TheYep"/></main>;
   const vipLogin = (
             <button type="button" className="btn-role vip-login" disabled={isRegistering} onClick={event=>{
+              setResumePickup(event.currentTarget.dataset.pickup==='true');
               const form=event.currentTarget.form;
               setLoginPhone(form?new FormData(form).get('vipPhone')||'':'');
               setRegPwd('');setConfirmPwd('');setRegError('');
@@ -573,7 +575,7 @@ function GarfoClubAppContent() {
               safeStorage.remove('garfo_is_merchant');
               safeStorage.remove('garfo_device_role');
               setClient(cl);
-              setTab('card');
+              setTab(resumePickup?'takeaway':'card');
               loadAll(cl.qr_code, cl.restaurant_id);
             }}
             onGoPartner={() => setRole('partner')}
@@ -626,7 +628,7 @@ function GarfoClubAppContent() {
               {vipLogin}
             </div>
 
-            <SubTabs
+            <SubTabs number={restaurant.public_whatsapp} login={vipLogin}
               tab="menu"
               setTab={setTab}
               client={null}
@@ -642,7 +644,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'client' && client && tab === 'home' && (
-          <ClientHome number={restaurant.public_whatsapp} logo={restaurant.logo}
+          <ClientHome tableNumber={tableNumber} number={restaurant.public_whatsapp} logo={restaurant.logo}
             client={client}
             restName={restName}
             restId={restId}
@@ -671,8 +673,8 @@ function GarfoClubAppContent() {
           </div>
         )}
 
-        {role === 'client' && client && ['offers', 'bonus', 'menu', 'orders', 'instawin'].includes(tab) && (
-          <SubTabs
+        {role === 'client' && client && ['offers', 'bonus', 'menu', 'takeaway', 'orders', 'instawin'].includes(tab) && (
+          <SubTabs number={restaurant.public_whatsapp}
             tab={tab}
             setTab={setTab}
             client={client}

@@ -81,6 +81,7 @@ await localStack(async (base,dropNextOrderReply)=>{
    assert.equal((await api(list))[0].status,status);
  }
  await api({table:'items',method:'PATCH',query:'?id=eq.'+item.id,body:{title:'Pasta',price:15,category:'primi',points_required:0}});
+ const [take]=await insert('items',{restaurant_id:id,title:'Box',price:8,category:'takeaway',points_required:0});
  await api({action:'logout'});
  const replay=await insert('orders',cart);
  assert.equal(replay.id,receipt.id);
@@ -89,6 +90,8 @@ await localStack(async (base,dropNextOrderReply)=>{
  const next=await insert('orders',{...cart,request_id:randomUUID()});
  assert.notEqual(next.id,receipt.id);
  assert.equal(Number(next.price),30);
+ const pickup={restaurant_id:id,service:'takeaway',lines:[{id:take.id,qty:1}],request_id:randomUUID()};
+ await api({table:'orders',method:'POST',body:[pickup]},400);
  const password=randomUUID(), phone='+351900000001';
  const client=await insert('clients',{restaurant_id:id,full_name:'Demo',phone,password,segments:[],email:'visitor@example.test'});
  assert.ok(client.qr_code && !client.password);
@@ -103,6 +106,13 @@ await localStack(async (base,dropNextOrderReply)=>{
  assert.equal((await insert('orders',single)).id,placed.id);
  assert.equal((await api(list)).length,1);
  await api(change,400);
+ for(const invalid of [{...pickup,table_number:'3'},{...pickup,service:'standard'},{...pickup,lines:[...pickup.lines,...single.lines]}])
+   await api({table:'orders',method:'POST',body:[invalid]},400);
+ const collected=await insert('orders',pickup);
+ assert.equal(collected.table_number,null);
+ assert.equal(Number(collected.price),8);
+ assert.equal((await insert('orders',pickup)).id,collected.id);
+ await api({table:'orders',method:'POST',body:[{...pickup,service:'standard'}]},400);
  assert.ok(await api({action:'vip',operation:'draw'})>=5);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');

@@ -117,13 +117,14 @@ async function order(row,user) {
     data.status=client?'CHAT_CLIENT':'CHAT_MERCHANT';
     data.price=0;
   } else {
-    check(client || table);
+    const takeaway=row.service==='takeaway';
+    check(takeaway ? client && !table : client || table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
     if(row.request_id!==undefined) {
       check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
       data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
-      data.request_digest=mac(JSON.stringify(['cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      data.request_digest=mac(JSON.stringify([takeaway?'takeaway':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
       if(saved) return reply(saved);
@@ -134,6 +135,7 @@ async function order(row,user) {
     const lines=row.lines.map(({id,qty})=>{
       const item=menu.find(i=>i.id===id);
       check(item && !['bonus','lunch_today'].includes(item.category) && Number.isInteger(qty) && qty>=1 && qty<=99);
+      check((item.category==='takeaway')===takeaway);
       check(item.price!=null && Number(item.price)>=0);
       cents+=Math.round(Number(item.price)*100)*qty;
       return '['+(COURSE_TAG_MAP[item.category]||item.category)+'] '+qty+'x '+item.title;
@@ -229,8 +231,10 @@ export async function POST(req) {
     if(['partner_login','client_login'].includes(action)) return await login(input);
     if(action==='vip') {
       check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
+      const table=input.table_number?field(input.table_number,48):'';
+      check(!/[\r\n\[\]]/.test(table));
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
-        item:input.item||null,note:input.operation==='lunch'?field(input.note,800):null}));
+        item:input.item||null,note:input.operation==='lunch'?(table?'[Tavolo '+table+'] ':'')+'Executive · '+field(input.note,800):null}));
     }
     if(action==='billing'||action==='billing_summary'){
       check(user?.role==='merchant');

@@ -3,6 +3,7 @@ import {euro as formatPrice,orderTime} from './format.mjs';
 import React, { useState } from 'react';
 import {
   QrCode,
+  Briefcase,
   Gift,
   UtensilsCrossed,
   Sparkles,
@@ -53,7 +54,7 @@ const MENU_CATS = {
   menu: { en: '🍴 Other Dishes', pt: '🍴 Outros Pratos', it: '🍴 Altri Piatti', es: '🍴 Otros Platos', fr: '🍴 Autres Plats', de: '🍴 Weitere Gerichte', pl: '🍴 Inne Dania' },
 };
 
-import {orderLabels,extractOrderTable,orderBody,dishLines} from './orderView.mjs';
+import {service,isTakeaway,orderLabels,extractOrderTable,orderBody,dishLines} from './orderView.mjs';
 const TAB_UI = {
   en: { all: 'All', order: 'Order', add: 'Add', sendOrder: 'Send Order', notesPh: 'Kitchen notes (e.g. well done, no onion...)', tableLabel: 'Table', itemsLabel: 'items', redeem: 'Redeem', lowPts: 'Not enough points', redeemed: 'Reward redeemed! Show at cashier.', ordered: 'Order sent to kitchen!', empty: 'No items yet.', noOrders: 'No orders yet.', spinTitle: 'InstaWin', spinDesc: 'Tap to win 5 to 19 instant points!', spinBtn: 'Spin & Win', won: 'You won' },
   pt: { all: 'Todos', order: 'Pedir', add: 'Adicionar', sendOrder: 'Enviar Pedido', notesPh: 'Notas para a cozinha (ex. bem passado, sem cebola...)', tableLabel: 'Mesa', itemsLabel: 'itens', redeem: 'Resgatar', lowPts: 'Pontos insuficientes', redeemed: 'Prémio resgatado! Mostre no caixa.', ordered: 'Pedido enviado para a cozinha!', empty: 'Sem itens.', noOrders: 'Sem pedidos.', spinTitle: 'InstaWin', spinDesc: 'Toque para ganhar de 5 a 19 pontos!', spinBtn: 'Girar & Ganhar', won: 'Ganhou' },
@@ -72,17 +73,40 @@ const formatTitle = (title, cat, lang) => {
 };
 
 import {VipContact} from './VipContact';
-export function ClientHome({ number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
+export function ClientHome({ tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
+  const [executive,setExecutive]=useState(false);
   const lunchItem = items.find((i) => i.category === 'lunch_today');
   const translatedLunch = lunchItem
     ? { ...lunchItem, title: formatTitle(lunchItem.title, 'lunch_today', lang) }
     : null;
 
+  if(executive && lunchItem)return <div className="stack">
+    <button className="bar-btn c-sage-light" type="button" onClick={()=>setExecutive(false)}><ArrowLeft size={16}/>{t.back}</button>
+    <VipContact number={number} lang={lang}/>
+    <strong className="menu-mode">{tableNumber?copy[lang][0]+' #'+tableNumber:orderLabels[lang][5]}</strong>
+      {lunchItem && (
+        <LunchSection
+          stamps={Number(client?.lunch_stamps || 0)}
+          lunchItem={translatedLunch}
+          onOrderLunch={async (summaryTitle, customPrice) => {
+            if (!client) return;
+            const {error}=await action('vip',{operation:'lunch',table_number:tableNumber||null,item:lunchItem.id,note:summaryTitle||lunchItem.title});
+            if(error) return alert(copy[lang][8]);
+            if (loadAll) await loadAll();
+            setTab('orders');
+          }}
+          lang={lang}
+        />
+      )}
+
+  </div>;
   const tiles = [
+    { id:'menu',label:t.menu,icon:UtensilsCrossed,cls:'tile c-sage-pastel' },
+    ...(lunchItem?[{id:'executive',label:'Executive',icon:Briefcase,cls:'tile c-sand-light'}]:[]),
+    { id:'takeaway',label:service[lang][0],icon:ShoppingBag,cls:'tile c-sage-light' },
     { id: 'offers', label: t.offers || 'Offers', icon: Tag, cls: 'tile c-terracotta' },
     { id: 'card', label: t.myCard || 'My Card', icon: QrCode, cls: 'tile c-sage-light' },
     { id: 'bonus', label: t.myBonus || 'Bonus', icon: Gift, cls: 'tile c-ochre' },
-    { id: 'menu', label: t.menu || 'Menu', icon: UtensilsCrossed, cls: 'tile c-sage-pastel' },
     { id: 'instawin', label: t.instaWin || 'InstaWin', icon: Sparkles, cls: 'tile c-sand-light' },
     { id: 'chat', label: t.chat || 'Chat', icon: MessageCircle, cls: 'tile c-sage-mid' },
   ];
@@ -103,26 +127,12 @@ export function ClientHome({ number, logo, client, restName, restId, items = [],
       </div>
 
       <VipContact number={number} lang={lang}/>
-      {lunchItem && (
-        <LunchSection
-          stamps={Number(client?.lunch_stamps || 0)}
-          lunchItem={translatedLunch}
-          onOrderLunch={async (summaryTitle, customPrice) => {
-            if (!client) return;
-            const {error}=await action('vip',{operation:'lunch',item:lunchItem.id,note:summaryTitle||lunchItem.title});
-            if(error) return alert(copy[lang][8]);
-            if (loadAll) await loadAll();
-            setTab('orders');
-          }}
-          lang={lang}
-        />
-      )}
-
-      <div className="grid-3">
+      {!number && <button className="btn-role" type="button" onClick={()=>setTab('chat')}>{service[lang][3]}</button>}
+      <div className="grid-3 vip-actions">
         {tiles.map((tl) => {
           const Icon = tl.icon;
           return (
-            <button key={tl.id} type="button" onClick={() => setTab(tl.id)} className={tl.cls}>
+            <button key={tl.id} type="button" onClick={() => tl.id==='executive'?setExecutive(true):setTab(tl.id)} className={tl.cls}>
               <Icon size={22} />
               <span>{tl.label}</span>
             </button>
@@ -137,7 +147,7 @@ export function ClientHome({ number, logo, client, restName, restId, items = [],
   );
 }
 
-export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items = [], orders = [], loadAll, t = {}, lang = 'en' }) {
+export function SubTabs({ number, login, tab, setTab, client, restId, tableNumber = '', items = [], orders = [], loadAll, t = {}, lang = 'en' }) {
   const ui = TAB_UI[lang] || TAB_UI.en;
   const [catFilter, setCatFilter] = useState('all');
   const [dishModal, setDishModal] = useState(null);
@@ -150,7 +160,11 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
 
   const activeRestId = restId || client?.restaurant_id;
   const words=orderLabels[lang];
-  const mode=tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
+  const [guestPickup,setGuestPickup]=useState(false);
+  const [pickupTime,setPickupTime]=useState('');
+  const pickup=tab==='takeaway'||(!client && guestPickup);
+  const labels=service[lang];
+  const mode=pickup?labels[0]+' · '+labels[1]:tableNumber?ui.tableLabel+' #'+tableNumber:words[0];
   const [review,setReview]=useState(false);
   const cartLines=React.useRef(null);
   const [sent,setSent]=useState(null);
@@ -176,7 +190,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
     if(!Object.keys(cart).length)setReview(false);
     if(!review && cartLines.current)cartLines.current.scrollTop=cartLines.current.scrollHeight;
   },[cart,review]);
-  const canOrder=Boolean(client || tableNumber);
+  const canOrder=Boolean(client || (!pickup && tableNumber));
 
   const updateCart = (item, delta) => {
     if(sendingOrder) return;
@@ -213,7 +227,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
     busy.current=true;
     setSendingOrder(true);
     try {
-      const row={restaurant_id:activeRestId,table_number:tableNumber||null,lines,notes};
+      const row={restaurant_id:activeRestId,table_number:pickup?null:tableNumber||null,service:pickup?'takeaway':'standard',lines,notes};
       const key=JSON.stringify([client?.qr_code,single,row]);
       if(!pending.current.has(key)) pending.current.set(key,crypto.randomUUID());
       const {data,error}=await supabase.from('orders').insert([{...row,request_id:pending.current.get(key)}]);
@@ -223,6 +237,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
       else {
         setCart({});
         setOrderNotes('');
+        setPickupTime('');
       }
       if(single)alert(ui.ordered);
       else if(client)setRecent([data,...orders.filter(o=>o.id!==data.id)]);
@@ -234,7 +249,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
       setSendingOrder(false);
     }
   };
-  const sendTableCartOrder = () => submitOrder(cartList.map(({id,qty})=>({id,qty})),orderNotes.trim(),false);
+  const sendTableCartOrder = () => submitOrder(cartList.map(({id,qty})=>({id,qty})),[pickup&&pickupTime?'🕐 '+pickupTime:'',orderNotes.trim()].filter(Boolean).join(' · '),false);
   const placeSingleOrder = item => submitOrder([{id:item.id,qty:1}],'',true);
   const redeemBonus = async (b) => {
     const req = Number(b.points_required || 0);
@@ -256,7 +271,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
 
   const offers = items.filter((i) => i.category === 'offer');
   const bonuses = items.filter((i) => i.category === 'bonus');
-  const menuList = items.filter((i) => !['offer', 'bonus', 'lunch_today'].includes(i.category));
+  const menuList = items.filter(i=>pickup?i.category==='takeaway':!['offer','bonus','lunch_today','takeaway'].includes(i.category));
   const orderedCats = Object.keys(MENU_CATS).filter((k) => menuList.some((m) => m.category === k));
   const shownMenu = catFilter === 'all' ? menuList : menuList.filter((m) => m.category === catFilter);
 
@@ -300,15 +315,19 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
           </div>
         ))
       )}
-      {tab==='menu' && canOrder && <strong className="menu-mode">{mode}</strong>}
+      {['menu','takeaway','orders'].includes(tab) && <VipContact number={number} lang={lang}/>}
+      {!client && !cartCount && items.some(i=>i.category==='takeaway') && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:labels[0]}</button>}
+      {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
+      {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
+      {pickup&&!client && <><small>{labels[4]}</small>{React.cloneElement(login,{'data-pickup':'true'})}</>}
       {tab==='menu' && sent && <article role="status" className="card-box order-ticket">
         <strong>{ui.ordered} · {mode}</strong>
         <ul>{dishLines(orderBody(sent)).map((line,i)=><li key={i}>{line}</li>)}</ul>
         <b>{formatPrice(sent.price,lang)}</b>
       </article>}
-      {tab === 'menu' && (
+      {(tab === 'menu'||pickup) && (
         <>
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+          {!pickup && <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
             <button
               type="button"
               className={catFilter === 'all' ? 'btn-dark' : 'bar-btn c-sage-light'}
@@ -328,9 +347,9 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                 {MENU_CATS[k][lang] || MENU_CATS[k].en}
               </button>
             ))}
-          </div>
+          </div>}
 
-          {shownMenu.length === 0 ? <div className="card-box">{ui.empty}</div> :
+          {shownMenu.length === 0 ? <div className="card-box">{pickup?labels[2]:ui.empty}</div> :
             shownMenu.map((it) => {
               const qty = cart[it.id]?.qty || 0;
               return (
@@ -344,7 +363,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                     />
                   )}
                   <div onClick={() => setDishModal(it)} style={{ flex: 1, cursor: 'pointer' }}>
-                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{MENU_CATS[it.category]?.[lang] || it.category}</small>
+                    <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?labels[0]:MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
                     {it.description && <div style={{ fontSize: 12, opacity: 0.75 }}>{it.description}</div>}
                     <strong style={{ color: '#C06C52', fontSize: 14, display: 'inline-block', marginTop: 4 }}>{formatPrice(it.price,lang)}</strong>
@@ -399,9 +418,9 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
                 ))}
               </div>
               {review && <>
-                {!tableNumber && <small>{words[5]}</small>}
+                {pickup?<label>{labels[5]}<input type="time" value={pickupTime} disabled={sendingOrder} onChange={e=>setPickupTime(e.target.value)}/></label>:!tableNumber && <small>{words[5]}</small>}
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}
-                  disabled={sendingOrder} maxLength={500} value={orderNotes}
+                  disabled={sendingOrder} maxLength={pickup?480:500} value={orderNotes}
                   onChange={e=>setOrderNotes(e.target.value)}/>
                 <button type="button" disabled={sendingOrder} onClick={sendTableCartOrder} className="btn-qr">
                   <Send size={16}/> {ui.sendOrder} · {formatPrice(cartTotal,lang)}
@@ -451,7 +470,7 @@ export function SubTabs({ tab, setTab, client, restId, tableNumber = '', items =
           const table=extractOrderTable(o);
           return <article key={o.id} className="card-box stack order-ticket">
             <div className="row-between">
-              <strong>{table?ui.tableLabel+' #'+table:words[0]}</strong>
+              <strong>{table?ui.tableLabel+' #'+table:isTakeaway(o)?labels[0]:words[0]}</strong>
               <span className="pill-pts" role="status">{({Pending:words[6],Completed:words[7],Archived:words[4],'Active at Cashier':t.activeCash})[o.status]||o.status}</span>
             </div>
             <small>{orderTime(o.created_at,lang,true)}</small>

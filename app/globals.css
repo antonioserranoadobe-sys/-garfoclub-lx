@@ -176,3 +176,9 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .order-ticket ul{list-style:none}
 .order-ticket li{padding:9px 0;border-bottom:1px solid #dfe7df}
 .order-ticket .row-between{gap:8px;flex-wrap:wrap}
+
+.vip-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vip-actions .tile{min-width:0;overflow-wrap:anywhere}
+.vip-actions .tile:last-child:nth-child(3n+2){grid-column:span 2}
+.vip-actions .tile:last-child:nth-child(3n+1){grid-column:span 3}
+.live-cart input[type=time]{width:100%;min-width:0;appearance:none;min-height:44px}

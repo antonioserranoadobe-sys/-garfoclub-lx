@@ -185,7 +185,7 @@ const sortOrderLinesByCountry = (rawTitle, countryCode) => {
   return [...lines].sort((a, b) => getCourseRank(a, countryCode) - getCourseRank(b, countryCode)).join('\n');
 };
 
-import {extractOrderTable,orderBody,dishLines,orderLabels} from './orderView.mjs';
+import {extractOrderTable,orderBody,dishLines,orderLabels,service,isTakeaway} from './orderView.mjs';
 
 const playOrderBell = () => {
   try {
@@ -656,7 +656,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
               return (
                 <div key={o.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, alignItems: 'flex-start' }}>
                   <div style={{ fontSize: 13, flex: 1 }}>
-                    {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{orderLabels[lang][0]}</small>}
+                    {tableTag ? <span style={{ display: 'inline-block', background: '#C06C52', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 6, marginRight: 6 }}>🪑 {tableTag}</span> : <small style={{display:"block"}}>{isTakeaway(o)?service[lang][0]:orderLabels[lang][0]}</small>}
                     <strong style={{ whiteSpace: 'pre-line' }}>{sortedTitle}</strong>
                     <div style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{o.client_name || ""} • {orderTime(o.created_at,lang)}</div>
                   </div>

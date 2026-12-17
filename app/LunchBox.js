@@ -131,7 +131,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
               {drinks.map(d => <button key={d} onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button>)}
             </div>
           </div>
-          <button onClick={() => onOrderLunch(`Executivo: ${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
+          <button onClick={() => onOrderLunch(`${selS} + ${selM} + ${selD}`, stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
             <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
           </button>
         </div>

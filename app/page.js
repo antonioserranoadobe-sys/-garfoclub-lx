@@ -121,11 +121,17 @@ function GarfoClubAppContent() {
   useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
   const [installReady,setInstallReady]=useState(false);
   const installId=role==='client'?restaurant.id:null;
-  const installName=installId && restaurant.white?restaurant.name:'TheYep';
+  const business=role==='merchant'||role==='partner';
+  const [businessLaunch,setBusinessLaunch]=useState(false);
+  const installName=business?'TheYep PRO':installId && restaurant.white?restaurant.name:'TheYep';
   useEffect(()=>{
     if(!installReady)return;
     document.title=installName;
-    const query=installId?'?r='+encodeURIComponent(installId):'';
+    const appleTitle=document.createElement('meta');
+    appleTitle.name='apple-mobile-web-app-title';
+    appleTitle.content=installName;
+    document.head.appendChild(appleTitle);
+    const query=business?'?business=1':installId?'?r='+encodeURIComponent(installId):'';
     const icon=document.querySelector('link[rel="apple-touch-icon"]');
     const original=icon?.href;
     if(icon) icon.href='/api/manifest/icon?size=180'+(installId && restaurant.logo?'&r='+encodeURIComponent(installId):'');
@@ -133,8 +139,8 @@ function GarfoClubAppContent() {
     manifest.rel='manifest';
     manifest.href='/api/manifest'+query;
     document.head.appendChild(manifest);
-    return ()=>{if(icon) icon.href=original;manifest.remove()};
-  },[installReady,installId,installName,restaurant.logo]);
+    return ()=>{if(icon) icon.href=original;manifest.remove();appleTitle.remove()};
+  },[business,installReady,installId,installName,restaurant.logo]);
   const changeLang = (newLang) => {
     setLang(newLang);
     safeStorage.set('garfo_lang', newLang);
@@ -223,6 +229,17 @@ function GarfoClubAppContent() {
 
       const explicit=route.screen==='guest';
       guestPreview.current=explicit && (isMerchant==='1' || deviceRole==='restaurant');
+      // A Home Screen launch may have a separate storage context on iOS.
+      if(route.screen==='resume' && params.get('business')==='1'){
+        setBusinessLaunch(true);
+        const {data}=await action('session');
+        if(data?.role!=='merchant')return askPin(isMerchant==='1'?savedRestId:'');
+        setRestId(data.rest);
+        setRole('merchant');
+        setTab('home');
+        await loadAll(null,data.rest);
+        return;
+      }
       if (!explicit && isMerchant === '1' && savedRestId) {
         const {data}=await action('session');
         if(data?.role!=='merchant' || data.rest!==savedRestId) {
@@ -446,7 +463,7 @@ function GarfoClubAppContent() {
       {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
       <main>
         {role === 'partner' && (
-          <PartnerPortal key={staffTarget} target={staffTarget}
+          <PartnerPortal loginFirst={businessLaunch} key={staffTarget} target={staffTarget}
             lang={lang}
             onLoginSuccess={(id, name) => {
               guestPreview.current=false;
@@ -462,7 +479,7 @@ function GarfoClubAppContent() {
               if (name) safeStorage.set('garfo_rest_name', name);
               setRestId(id);
               setRestName(name || '');
-              window.history.replaceState(window.history.state,'','/');
+              window.history.replaceState(window.history.state,'','/?business=1');
               setRole('merchant');
               setTab('home');
               loadAll(null, id);
@@ -727,7 +744,7 @@ function GarfoClubAppContent() {
         {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
           <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>
-      {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner lang={lang}/></div>}
+      {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner name={installName} lang={lang}/></div>}
       {role==='merchant' && <BusinessNav lang={lang} tab={tab} setTab={setTab}/>}
     </div>
   );

@@ -5,12 +5,13 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export async function identity(params) {
+  if(params.get('business')==='1') return {path:'/?business=1',name:'TheYep PRO'};
   if(!params.has('r')) return {path:'/',name:'TheYep'};
   const id=field(params.get('r'));
   if(!/^[a-zA-Z0-9_-]+$/.test(id)) throw Error('Invalid restaurant');
   const [row]=await db('restaurants','GET',{id:'eq.'+id,select:'id,name,color,logo,plan,created_at,paid_until'});
   const brand=publicRestaurant(row);
-  return {...brand,path:'/r/'+id,name:brand.white?brand.name:'TheYep · '+brand.name};
+  return {...brand,path:'/r/'+id,name:brand.white?brand.name:'TheYep'};
 }
 
 export async function renderLogo(logo,size){

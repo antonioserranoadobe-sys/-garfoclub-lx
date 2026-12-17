@@ -92,8 +92,8 @@ const PT_TEXT = {
     gateErr: 'Nieprawidłowy numer WhatsApp lub hasło!', gateOwner: 'Właściciel restauracji? Zaloguj się tutaj'
   }
 };
-export function PartnerPortal({ target='', lang = 'en', onLoginSuccess }) {
-  const [tab, setTab] = useState(target?'login':'register');
+export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLoginSuccess }) {
+  const [tab, setTab] = useState(target||loginFirst?'login':'register');
   const [contact, setContact] = useState('');
   const [venueName,setVenueName]=useState('');
   React.useEffect(()=>{

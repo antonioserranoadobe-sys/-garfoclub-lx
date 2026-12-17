@@ -47,6 +47,13 @@ with sync_playwright() as pw:
  page.set_default_timeout(7000)
  page.evaluate("()=>localStorage.setItem('garfo_lang','it')")
  base=sys.argv[1]
+ def home(name,query):
+  page.locator('link[rel=manifest][href="/api/manifest?'+query+'"]').wait_for(state='attached',timeout=8000)
+  assert page.title()==name
+  assert page.locator('meta[name=apple-mobile-web-app-title]').get_attribute('content')==name
+ page.goto(base+'/?business=1')
+ page.locator('input[autocomplete=current-password]').wait_for()
+ home('TheYep PRO','business=1')
  assert base.startswith('http://127.0.0.1:')
  signup={'table':'restaurants','method':'POST','body':[{'id':'reset-ui','name':'UI','owner_contact':'+351900000004','owner_email':'test@example.test','staff_pin':old}]}
  assert page.request.post(base+'/api/db',data=signup).ok
@@ -72,6 +79,9 @@ with sync_playwright() as pw:
  page.get_by_text('Cambia password',exact=True).click()
  page.get_by_text('Password cambiata.',exact=False).wait_for()
  login(new)
+ page.goto(base+'/?business=1')
+ page.locator('[data-section=qr]').wait_for()
+ home('TheYep PRO','business=1')
  assert not errors,errors
  print('OK merchant recovery UI')
  # Keep the authenticated browser and scan the actual rendered codes.
@@ -106,6 +116,7 @@ with sync_playwright() as pw:
   if 'wl-demo' in link:
    page.get_by_text('Pasta',exact=True).first.wait_for()
    assert bool(page.locator('main button.btn-dark svg.lucide-plus').count())==('tavolo' in link)
+  if link==social: home('TheYep','r=reset-ui')
   if link==table:
    assert '#7' in page.locator('header').inner_text()
   if link==social:

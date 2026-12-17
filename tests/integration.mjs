@@ -230,7 +230,14 @@ await localStack(async (base,dropNextOrderReply)=>{
  await testReset('merchant',pin,p=>({action:'partner_login',contact:id,target:id,pin:p}));
  await insert('restaurants',{id:'demo-pro',plan:'pro',name:'Bistro',owner_email:'pro@example.test',owner_contact:'+351900000002',staff_pin:randomUUID()});
  const pro=await (await fetch(base+'/api/manifest?r=demo-pro')).json();
- assert.equal(pro.name,'TheYep · Bistro');
+ assert.equal(pro.name,'TheYep');
+ assert.equal(pro.short_name,'TheYep');
+ const business=await (await fetch(base+'/api/manifest?business=1')).json();
+ assert.equal(business.name,'TheYep PRO');
+ assert.equal(business.short_name,business.name);
+ assert.equal(business.start_url,'/?business=1');
+ assert.equal(business.id,business.start_url);
+ assert.deepEqual(business.icons,generic.icons);
  assert.equal(pro.start_url,'/r/demo-pro');
  assert.deepEqual(pro.icons,generic.icons);
  await api({action:'branding',logo:null,color:'#234567'},400);

@@ -9,6 +9,7 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  async function api(input,expected=200){
   const res=await fetch(base+'/api/db',{method:'POST',headers:{'Content-Type':'application/json',origin:base,cookie,'x-real-ip':testIp},body:JSON.stringify(input)});
   if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
+  if(expected===429) assert.equal(res.headers.get('retry-after'),'300');
   const json=await res.json();
   assert.equal(res.status,expected,input.action||input.table);
   return json.data;
@@ -372,6 +373,19 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  await api(rotate);
  assert.equal((await pg.query("update restaurants set session_version=session_version+1 where id='team-test' returning team_digest")).rows[0].team_digest,null);
  console.log('OK cashier permissions, isolation, credential rotation, revocation and reset');
+ testIp='192.0.2.3';
+ const demoPin=randomUUID();
+ await insert('restaurants',{id:'limit-demo',name:'Limit Demo',owner_email:'limit@example.test',owner_contact:'+351900009988',staff_pin:demoPin});
+ const demoLogin={action:'partner_login',pin:demoPin};
+ for(let i=0;i<6;i++){
+   await api({...demoLogin,contact:'limit-demo',target:'limit-demo'});
+   await api({...demoLogin,contact:'limit@example.test'});
+ }
+ testIp='192.0.2.4';
+ await api({...demoLogin,contact:'Limit Demo'},429);
+ await pg.exec("update request_windows set starts=now()-interval '6 minutes'");
+ await api({...demoLogin,contact:'Limit Demo'});
+ console.log('OK shared sign-in limit across aliases and IPs, expiry and retry');
  if(process.env.TEST_MOBILE==='1'){
    const child=spawn('python3',['tests/mobile.py',base],{stdio:'inherit'});
    assert.equal((await once(child,'exit'))[0],0);

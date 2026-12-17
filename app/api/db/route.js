@@ -16,7 +16,7 @@ import { COURSE_TAG_MAP } from '../../courses.mjs';
 
 const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at,wa_consent,wa_personalized';
 const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo,public_whatsapp';
-const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status});
+const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status,headers:{'Cache-Control':'private, no-store',...(status===429?{'Retry-After':'300'}:{})}});
 const reply = data => NextResponse.json({data,error:null},{headers:{'Cache-Control':'private, no-store'}});
 const eq = value => 'eq.'+field(value);
 const phone = value => {
@@ -61,7 +61,14 @@ async function login(input) {
     :
     await db(table,'GET',{phone:eq(contact),select:clientCols+',password,session_version',limit:5,
       ...(input.rest?{restaurant_id:eq(input.rest)}:{})});
+  let limited=false;
   for(const candidate of candidates) {
+    // All login aliases share a ceiling. Never skip to a different venue on a targeted request.
+    const bucket=mac(JSON.stringify(['account-login',table,candidate.id]));
+    if(!await rpc('take_slot',{k:bucket,maximum:12})){
+      limited=true;
+      continue;
+    }
     const [row]=merchant ? await db(table,'GET',{id:eq(candidate.id),select:'id,name,staff_pin,session_version,team_digest,team_version'}) : [candidate];
     if(!row)continue;
     if(merchant && input.target && row.team_digest && await matches(teamKey(row.id,secret),row.team_digest)){
@@ -78,7 +85,7 @@ async function login(input) {
     delete row.session_version;
     return session(merchant?{id:row.id,name:row.name}:row,merchant?{role:'merchant',access:'owner',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id},input.remember===true);
   }
-  return fail(401);
+  return fail(limited?429:401);
 }
 async function register(table,row) {
   const merchant=table==='restaurants';
@@ -296,6 +303,7 @@ export async function POST(req) {
     if(!input || typeof input!=='object' || Array.isArray(input))return fail(400);
     area=operation(input);
     const {action,table,method,query,body,single}=input;
+    check(action==null || typeof action==='string');
     if(action==='logout') return session(null,null);
     mac('config');
     const byMail=['request_email_reset','finish_email_reset'].includes(action);

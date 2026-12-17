@@ -1,4 +1,5 @@
 'use client';
+import {accessText,sessionChanged} from './sessionGuard.mjs';
 import {signupError} from './vipSignup.mjs';
 import VipPrivacy from './VipPrivacy';
 import {Marketing} from './Marketing';
@@ -143,6 +144,32 @@ function GarfoClubAppContent() {
     document.head.appendChild(manifest);
     return ()=>{if(icon) icon.href=original;manifest.remove();appleTitle.remove()};
   },[business,installReady,installId,installName,restaurant.logo]);
+  const [locked,setLocked]=useState(false);
+  const access=restaurant.id===restId?restaurant.access:null;
+  useEffect(()=>{
+    if(locked || !restId || !(role==='merchant'?access:role==='client' && client?.qr_code))return;
+    const expected={role,rest:restId,access,qr:client?.qr_code};
+    let disposed=false,busy=false;
+    const refresh=async()=>{
+      if(disposed || busy || document.hidden)return;
+      busy=true;
+      try{
+        const result=await action('session');
+        if(!disposed && sessionChanged(expected,result))setLocked(true);
+      }finally{busy=false}
+    };
+    const timer=setInterval(refresh,access==='team'?10000:30000);
+    window.addEventListener('pageshow',refresh);
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      disposed=true;
+      clearInterval(timer);
+      window.removeEventListener('pageshow',refresh);
+      window.removeEventListener('focus',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[role,access,restId,client?.qr_code,locked]);
   const changeLang = (newLang) => {
     setLang(newLang);
     safeStorage.set('garfo_lang', newLang);
@@ -410,6 +437,13 @@ function GarfoClubAppContent() {
     !client &&
     hasValidQr &&
     showVipForm;
+
+  if(locked)return <main className="card-box stack" data-session-ended="">
+    <p role="alert">{accessText(lang,'ended')}</p>
+    <button className="btn-qr" onClick={()=>window.location.replace(
+      '/?r='+encodeURIComponent(restId)+(role==='merchant'?'&staff=1':'')
+    )}>{copy[lang][7]}</button>
+  </main>;
 
   return (
     <div className={role==="merchant"?"app-shell business":"app-shell"} style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>

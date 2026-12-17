@@ -159,6 +159,11 @@ with sync_playwright() as pw:
  page.locator('[data-team] [value=revoke]').click()
  page.locator('[data-team] [value=revoke]').wait_for(state='detached')
  assert team.request.post(base+'/api/db',data={'action':'session'}).json()['data'] is None
+ team.bring_to_front()
+ team.locator('[data-session-ended]').wait_for(timeout=16000)
+ assert not team.locator('.business').count()
+ team.locator('[data-session-ended] button').click()
+ team.locator('input[autocomplete=current-password]').wait_for()
  team.close()
  print('OK mobile cashier QR, limited navigation and live revocation')
  page.locator('button[data-section=wa]').click()

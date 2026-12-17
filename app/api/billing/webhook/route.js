@@ -1,3 +1,4 @@
+import {incident} from '../../operations.mjs';
 import {receiveEvent,provider,testConfig} from '../service.mjs';
 import {db} from '../../db/store.mjs';
 export async function POST(req){
@@ -11,5 +12,5 @@ export async function POST(req){
  try{
    await receiveEvent(event,stripe,db,config);
    return new Response(null,{status:204});
- }catch{return new Response(null,{status:503})}
+ }catch{incident('billing_webhook');return new Response(null,{status:503})}
 }

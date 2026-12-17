@@ -166,16 +166,14 @@ async function sendResendEmail({ to, subject, html }) {
   const res = await fetch(RESEND_URL, {
     method: 'POST',
     signal: AbortSignal.timeout(6000),
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
   });
-  const data = await res.json();
-  if (!res.ok) {
-  }
-  return { ok: res.ok, status: res.status, data };
+  return { ok: res.ok, status: res.status };
 }
 export async function welcome(body) {
     if (!process.env.APP_ORIGIN || !FROM_EMAIL) return false;

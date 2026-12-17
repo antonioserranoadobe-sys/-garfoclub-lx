@@ -1,3 +1,4 @@
+import {incident,operation} from '../operations.mjs';
 import {trialEnd,membership,canCampaign} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
 import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
@@ -112,6 +113,7 @@ async function register(table,row) {
   }
   if(merchant && testConfig()?.portal)data.billingTest=true;
   data.emailSent=await welcome({...notice,to,lang:row.lang}).catch(()=>false);
+  if(!data.emailSent)incident('welcome_email');
   return session(merchant?[data]:data,user);
 }
 
@@ -283,6 +285,7 @@ async function recovery(input,user){
 }
 
 export async function POST(req) {
+  let area='database';
   try {
     check(req.headers.get('content-type')?.split(';')[0]==='application/json');
     const origin=req.headers.get('origin');
@@ -290,6 +293,8 @@ export async function POST(req) {
     const raw=await req.text();
     check(raw.length<150000);
     const input=JSON.parse(raw);
+    if(!input || typeof input!=='object' || Array.isArray(input))return fail(400);
+    area=operation(input);
     const {action,table,method,query,body,single}=input;
     if(action==='logout') return session(null,null);
     mac('config');
@@ -492,6 +497,8 @@ export async function POST(req) {
     });
     return reply(single?rows[0]||null:rows);
   } catch(e) {
-    return fail(e instanceof RangeError || e instanceof SyntaxError?400:503);
+    if(e instanceof RangeError || e instanceof SyntaxError)return fail(400);
+    incident(area);
+    return fail(503);
   }
 }

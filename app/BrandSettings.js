@@ -1,5 +1,5 @@
 'use client';
-import {planLabels} from './plans.mjs';
+import {planLabels,planBenefits} from './plans.mjs';
 import {useState} from 'react';
 import {billingLabels} from './billingLabels.mjs';
 import {orderTime} from './format.mjs';
@@ -62,6 +62,12 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     </div>
     {!free && <small>{words[5]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>}
     {!free && !restaurant.paid && <small>{planLabels(lang)[1]}</small>}
+    <details>
+      <summary>TheYep Free · PRO · White Label</summary>
+      {planBenefits(lang).map((text,index)=><p key={index}>
+        <strong>{['Free','PRO','White Label'][index]}</strong> · {index===1?'Free + ':index===2?'PRO + ':''}{text}
+      </p>)}
+    </details>
     {restaurant.billingTest && <button type="button" className="btn-dark" disabled={busy} onClick={billing}>{labels[2]}</button>}
     {restaurant.billingTest && <>
       <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={checkRenewal}>{text.summary}</button>

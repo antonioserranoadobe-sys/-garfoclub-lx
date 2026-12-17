@@ -78,7 +78,7 @@ export async function localStack(run,mailbox){
     if(String(chunk).includes('Ready in'))break;
   }
   assert.ok(base,'Next.js build required');
-  await run(base,()=>{dropOrderReply=true});
+  await run(base,()=>{dropOrderReply=true},pg);
   assert.equal(dropOrderReply,false);
  }finally{
   app?.kill();

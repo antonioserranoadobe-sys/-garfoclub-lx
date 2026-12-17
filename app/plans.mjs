@@ -24,3 +24,18 @@ const labels={
  pl:['Bezpłatny','Bez subskrypcji po okresie próbnym pozostaje bezpłatny plan. Bez automatycznych opłat.']
 };
 export const planLabels = lang=>Object.hasOwn(labels,lang)?labels[lang]:labels.en;
+
+export function canCampaign(tier){
+  return tier==='pro' || tier==='whitelabel';
+}
+
+const benefits={
+ it:['Menu, QR, ordini, Carta VIP, chat e contatto WhatsApp','Campagne WhatsApp per gruppi di clienti e compleanni','Logo e colori del ristorante'],
+ pt:['Menu, QR, pedidos, cartão VIP, chat e contacto por WhatsApp','Campanhas de WhatsApp por segmento e aniversário','Logótipo e cores do restaurante'],
+ en:['Menu, QR codes, orders, VIP card, chat and WhatsApp contact','WhatsApp campaigns by customer group and birthday','Restaurant logo and colours'],
+ es:['Menú, QR, pedidos, tarjeta VIP, chat y contacto por WhatsApp','Campañas de WhatsApp por segmento y cumpleaños','Logotipo y colores del restaurante'],
+ fr:['Menu, QR codes, commandes, carte VIP, chat et contact WhatsApp','Campagnes WhatsApp par groupe et anniversaire','Logo et couleurs du restaurant'],
+ de:['Speisekarte, QR-Codes, Bestellungen, VIP-Karte, Chat und WhatsApp-Kontakt','WhatsApp-Kampagnen für Kundengruppen und Geburtstage','Logo und Farben des Restaurants'],
+ pl:['Menu, kody QR, zamówienia, karta VIP, czat i kontakt przez WhatsApp','Kampanie WhatsApp dla grup klientów i okazji urodzinowych','Logo i kolory restauracji']
+};
+export const planBenefits=lang=>Object.hasOwn(benefits,lang)?benefits[lang]:benefits.en;

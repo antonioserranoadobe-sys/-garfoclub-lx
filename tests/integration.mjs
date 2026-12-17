@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {localStack} from './local-stack.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-await localStack(async (base,dropNextOrderReply)=>{
+await localStack(async (base,dropNextOrderReply,pg)=>{
  let cookie='';
  async function api(input,expected=200){
   const res=await fetch(base+'/api/db',{method:'POST',headers:{'Content-Type':'application/json',origin:base,cookie},body:JSON.stringify(input)});
@@ -134,6 +134,20 @@ await localStack(async (base,dropNextOrderReply)=>{
  await api({...choice,key:'wa_personalized'});
  cookie=merchantSession;
  assert.equal((await api({...recipient,personalized:true})).phone,phone);
+ const venue={table:'restaurants',method:'GET',query:'?id=eq.'+id,single:true};
+ assert.equal((await api(venue)).tier,'whitelabel');
+ await pg.query("update restaurants set created_at=now()-interval '31 days' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'free');
+ await api({...recipient,tier:'pro'},403);
+ await api({...recipient,personalized:true},403);
+ await api({action:'branding',logo:null,color:'#234567'},400);
+ assert.equal((await api(contact)).number,'351900000001');
+ await api({...contact,number:''});
+ await pg.query("update restaurants set plan='pro',paid_until=now()+interval '1 day' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'pro');
+ assert.equal((await api(recipient)).phone,phone);
+ await api({action:'branding',logo:null,color:'#234567'},400);
+ await pg.query("update restaurants set plan='whitelabel',paid_until=null,created_at=now() where id=$1",[id]);
  cookie=vipSession;
  assert.equal((await api({...choice,value:false})).wa_personalized,false);
  cookie=merchantSession;

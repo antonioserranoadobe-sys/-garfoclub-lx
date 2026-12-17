@@ -1,4 +1,4 @@
-import {trialEnd,membership} from '../../plans.mjs';
+import {trialEnd,membership,canCampaign} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
 import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
@@ -321,6 +321,8 @@ export async function POST(req) {
     }
     if(action==='wa_recipient'){
       check(user?.role==='merchant' && user.rest===input.rest && typeof input.personalized==='boolean');
+      const [venue]=await db('restaurants','GET',{id:eq(user.rest),select:'plan,created_at,paid_until'});
+      if(!venue || !canCampaign(membership(venue).tier))return fail(403);
       const [recipient]=await db('clients','GET',{restaurant_id:eq(user.rest),id:eq(input.id),wa_consent:'eq.true',
         ...(input.personalized?{wa_personalized:'eq.true'}:{}),select:'phone'});
       return recipient?reply(recipient):fail(409);

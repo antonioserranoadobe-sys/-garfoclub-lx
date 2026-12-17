@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
 import { T } from './lang';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
+import {canCampaign,planBenefits} from './plans.mjs';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import {promotionText} from './Marketing';
@@ -618,8 +619,13 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const {tableUrl,staffUrl}=restaurantLinks(process.env.THEYEP_PUBLIC_ORIGIN || (typeof window==='undefined'?'https://localhost':window.location.origin),restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
+  const campaignsEnabled=restaurant.id===restId && canCampaign(restaurant.tier) && Date.parse(restaurant.until)>Date.now();
   async function campaign(client,message){
     const {data}=await action('wa_recipient',{rest:restId,id:client.id,personalized:segFilter!=='ALL'});
+    if(!data?.phone && Date.parse(restaurant.until)<=Date.now()){
+      onBrand({...restaurant,tier:'free',white:false});
+      return;
+    }
     if(!data?.phone){loadClients();return alert(promotionText[lang][4])}
     openWa(data.phone,message,t.invalidWa);
   }
@@ -739,7 +745,13 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>
 
       {section==='wa' && restaurant.id===restId && <VipSettings key={restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>}
-      {section==='wa' && <div className="card-box stack">
+      {section==='wa' && restaurant.id===restId && restaurant.tier && !campaignsEnabled &&
+        <section className="card-box stack" id="whatsapp">
+          <strong>TheYep PRO · White Label</strong>
+          <span>{planBenefits(lang)[1]}</span>
+          <small>TheYep Free · {planBenefits(lang)[0]}</small>
+        </section>}
+      {section==='wa' && campaignsEnabled && <div className="card-box stack">
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <small>{promotionText[lang][5]}</small>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>

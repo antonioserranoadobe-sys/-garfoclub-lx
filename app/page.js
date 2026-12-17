@@ -1,5 +1,6 @@
 'use client';
 import {signupError} from './vipSignup.mjs';
+import {Marketing} from './Marketing';
 import Recovery from './Recovery';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor,darkBrand} from './labels.mjs';
@@ -741,6 +742,8 @@ function GarfoClubAppContent() {
             lang={lang}
           />
         )}
+        {['home','card'].includes(tab) && role==='client' && client &&
+          <Marketing key={client.id} client={client} setClient={setClient} lang={lang}/>}
         {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
           <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>

@@ -7,7 +7,8 @@ import { T } from './lang';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
-import { supabase } from './db';
+import {promotionText} from './Marketing';
+import { supabase, action } from './db';
 import { QrScanner } from './Scanner';
 import { MerchantForms, ChatBox } from './MerchantExtra';
 
@@ -617,7 +618,12 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const {tableUrl,staffUrl}=restaurantLinks(process.env.THEYEP_PUBLIC_ORIGIN || (typeof window==='undefined'?'https://localhost':window.location.origin),restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
-  const filtered = clients.filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).some(value=>preferenceKey(value)===segFilter));
+  async function campaign(client,message){
+    const {data}=await action('wa_recipient',{rest:restId,id:client.id,personalized:segFilter!=='ALL'});
+    if(!data?.phone){loadClients();return alert(promotionText[lang][4])}
+    openWa(data.phone,message,t.invalidWa);
+  }
+  const filtered = clients.filter(c=>c.restaurant_id===restId && c.wa_consent && (segFilter==='ALL'||c.wa_personalized)).filter(c => segFilter === 'BDAY' ? (c.birth_date && c.birth_date.slice(5, 10) === todayMD) : segFilter === 'ALL' ? true : (c.segments || []).some(value=>preferenceKey(value)===segFilter));
 
   const matching=clients.filter(c=>[c.full_name,c.phone,c.qr_code].some(v=>String(v||'').toLocaleLowerCase(lang).includes(search.trim().toLocaleLowerCase(lang))));
   const titles={orders:label.dashboard,menu:label.menu,clients:label.clients,wa:'WhatsApp',qr:'QR'};
@@ -735,6 +741,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       {section==='wa' && restaurant.id===restId && <VipSettings key={restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>}
       {section==='wa' && <div className="card-box stack">
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
+        <small>{promotionText[lang][5]}</small>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>
           <option value="ALL">{t.allClients}</option><option value="BDAY">{t.bdayToday}</option>
           {preferences.map(([key,label,icon])=><option key={key} value={key}>{icon} {(T[lang]||T.en)[label]}</option>)}
@@ -747,7 +754,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
           return (
             <div key={c.id} className="row-between" style={{ borderTop: '1px solid #eee', paddingTop: 8, gap: 8, flexWrap:'wrap' }}>
               <span style={{ fontSize: 13, overflowWrap:'anywhere' }}><strong>{c.full_name}</strong>{interests && ' ('+interests+')'}</span>
-              <button type="button" onClick={() => openWa(c.phone, finalMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
+              <button type="button" onClick={() => campaign(c, finalMsg)} style={{ background: '#116443', color: '#fff', padding: '7px 12px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer' }}>{t.sendWaBtn}</button>
             </div>
           );
         })}

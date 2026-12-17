@@ -12,7 +12,7 @@ import { check, field, filters, hash, mac, matches, publicRestaurant, scope, sig
 import { welcome } from './welcome.mjs';
 import { COURSE_TAG_MAP } from '../../courses.mjs';
 
-const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at';
+const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at,wa_consent,wa_personalized';
 const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo,public_whatsapp';
 const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status});
 const reply = data => NextResponse.json({data,error:null},{headers:{'Cache-Control':'private, no-store'}});
@@ -290,6 +290,24 @@ export async function POST(req) {
       if(!await rpc('take_slot',{k:mac((sensitive?'auth:':'write:')+ip),maximum:sensitive?30:180})) return fail(429);
     }
     if(['partner_login','client_login'].includes(action)) return await login(input);
+    if(action==='wa_choice'){
+      check(user?.role==='client' && user.rest===input.rest && user.id===input.id);
+      const {key,value,lang}=input;
+      check(['wa_consent','wa_personalized'].includes(key) && typeof value==='boolean' &&
+        ['it','pt','en','fr','de','es','pl'].includes(lang));
+      const q={id:eq(user.id),restaurant_id:eq(user.rest),session_version:eq(String(user.version)),select:'wa_consent,wa_personalized'};
+      if(key==='wa_personalized' && value)q.wa_consent='eq.true';
+      const changes={[key]:value,wa_language:lang};
+      if(key==='wa_consent' && !value)changes.wa_personalized=false;
+      const [saved]=await db('clients','PATCH',q,changes);
+      return saved?reply(saved):fail(409);
+    }
+    if(action==='wa_recipient'){
+      check(user?.role==='merchant' && user.rest===input.rest && typeof input.personalized==='boolean');
+      const [recipient]=await db('clients','GET',{restaurant_id:eq(user.rest),id:eq(input.id),wa_consent:'eq.true',
+        ...(input.personalized?{wa_personalized:'eq.true'}:{}),select:'phone'});
+      return recipient?reply(recipient):fail(409);
+    }
     if(action==='vip') {
       check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
       const table=input.table_number?field(input.table_number,48):'';
@@ -405,6 +423,9 @@ export async function POST(req) {
     if(table==='clients') q.select=clientCols;
     if(table==='restaurants') q.select=restaurantCols;
     let rows=await db(table,method,q,payload);
+    if(table==='clients' && user?.role==='merchant'){
+      rows=rows.map(c=>c.wa_personalized?c:{...c,birth_date:null,segments:[]});
+    }
     if(table==='orders' && user?.role==='client')rows=rows.filter(o=>o.status?.startsWith('CHAT_')||visibleOrder(o));
     if(table==='orders') rows=rows.map(receipt);
     if(table==='restaurants') rows=rows.map(r=>{

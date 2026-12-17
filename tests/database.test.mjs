@@ -62,3 +62,29 @@ test('isolated PostgreSQL migration, privileges, rewards and counters',async()=>
   assert.equal(Number(await scalar("select count(*) from orders where restaurant_id='b'")),0);
  }finally{await pg.close()}
 });
+
+test('WhatsApp consent defaults, restricted audit trail and withdrawal',async()=>{
+ const pg=new PGlite();
+ try{
+  await pg.exec(`
+   create role anon; create role authenticated; create role service_role bypassrls;
+   create table clients(id uuid primary key default gen_random_uuid(),restaurant_id text);
+   insert into clients(restaurant_id) values ('sample');
+   grant select,update on clients to service_role;
+  `);
+  await pg.exec(readFileSync('supabase/migrations/20261217085614_whatsapp_consent.sql','utf8'));
+  const scalar=async sql=>Object.values((await pg.query(sql)).rows[0])[0];
+  assert.equal(await scalar('select wa_consent or wa_personalized from clients'),false);
+  for(const role of ['anon','authenticated','service_role']){
+    assert.equal(await scalar("select has_table_privilege('"+role+"','theyep_privacy.choices','select,update,delete')"),false);
+  }
+  await pg.exec(`set role service_role;
+    update clients set wa_consent=true,wa_language='it';
+    update clients set wa_consent=true;
+    update clients set wa_personalized=true;
+    update clients set wa_consent=false,wa_personalized=false;
+    reset role;`);
+  assert.equal(await scalar("select count(*)::int from theyep_privacy.choices where notice='whatsapp-v1' and language='it'"),3);
+  assert.equal(await scalar('select count(*)::int from theyep_privacy.choices where not promotions and not personalized'),1);
+ }finally{await pg.close()}
+});

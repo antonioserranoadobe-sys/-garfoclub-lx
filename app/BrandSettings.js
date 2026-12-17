@@ -1,4 +1,5 @@
 'use client';
+import SubscriptionCheckout from './SubscriptionCheckout';
 import {planLabels,planBenefits} from './plans.mjs';
 import {useState} from 'react';
 import {billingLabels,billingActions} from './billingLabels.mjs';
@@ -82,7 +83,9 @@ export default function BrandSettings({restaurant,lang,onChange}) {
         {report.periodEnd && <small>{orderTime(report.periodEnd,lang,true)}</small>}
         {renewable && report.renewalPlan && <span>{controls.next} · {plans[report.renewalPlan]}</span>}
         {waiting && <small>{controls.wait}</small>}
-        {((newSubscription && !waiting && !restaurant.paid) || renewable) && <>
+        {newSubscription && !waiting && !restaurant.paid &&
+          <SubscriptionCheckout rest={restaurant.id} lang={lang} plans={plans}/>}
+        {renewable && <>
           <small>{controls.notice}</small>
           {Object.entries(plans).filter(([id])=>id!==report.renewalPlan).map(([id,name])=>
             <button type="button" className="btn-dark" key={id} disabled={busy} onClick={()=>billing(id)}>{name} · Stripe</button>)}

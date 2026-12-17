@@ -247,4 +247,37 @@ with sync_playwright() as pw:
  guest.wait_for_url(base+'/r/reset-ui?r=reset-ui')
  assert guest.request.post(base+'/api/db',data={'action':'session'}).json()['data'] is None
  print('OK mobile VIP file download, deletion confirmation and logout')
+ # Simulate the merchant API on a separate device. Never navigate to a payment provider.
+ shop=b.new_page(viewport={'width':375,'height':812},is_mobile=True,has_touch=True)
+ shop.set_default_timeout(7000)
+ attempts=[]
+ def simulate(route):
+  req=route.request.post_data_json
+  if req.get('table')=='restaurants' and req.get('method')=='POST':
+   data=[{'id':req['body'][0]['id'],'created_at':'2026-12-17T10:00:00Z','billingTest':True}]
+  elif req.get('action')=='billing_options':
+   data={'methods':['card','revolut_pay','paypal'],'monthly':{'pro':790,'whitelabel':1990}}
+  elif req.get('action')=='billing':
+   attempts.append(req['target'])
+   data=None
+  else:
+   data=None
+  route.fulfill(json={'data':data})
+ shop.route('**/api/db',simulate)
+ for idx,plan in enumerate(['pro','whitelabel']):
+  shop.goto(base+'/?pro=1&lang=it')
+  shop.locator('form button[aria-pressed]').nth(idx).click()
+  shop.locator('form input[type=text]').first.fill('Demo')
+  shop.locator('form input[type=email]').fill('demo@example.test')
+  shop.locator('form input[type=tel]').fill('900000001')
+  for field in shop.locator('form input[type=password]').all():
+   field.fill('Demo!Test1234')
+  shop.locator('form button[type=submit]').click()
+  shop.get_by_text('Carta · Revolut Pay · PayPal',exact=True).wait_for()
+  assert 'Klarna' not in shop.locator('body').inner_text()
+  assert shop.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+  shop.get_by_role('button',name='Continua ·').click()
+  shop.locator('small[role=alert]').wait_for()
+  assert attempts[-1]==plan
+ print('OK simulated mobile subscription options for PRO and White Label')
  b.close()

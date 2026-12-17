@@ -1,5 +1,5 @@
 // Read-only preflight. Never print provider responses, credentials or tenant data.
-import {provider,testConfig,checkPortal} from '../app/api/billing/service.mjs';
+import {provider,testConfig,checkPortal,checkoutOptions} from '../app/api/billing/service.mjs';
 import {legalLinks} from '../app/legal.mjs';
 const env=process.env;
 async function check(label,task){
@@ -43,4 +43,11 @@ await check('Stripe sandbox recurring prices and webhook',async()=>{
       (hook.enabled_events.includes('*') || events.every(e=>hook.enabled_events.includes(e))))return true;
   }
   return false;
+});
+
+await check('Stripe test card, Revolut Pay and approved PayPal recurring configuration',async()=>{
+  const config=staging && testConfig();
+  if(!config?.portal)return false;
+  const {methods}=await checkoutOptions(provider(config),config);
+  return ['card','revolut_pay','paypal'].every(method=>methods.includes(method));
 });

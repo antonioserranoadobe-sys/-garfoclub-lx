@@ -344,7 +344,7 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  const info=await api({table:'restaurants',method:'GET',query:'?id=eq.'+rest,single:true});
  assert.equal(info.access,'team');
  for(const key of ['plan','team_digest','team_version','staff_pin','teamEnabled'])assert.equal(info[key],undefined);
- for(const action of ['billing','billing_summary','public_whatsapp','wa_recipient','team_access','issue_code','set_service','set_alcohol','set_origin','set_delivery_rules','branding']){
+ for(const action of ['billing','billing_summary','billing_options','public_whatsapp','wa_recipient','team_access','issue_code','set_service','set_alcohol','set_origin','set_delivery_rules','branding']){
    await api({action,rest,access:'owner'},403);
  }
  for(const method of ['POST','PATCH','DELETE'])await api({table:'items',method},403);

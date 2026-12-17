@@ -4,7 +4,7 @@ import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
 import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
-import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
+import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import {emailReset,vipEmailKey} from './email-reset.mjs';
 import { NextResponse, after } from 'next/server';
@@ -110,6 +110,7 @@ async function register(table,row) {
     user={role:'client',id:data.id,rest,qr:data.qr_code};
     notice={type:'welcome_client',name:data.full_name,restaurantName:restaurant.name,restaurantId:rest};
   }
+  if(merchant && testConfig()?.portal)data.billingTest=true;
   data.emailSent=await welcome({...notice,to,lang:row.lang}).catch(()=>false);
   return session(merchant?[data]:data,user);
 }
@@ -363,11 +364,12 @@ export async function POST(req) {
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
         item:input.item||null,note:input.operation==='lunch'?(table?'[Tavolo '+table+'] ':'')+'Executive · '+field(input.note,800):null}));
     }
-    if(action==='billing'||action==='billing_summary'){
+    if(['billing','billing_summary','billing_options'].includes(action)){
       check(user?.role==='merchant' && input.rest===user.rest);
       const config=testConfig();
       if(!config)return fail(503);
       if(!await rpc('take_slot',{k:mac('billing:'+user.rest),maximum:10}))return fail(429);
+      if(action==='billing_options')return reply(await checkoutOptions(provider(config),config));
       if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest,config));
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang,input.target);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {testConfig,provider,paymentLink,applyInvoice,billingSummary} from '../app/api/billing/service.mjs';
+import {testConfig,provider,paymentLink,applyInvoice,billingSummary,checkoutOptions} from '../app/api/billing/service.mjs';
 import {membership,canCampaign} from '../app/plans.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync} from 'node:fs';
@@ -57,7 +57,7 @@ test('checkout uses trusted prices, keeps original trial and reuses only matchin
  await go('whitelabel');
  assert.equal(calls[1].line_items[0].price,'price_two');
  assert.equal(calls[1].subscription_data.trial_end,Math.ceil(Date.parse(restaurant.created_at)/1000)+30*86400);
- open.push({status:'open',customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{quantity:1,price:{id:'price_one'}}]},url:'open'});
+ open.push({payment_method_types:['card'],payment_method_collection:'always',status:'open',customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{quantity:1,price:{id:'price_one'}}]},url:'open'});
  assert.equal(await go('pro'),'open');
  await assert.rejects(go('whitelabel'));
  await assert.rejects(go('price_forged'));
@@ -236,4 +236,45 @@ test('database rejects stale claims, cross-venue changes and public writes',asyn
    await assert.rejects(pg.query("update billing_test_customers set customer_id='other'"),{code:'42501'});
    assert.equal(Number((await pg.query("select checkout_until from billing_test_customers where restaurant_id='b'")).rows[0].checkout_until),0);
  }finally{await pg.close()}
+});
+
+function wallets(){
+ const f=fixture();
+ const enabled={available:true,display_preference:{value:'on'}};
+ const account={is_default:true,active:true,livemode:false,card:enabled,revolut_pay:enabled,paypal:enabled,klarna:enabled};
+ f.stripe.paymentMethodConfigurations={list:async()=>({data:[account]})};
+ const cfg=testConfig({...env,STRIPE_TEST_PORTAL_CONFIG:'bpc_demo',STRIPE_TEST_REVOLUT_PAY:'enabled',STRIPE_TEST_PAYPAL_RECURRING:'approved'});
+ return {...f,account,cfg,checkout:()=>paymentLink(f.stripe,f.db,cfg,'demo','pt','pro')};
+}
+test('restaurant trial collects a payment method through Checkout with business wallets only',async()=>{
+ const {stripe,cfg,checkout,calls}=wallets();
+ const options=await checkoutOptions(stripe,cfg);
+ assert.deepEqual(options,{methods:['card','revolut_pay','paypal'],monthly:{pro:100,whitelabel:100}});
+ await checkout();
+ assert.deepEqual(calls[0].payment_method_types,options.methods);
+ assert.equal(calls[0].payment_method_collection,'always');
+ assert.ok(calls[0].subscription_data.trial_end>Date.now()/1000);
+});
+test('unapproved wallets, live configuration and wrong currencies cannot leak into test signup',async()=>{
+ const {stripe,cfg,account}=wallets();
+ assert.deepEqual((await checkoutOptions(stripe,config)).methods,['card']);
+ account.revolut_pay={available:false,display_preference:{value:'on'}};
+ assert.deepEqual((await checkoutOptions(stripe,{...cfg,paypal:false})).methods,['card']);
+ account.livemode=true;
+ await assert.rejects(checkoutOptions(stripe,cfg));
+ account.livemode=false;
+ const retrieve=stripe.prices.retrieve;
+ stripe.prices.retrieve=async id=>({...await retrieve(id),currency:'usd'});
+ await assert.rejects(checkoutOptions(stripe,cfg));
+});
+test('previous checkout cannot reintroduce Klarna or skip the payment method',async()=>{
+ const {open,checkout,calls}=wallets();
+ const pending={customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',
+  line_items:{data:[{price:{id:'price_one'},quantity:1}]},status:'open',url:'open',
+  payment_method_collection:'always',payment_method_types:['card','klarna']};
+ open.push(pending);
+ await assert.rejects(checkout());
+ pending.payment_method_types=['card'];pending.payment_method_collection='if_required';
+ await assert.rejects(checkout());
+ assert.equal(calls.length,0);
 });

@@ -9,7 +9,10 @@ export function testConfig(env=process.env){
  ![pro,whitelabel].every(x=>/^price_[a-zA-Z0-9]+$/.test(x)) || pro===whitelabel ||
  !origin?.startsWith('https://') || new URL(origin).origin!==origin ||
  !env.SUPABASE_URL || new URL(env.SUPABASE_URL).hostname==='bberhpcwqmaurifebswe.supabase.co') return null;
- return {key,secret,origin,portal:env.STRIPE_TEST_PORTAL_CONFIG,prices:{pro,whitelabel}};
+ return {key,secret,origin,
+   revolut:env.STRIPE_TEST_REVOLUT_PAY==='enabled',
+   paypal:env.STRIPE_TEST_PAYPAL_RECURRING==='approved',
+   portal:env.STRIPE_TEST_PORTAL_CONFIG,prices:{pro,whitelabel}};
 }
 export const provider=config=>new Stripe(config.key,{timeout:8000,maxNetworkRetries:1});
 const token=value=>createHash('sha256').update(value).digest('hex');
@@ -24,9 +27,29 @@ async function checkedPrices(stripe,config){
  const prices=await Promise.all(Object.values(config.prices).map(id=>stripe.prices.retrieve(id)));
  if(prices.some((p,i)=>p.id!==Object.values(config.prices)[i] || p.livemode!==false || !p.active ||
    p.recurring?.interval!=='month' || p.recurring.interval_count!==1 || p.recurring.usage_type!=='licensed' ||
-   p.billing_scheme!=='per_unit' || !(p.unit_amount>0) || p.currency!==prices[0].currency ||
+   p.billing_scheme!=='per_unit' || !(p.unit_amount>0) || p.currency!=='eur' ||
    p.transform_quantity || p.custom_unit_amount))throw Error('Invalid monthly prices');
  return prices;
+}
+
+// Only approved business subscription methods. Never accept a browser-supplied list.
+export async function checkoutMethods(stripe,config){
+ const methods=['card'];
+ if(!config.revolut && !config.paypal)return methods;
+ const list=await stripe.paymentMethodConfigurations.list({limit:100});
+ const defaults=list.data.filter(c=>c.is_default && c.active && c.livemode===false);
+ if(defaults.length!==1 || !defaults[0].card?.available)throw Error('Check test payment configuration');
+ const account=defaults[0];
+ for(const [name,enabled] of [['revolut_pay',config.revolut],['paypal',config.paypal]]){
+   if(enabled && account[name]?.available===true && account[name].display_preference?.value==='on')methods.push(name);
+ }
+ return methods;
+}
+
+export async function checkoutOptions(stripe,config){
+ const [methods,prices]=await Promise.all([checkoutMethods(stripe,config),checkedPrices(stripe,config)]);
+ if(prices.some(p=>p.currency!=='eur'))throw Error('Expected EUR plans');
+ return {methods,monthly:Object.fromEntries(prices.map(p=>[planFor(config,p.id),p.unit_amount]))};
 }
 
 export async function checkPortal(stripe,config){
@@ -89,6 +112,7 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  if(trialSeconds>Date.now()/1000+49*3600) subscription_data.trial_end=trialSeconds;
  else if(trialSeconds>Date.now()/1000)throw Error('Trial still running');
  if(!await checkPortal(stripe,config))throw Error('Missing plan configuration');
+ const methods=await checkoutMethods(stripe,config);
  if(!customer){
    const created=await stripe.customers.create({metadata:{theyep:rest}},{idempotencyKey:token('customer:'+rest)});
    if(created.livemode!==false)throw Error('Invalid mode');
@@ -102,6 +126,8 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  if(existing){
    if(existing.customer!==customer || existing.livemode!==false || existing.client_reference_id!==rest ||
       existing.line_items?.data?.length!==1 || existing.line_items.has_more ||
+      existing.payment_method_collection!=='always' || !existing.payment_method_types?.includes('card') ||
+      existing.payment_method_types.some(m=>!methods.includes(m)) ||
       existing.status!=='open' || !existing.url || existing.line_items.data[0].quantity!==1 ||
       existing.line_items.data[0].price.id!==config.prices[plan])throw Error('Different checkout pending');
    return existing.url;
@@ -109,6 +135,7 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  const url=returnUrl(config,rest);
  const params={
    customer,locale,mode:'subscription',client_reference_id:rest,
+   payment_method_collection:'always',payment_method_types:methods,
    line_items:[{price:config.prices[plan],quantity:1}],
    subscription_data,success_url:url,cancel_url:url
  };

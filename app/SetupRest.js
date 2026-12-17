@@ -1,4 +1,5 @@
 'use client';
+import SubscriptionCheckout from './SubscriptionCheckout';
 import {trialCopy,trialEnd,planLabels} from './plans.mjs';
 import {partnerPlan} from './entry.mjs';
 import {LegalLinks} from './LegalLinks';
@@ -168,6 +169,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [plan, setPlan] = useState(() => partnerPlan(typeof window==='undefined'?'':window.location.search));
   const [createdId, setCreatedId] = useState('');
   const [sent,setSent]=useState(false);
+  const [billingTest,setBillingTest]=useState(false);
   const [trialEndDate, setTrialEndDate] = useState('');
   const [loading, setLoading] = useState(false);
   const t = trialCopy(SETUP_TEXT[lang] || SETUP_TEXT.en,plan);
@@ -203,6 +205,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
 
     setLoading(false);
     if(error || !data?.[0]) return alert(copy[lang][8]);
+    setBillingTest(data[0].billingTest===true);
     setSent(data[0].emailSent);
     localStorage.setItem('garfo_device_role', 'restaurant');
     localStorage.setItem('garfo_rest_id', id);
@@ -240,6 +243,8 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
           )}
         </div>
 
+        {billingTest && <SubscriptionCheckout rest={createdId} lang={lang}
+          plans={{[plan]:plan==='whitelabel'?'White Label':'TheYep PRO'}}/>}
         <p style={{ fontSize: 13, color: '#555' }}>
           {plan === 'whitelabel' ? t.wlReady : t.proReady}
         </p>

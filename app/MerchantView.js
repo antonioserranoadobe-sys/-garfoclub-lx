@@ -7,6 +7,7 @@ import { T } from './lang';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import {canCampaign,planBenefits} from './plans.mjs';
 import {TeamAccess,teamText} from './TeamAccess';
+import SetupGuide from './SetupGuide';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import {promotionText} from './Marketing';
@@ -246,7 +247,7 @@ import {terms as alcoholTerms} from './TakeawayFields';
 import {words as catalogueText} from './Catalogue';
 import {fulfil,ServicePanel,Estimate} from './Services';
 import {VipSettings} from './VipContact';
-export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
+export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -659,6 +660,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       </div>
 
       {section==='orders' && <>
+      {owner && <SetupGuide venue={restaurant} items={items} lang={lang} setTab={setTab}/>}
       {owner && <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>}
       <div id="live-orders" className="card-box stack">
         <div className="row-between">

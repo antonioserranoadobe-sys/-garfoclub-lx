@@ -99,7 +99,7 @@ export default function BrandSettings({restaurant,lang,onChange}) {
         </div>)}
       </div>}
     </>}
-    {!free && restaurant.white && <details>
+    {!free && restaurant.white && <details data-brand>
       <summary>{words[10]}</summary>
       <div className="stack">
         <input type="file" accept="image/png,image/jpeg" onChange={upload}/>

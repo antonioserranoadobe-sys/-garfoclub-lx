@@ -84,6 +84,18 @@ with sync_playwright() as pw:
  home('TheYep PRO','business=1')
  assert not errors,errors
  print('OK merchant recovery UI')
+ guide=page.locator('details[data-guide]')
+ guide.locator('summary').click()
+ assert guide.locator('[data-step]').count()==3
+ assert guide.locator('a').get_attribute('href')==base+'/?r=reset-ui'
+ guide.locator('[data-step=team]').click()
+ page.locator('details[data-team][open]').wait_for()
+ page.locator('details[data-team] summary').click()
+ guide.locator('[data-step=wa]').click()
+ page.locator('#wa-public').wait_for()
+ page.locator('button[data-section=home]').click()
+ guide.locator('summary').wait_for()
+ print('OK owner guide, guest link, staff settings and WhatsApp')
  # Keep the authenticated browser and scan the actual rendered codes.
  from PIL import Image
  import io,zxingcpp
@@ -142,7 +154,7 @@ with sync_playwright() as pw:
  team.locator('.business').wait_for()
  team.locator('[data-section=clients]').click()
  team.locator('input[type=search]').wait_for()
- assert not team.locator('[data-section=wa],[data-section=menu],[data-team]').count()
+ assert not team.locator('[data-section=wa],[data-section=menu],[data-team],[data-guide]').count()
  page.locator('[name=ownerSecret]').fill(new)
  page.locator('[data-team] [value=revoke]').click()
  page.locator('[data-team] [value=revoke]').wait_for(state='detached')

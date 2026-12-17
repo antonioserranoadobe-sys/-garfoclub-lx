@@ -725,7 +725,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'merchant' && tab !== 'chat' && (
-          <MerchantPanel tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
+          <MerchantPanel items={items} tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
             restId={restId}
             restName={restName}
             onSwitchRestaurant={id=>askPin(id)}

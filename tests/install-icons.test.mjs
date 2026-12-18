@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {installIcon,manifestIcons,logoVersion} from '../app/installIcons.mjs';
+import {installIcon,manifestIcons,logoVersion,restaurantInstallMetadata} from '../app/installIcons.mjs';
 
 test('original TheYep install icons are real PNGs in native sizes',()=>{
   for(const size of [180,192,512]){
@@ -28,4 +28,16 @@ test('server metadata declares Apple PNG before client effects',()=>{
 test('changing logo changes the URL of the custom installation icon',()=>{
  assert.notEqual(installIcon(180,'r1','data:image/png;base64,abc'),installIcon(180,'r1','data:image/png;base64,def'));
  assert.equal(installIcon(180,null,'ignored'),'/apple-touch-icon.png');
+});
+
+test('restaurant route serves the branded Apple icon and manifest in server metadata',()=>{
+ const logo='data:image/png;base64,abc';
+ const brand={id:'figo-457',name:'Figo',white:true,logo};
+ const m=restaurantInstallMetadata(brand);
+ assert.equal(m.appleWebApp.title,'Figo');
+ assert.equal(m.manifest,'/api/manifest?r=figo-457');
+ assert.equal(m.icons.apple[0].url,installIcon(180,brand.id,logo));
+ assert.equal(restaurantInstallMetadata({...brand,white:false}).icons.apple[0].url,installIcon(180));
+ assert.match(readFileSync(new URL('../app/r/[id]/layout.js',import.meta.url),'utf8'),/restaurantInstallMetadata\(brand\)/);
+ assert.match(readFileSync(new URL('../next.config.mjs',import.meta.url),'utf8'),/htmlLimitedBots:\s*\/\.\*\//);
 });

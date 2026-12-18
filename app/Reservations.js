@@ -37,7 +37,7 @@ export default function Reservations({rest,lang,merchant=false,onBack}){
  const update=(k,v)=>setCfg(s=>({...s,[k]:v}));
  const timeOptions=Array.from({length:49},(_,i)=>i*30);
  return <div className="stack" style={{gap:12}}>
- <button type="button" onClick={onBack} className="btn-qr"><ArrowLeft size={16}/>{w[27]}</button>
+ <button type="button" onClick={onBack} className="btn-role" style={{alignSelf:"flex-start",display:"inline-flex",alignItems:"center",gap:6,padding:"8px 12px",fontSize:13}}><ArrowLeft size={16}/>{w[27]}</button>
  <h2>{w[merchant?1:0]}</h2>
  {error&&<p role="alert" style={{color:'#a83232'}}>{error}</p>}{notice&&<p role="status">{notice}</p>}
  {merchant&&cfg&&!cfg.locked&&<details className="card-box"><summary><strong>{w[14]}</strong></summary><form className="stack" onSubmit={e=>{e.preventDefault();run('booking_save',{settings:cfg});}}>

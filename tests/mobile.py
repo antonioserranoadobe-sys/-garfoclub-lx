@@ -273,9 +273,9 @@ with sync_playwright() as pw:
   if req.get('table')=='restaurants' and req.get('method')=='POST':
    data=[{'id':req['body'][0]['id'],'created_at':'2026-12-17T10:00:00Z','billingTest':True}]
   elif req.get('action')=='billing_options':
-   data={'methods':['card','revolut_pay','paypal'],'monthly':{'pro':790,'whitelabel':1990}}
+   data={'firstCharge':1800000000 if len(attempts)==idx else 0,'waiting':False,'methods':['card','revolut_pay','paypal'],'monthly':{'pro':790,'whitelabel':1990}}
   elif req.get('action')=='billing':
-   attempts.append(req['target'])
+   attempts.append(req['quote'])
    data=None
   else:
    data=None
@@ -291,10 +291,14 @@ with sync_playwright() as pw:
    field.fill('Demo!Test1234')
   shop.locator('form button[type=submit]').click()
   shop.get_by_text('Carta · Revolut Pay · PayPal',exact=True).wait_for()
+  assert 'Primo addebito' in shop.locator('[data-first-charge]').inner_text()
   assert 'Klarna' not in shop.locator('body').inner_text()
   assert shop.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
   shop.get_by_role('button',name='Continua ·').click()
   shop.locator('small[role=alert]').wait_for()
-  assert attempts[-1]==plan
+  assert attempts[-1]=={'plan':plan,'amount':[790,1990][idx],'firstCharge':1800000000}
+  shop.get_by_role('button',name='Aggiorna il riepilogo').click()
+  shop.get_by_text('Primo addebito · Alla conferma su Stripe',exact=True).wait_for()
+  assert len(attempts)==idx+1
  print('OK simulated mobile subscription options for PRO and White Label')
  b.close()

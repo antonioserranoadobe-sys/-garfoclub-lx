@@ -1,4 +1,4 @@
-import {trialEnd} from '../../plans.mjs';
+import {firstCharge} from '../../checkoutTerms.mjs';
 import Stripe from 'stripe';
 import {createHash} from 'node:crypto';
 
@@ -91,7 +91,7 @@ async function portalLink(stripe,config,sub,rest,locale,target){
  return (await stripe.billingPortal.sessions.create(params)).url;
 }
 
-export async function paymentLink(stripe,db,config,rest,lang,target){
+export async function paymentLink(stripe,db,config,rest,lang,target,quote){
  if(target!==undefined && !['pro','whitelabel','cancel','manage'].includes(target))throw Error('Unknown plan');
  const [restaurant]=await db('restaurants','GET',{id:'eq.'+rest,select:'id,plan,paid_until,created_at'});
  if(!restaurant || !Object.hasOwn(config.prices,restaurant.plan))throw Error('Unknown plan');
@@ -102,15 +102,20 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
    const list=await stripe.subscriptions.list({customer,status:'all',limit:100});
    const current=list.data.filter(ongoing);
    if(list.has_more || current.length>1 || list.data.some(s=>!owns(s,customer,rest)))throw Error('Check mapping');
+   if(current.length && quote)throw Error("Refresh subscription");
    if(current.length)return portalLink(stripe,config,current[0],rest,locale,target==='manage'?undefined:target);
  }
  if(target==='cancel'||target==='manage')throw Error('No subscription');
  const plan=target??restaurant.plan;
- const trialSeconds=restaurant.paid_until?0:Math.ceil(trialEnd(restaurant)/1000);
- if(!Number.isFinite(trialSeconds)||Date.parse(restaurant.paid_until)>Date.now())throw Error('Check coverage');
+ const trialSeconds=firstCharge(restaurant);
+ if(!quote || quote.firstCharge!==trialSeconds || quote.plan!==plan)throw new RangeError('Refresh checkout');
+ const prices=await checkedPrices(stripe,config);
+ if(prices.find(p=>p.id===config.prices[plan])?.unit_amount!==quote.amount)throw new RangeError('Refresh price');
  const subscription_data={metadata:{theyep:rest}};
- if(trialSeconds>Date.now()/1000+49*3600) subscription_data.trial_end=trialSeconds;
- else if(trialSeconds>Date.now()/1000)throw Error('Trial still running');
+ if(trialSeconds>0){
+   if(trialSeconds<=Date.now()/1000+49*3600)throw Error('Trial still running');
+   subscription_data.trial_end=trialSeconds;
+ }
  if(!await checkPortal(stripe,config))throw Error('Missing plan configuration');
  const methods=await checkoutMethods(stripe,config);
  if(!customer){
@@ -122,16 +127,6 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  const open=await stripe.checkout.sessions.list({customer,status:'open',limit:10,expand:['data.line_items']});
  const pending=open.data.filter(s=>s.mode==='subscription');
  if(open.has_more || pending.length>1)throw Error('Review open sessions');
- const existing=pending[0];
- if(existing){
-   if(existing.customer!==customer || existing.livemode!==false || existing.client_reference_id!==rest ||
-      existing.line_items?.data?.length!==1 || existing.line_items.has_more ||
-      existing.payment_method_collection!=='always' || !existing.payment_method_types?.includes('card') ||
-      existing.payment_method_types.some(m=>!methods.includes(m)) ||
-      existing.status!=='open' || !existing.url || existing.line_items.data[0].quantity!==1 ||
-      existing.line_items.data[0].price.id!==config.prices[plan])throw Error('Different checkout pending');
-   return existing.url;
- }
  const url=returnUrl(config,rest);
  const params={
    customer,locale,mode:'subscription',client_reference_id:rest,
@@ -144,6 +139,17 @@ export async function paymentLink(stripe,db,config,rest,lang,target){
  const last=mapping?mapping.checkout_until:0;
  if(!Number.isSafeInteger(last)||last<0)throw Error('Missing checkout guard');
  const fingerprint=token(JSON.stringify(params));
+ const existing=pending[0];
+ if(existing){
+   if(existing.expires_at!==last || last<=now || mapping.checkout_fingerprint!==fingerprint ||
+      existing.customer!==customer || existing.livemode!==false || existing.client_reference_id!==rest ||
+      existing.line_items?.data?.length!==1 || existing.line_items.has_more ||
+      existing.payment_method_collection!=='always' || !existing.payment_method_types?.includes('card') ||
+      existing.payment_method_types.some(m=>!methods.includes(m)) ||
+      existing.status!=='open' || !existing.url || existing.line_items.data[0].quantity!==1 ||
+      existing.line_items.data[0].price.id!==config.prices[plan])throw Error('Different checkout pending');
+   return existing.url;
+ }
  let expires=last;
  if(last<=now){
    expires=now+3600;

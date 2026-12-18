@@ -1,3 +1,4 @@
+import {firstCharge,checkoutTerms} from '../app/checkoutTerms.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -45,7 +46,8 @@ function fixture(){
   prices:{retrieve:async id=>({id,livemode:false,active:true,unit_amount:100,currency:'eur',billing_scheme:'per_unit',
     recurring:{interval:'month',interval_count:1,usage_type:'licensed'}})},
   billingPortal:{configurations:{retrieve:async()=>({livemode:false,active:true,features:{subscription_update:change,subscription_cancel:cancel}})},sessions:{create}}};
- return {sub,subs,open,calls,change,cancel,restaurant,stripe,mapping,db,go:target=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it',target)};
+ return {sub,subs,open,calls,change,cancel,restaurant,stripe,mapping,db,go:async target=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it',target,
+   subs.length?null:{plan:target??restaurant.plan,amount:100,firstCharge:firstCharge(restaurant)})};
 }
 test('checkout uses trusted prices, keeps original trial and reuses only matching sessions',async()=>{
  const {restaurant,open,calls,go,mapping}=fixture();
@@ -57,8 +59,11 @@ test('checkout uses trusted prices, keeps original trial and reuses only matchin
  await go('whitelabel');
  assert.equal(calls[1].line_items[0].price,'price_two');
  assert.equal(calls[1].subscription_data.trial_end,Math.ceil(Date.parse(restaurant.created_at)/1000)+30*86400);
- open.push({payment_method_types:['card'],payment_method_collection:'always',status:'open',customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{quantity:1,price:{id:'price_one'}}]},url:'open'});
- assert.equal(await go('pro'),'open');
+ open.push({expires_at:mapping.checkout_until,payment_method_types:['card'],payment_method_collection:'always',status:'open',customer:'customer',livemode:false,client_reference_id:'demo',mode:'subscription',line_items:{data:[{quantity:1,price:{id:'price_one'}}]},url:'open'});
+ await assert.rejects(go('pro'));
+ open[0].line_items.data[0].price.id='price_two';
+ assert.equal(await go('whitelabel'),'open');
+ open[0].expires_at--;
  await assert.rejects(go('whitelabel'));
  await assert.rejects(go('price_forged'));
  await assert.rejects(go('cancel'));
@@ -244,7 +249,7 @@ function wallets(){
  const account={is_default:true,active:true,livemode:false,card:enabled,revolut_pay:enabled,paypal:enabled,klarna:enabled};
  f.stripe.paymentMethodConfigurations={list:async()=>({data:[account]})};
  const cfg=testConfig({...env,STRIPE_TEST_PORTAL_CONFIG:'bpc_demo',STRIPE_TEST_REVOLUT_PAY:'enabled',STRIPE_TEST_PAYPAL_RECURRING:'approved'});
- return {...f,account,cfg,checkout:()=>paymentLink(f.stripe,f.db,cfg,'demo','pt','pro')};
+ return {...f,account,cfg,checkout:()=>paymentLink(f.stripe,f.db,cfg,'demo','pt','pro',{plan:'pro',amount:100,firstCharge:firstCharge(f.restaurant)})};
 }
 test('restaurant trial collects a payment method through Checkout with business wallets only',async()=>{
  const {stripe,cfg,checkout,calls}=wallets();
@@ -277,4 +282,32 @@ test('previous checkout cannot reintroduce Klarna or skip the payment method',as
  pending.payment_method_types=['card'];pending.payment_method_collection='if_required';
  await assert.rejects(checkout());
  assert.equal(calls.length,0);
+});
+
+test('checkout rejects a stale trial, changed amount and missing web quote before payment',async()=>{
+ const {restaurant,stripe,db,calls}=fixture();
+ const run=q=>paymentLink(stripe,db,{...config,portal:'bpc_demo'},'demo','it','pro',q);
+ const quote={plan:'pro',amount:100,firstCharge:Math.ceil(Date.parse(restaurant.created_at)/1000)+30*86400};
+ await assert.rejects(run(null));
+ await assert.rejects(run(undefined));
+ await assert.rejects(run({...quote,amount:99}));
+ restaurant.created_at=new Date(Date.now()-31*86400000).toISOString();
+ await assert.rejects(run(quote));
+ assert.equal(calls.length,0);
+ await run({...quote,firstCharge:0});
+ assert.equal(calls.length,1);
+});
+test('first charge follows each original plan and cannot restart expired coverage',()=>{
+ const created_at='2026-12-01T10:00:00Z';
+ const start=Date.parse(created_at);
+ for(const [plan,days] of [['pro',30],['whitelabel',14]]){
+   const row={created_at,plan};
+   const end=start+days*86400000;
+   assert.equal(firstCharge(row,start),end/1000);
+   assert.equal(firstCharge(row,end),0);
+   assert.equal(firstCharge({...row,paid_until:created_at},start+1),0);
+   assert.throws(()=>firstCharge({...row,paid_until:'invalid'},start));
+ }
+ const translations=['it','pt','en','fr','es','de','pl'].map(checkoutTerms);
+ for(let i=0;i<5;i++)assert.equal(new Set(translations.map(t=>t[i])).size,7);
 });

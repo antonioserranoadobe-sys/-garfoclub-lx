@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {checkoutTerms} from './checkoutTerms.mjs';
 import {action} from './db';
 import {billingActions} from './billingLabels.mjs';
 
@@ -18,18 +19,20 @@ export default function SubscriptionCheckout({rest,lang,plans}){
  const [busy,setBusy]=useState(false);
  const [failed,setFailed]=useState(false);
  const [card,title,monthly,notice,next]=labels[lang]||labels.en;
+ const [first,immediate,cancel,waiting,refresh]=checkoutTerms(lang);
+ const [revision,reload]=useState(0);
  const names={card,revolut_pay:'Revolut Pay',paypal:'PayPal'};
  useEffect(()=>{
-   let active=true;
+   let active=true;setInfo(null);setFailed(false);
    action('billing_options',{rest}).then(({data})=>{
-     if(active){setInfo(data);setFailed(!data)}
+     if(active){if(Number.isSafeInteger(data?.firstCharge) && data.firstCharge>=0)setInfo(data);else setFailed(true)}
    });
    return ()=>{active=false};
- },[rest]);
+ },[rest,revision]);
  async function start(target){
    if(busy)return;
    setBusy(true);setFailed(false);
-   const {data}=await action('billing',{rest,lang,target});
+   const {data}=await action('billing',{rest,lang,target,quote:{plan:target,amount:info.monthly[target],firstCharge:info.firstCharge}});
    if(data?.url?.startsWith('https://checkout.stripe.com/') || data?.url?.startsWith('https://billing.stripe.com/')){
      window.location.assign(data.url);
      return;
@@ -39,7 +42,12 @@ export default function SubscriptionCheckout({rest,lang,plans}){
  return <div className="stack" aria-busy={busy}>
    <strong>{title}</strong>
    {failed && <small role="alert">{billingActions(lang).error}</small>}
-   {info && <>
+   {(failed || info?.waiting) && <button type="button" className="bar-btn" onClick={()=>reload(v=>v+1)}>{refresh}</button>}
+   {info?.waiting && <small role="status">{waiting}</small>}
+   {info && !failed && !info.waiting && <>
+     <strong data-first-charge="">{first} · {info.firstCharge===0?immediate:
+       new Intl.DateTimeFormat(lang,{dateStyle:'long',timeStyle:'short'}).format(info.firstCharge*1000)}</strong>
+     <small>{cancel}</small>
      <span>{info.methods.map(id=>names[id]).join(' · ')}</span>
      <small>{notice}</small>
      {Object.entries(plans).map(([id,name])=>

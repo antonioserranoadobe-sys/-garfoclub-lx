@@ -293,19 +293,11 @@ function GarfoClubAppContent() {
       try {
         const {data:session}=await action('session');
         const {rest:urlRest,qr:urlQr,table:urlTable,explicit:qrRestParam}=entry(params,pathRestId,{
-          rest:savedRestId || session?.rest,
-          table:safeStorage.get('garfo_table'),
-          tableRest:safeStorage.get('garfo_table_rest')
+          rest:savedRestId || session?.rest
         },session);
-
-        if (urlRest && urlTable) {
-          safeStorage.set('garfo_table_rest',urlRest);
-          setTableNumber(String(urlTable));
-          safeStorage.set('garfo_table', String(urlTable));
-        } else {
-          setTableNumber('');
-          safeStorage.remove('garfo_table');
-        }
+        safeStorage.remove('garfo_table');
+        safeStorage.remove('garfo_table_rest');
+        setTableNumber(urlTable);
 
         if (urlRest) {
           const { data: target, error } = await supabase.from('restaurants').select('id').eq('id', urlRest).maybeSingle();

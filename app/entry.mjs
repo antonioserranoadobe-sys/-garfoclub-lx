@@ -1,9 +1,15 @@
-// A previous table may only be restored for the restaurant that issued it.
+// A table belongs to the current QR link, never to a previous visit.
+export function tableLabel(raw){
+  if(typeof raw!=='string' || raw.length>48 || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\[\]]/u.test(raw))return '';
+  const label=raw.trim();
+  return /[\p{L}\p{N}]/u.test(label) ? label : '';
+}
+
 export function entry(params, pathRestaurant, saved, session) {
   const explicit = pathRestaurant || params.get('r') || params.get('rest') || '';
   const rest = explicit || saved.rest || '';
-  const table = params.get('table') || params.get('tavolo') || params.get('t') ||
-    (!explicit && saved.tableRest === rest ? saved.table : '') || '';
+  const labels=['table','tavolo','t'].flatMap(key=>params.getAll(key));
+  const table=explicit && labels.length===1 ? tableLabel(labels[0]) : '';
   const qr = session?.role === 'client' && session.rest === rest ? session.qr : '';
   return {rest, table, qr, explicit};
 }

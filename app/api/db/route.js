@@ -1,3 +1,4 @@
+import {tableLabel} from '../../entry.mjs';
 import {firstCharge} from '../../checkoutTerms.mjs';
 import {incident,operation} from '../operations.mjs';
 import {trialEnd,membership,canCampaign} from '../../plans.mjs';
@@ -148,7 +149,8 @@ function proof(user,s,address,postal,metres,expires){
 }
 async function order(row,user) {
   const rest=field(row.restaurant_id);
-  const table=row.table_number?field(row.table_number,48):null;
+  const table=tableLabel(row.table_number)||null;
+  check(row.table_number==null || table);
   const client=user?.role==='client' && rest===user.rest;
   const data={restaurant_id:rest,table_number:table};
   if(['CHAT_CLIENT','CHAT_MERCHANT'].includes(row.status)) {
@@ -178,7 +180,8 @@ async function order(row,user) {
         check(/^[A-Z0-9 -]+$/.test(data.delivery_postal));
       }
     }
-    check(takeaway ? client && !table : client || table);
+    check(['standard','offer','delivery','takeaway'].includes(row.service??'standard'));
+    check(takeaway ? client && !table : table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
     if(row.request_id!==undefined) {
@@ -373,10 +376,10 @@ export async function POST(req) {
     }
     if(action==='vip') {
       check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
-      const table=input.table_number?field(input.table_number,48):'';
-      check(!/[\r\n\[\]]/.test(table));
+      const table=tableLabel(input.table_number);
+      if(input.operation==='lunch')check(table);
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
-        item:input.item||null,note:input.operation==='lunch'?(table?'[Tavolo '+table+'] ':'')+'Executive · '+field(input.note,800):null}));
+        item:input.item||null,note:input.operation==='lunch'?'[Tavolo '+table+'] Executive · '+field(input.note,800):null}));
     }
     if(['billing','billing_summary','billing_options'].includes(action)){
       check(user?.role==='merchant' && input.rest===user.rest);

@@ -9,7 +9,11 @@ test('a restaurant scan clears the previous table and foreign VIP card',()=>{
   assert.deepEqual(open('?r=beta'),{rest:'beta',explicit:'beta',table:'',qr:''});
   assert.equal(open('?r=alpha&tavolo=7','beta').qr,'');
   assert.equal(open('?r=alpha').table,'');
-  assert.equal(open('').table,'5');
+  assert.equal(open('').table,'');
+  assert.equal(open('?tavolo=7').table,'');
+  assert.equal(open('?r=alpha&tavolo=Sala+%26+5').table,'Sala & 5');
+  for(const label of ['%20','%5B5%5D','5%0A6','5&t=8','5&tavolo=7','x'.repeat(49)])
+    assert.equal(open('?r=alpha&tavolo='+label).table,'');
   for(const key of ['table','tavolo','t']) assert.equal(open('?'+key+'=6','beta').table,'6');
 });
 test('client identity comes from a signed session, never a URL or merchant session',()=>{

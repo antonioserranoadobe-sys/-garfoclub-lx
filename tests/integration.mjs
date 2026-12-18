@@ -108,7 +108,10 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  await api(contact,400);
  assert.equal((await api({action:'session'})).qr,client.qr_code);
  await api({table:'orders',method:'POST',body:[cart]},400);
- const single={restaurant_id:id,lines:[{id:item.id,qty:1}],request_id:randomUUID()};
+ const single={restaurant_id:id,table_number:'Sala & 5',lines:[{id:item.id,qty:1}],request_id:randomUUID()};
+ for(const table_number of [null,'','  ','[5]','5\n6','x'.repeat(49)]){
+   await api({table:'orders',method:'POST',body:[{...single,table_number}]},400);
+ }
  dropNextOrderReply();
  const placed=await insert('orders',single);
  assert.equal((await insert('orders',single)).id,placed.id);
@@ -249,16 +252,25 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  const product={restaurant_id:id,category:'primi',title:'Shared pasta',price:12,points_required:1,
   catalogue:{menus:['room','takeaway','offer','bonus'],prices:{takeaway:11,offer:10},course:1,allergens:'',photo:''}};
  const [shared]=await insert('items',product);
+ const [executive]=await insert('items',{restaurant_id:id,category:'lunch_today',title:'Executive',price:13,points_required:0});
  cookie=vipSession;
+ const lunch={action:'vip',operation:'lunch',note:'Demo',item:executive.id};
+ await api(lunch,400);
+ await api({...lunch,table_number:'[5]'},400);
+ await api({...lunch,table_number:'Terrazza 2'});
+ assert.equal((await api(list)).filter(o=>o.item_title==='[Tavolo Terrazza 2] Executive · Demo').length,1);
  const chosen={restaurant_id:id,lines:[{id:shared.id,qty:1}]};
  for(const [service,price] of [['standard',12],['takeaway',11],['offer',10]]){
-   assert.equal(Number((await insert('orders',{...chosen,service})).price),price);
+   if(service!=='takeaway')await api(submit({...chosen,service}),400);
+   const order=await insert('orders',{...chosen,service,table_number:service==='takeaway'?null:'5'});
+   assert.equal(Number(order.price),price);
+   assert.equal(order.table_number,service==='takeaway'?null:'5');
  }
  await api({action:'vip',operation:'bonus',item:shared.id});
  cookie=merchantSession;
  await api({table:'items',method:'PATCH',query:'?id=eq.'+shared.id,body:{...product,catalogue:{...product.catalogue,paused:true}}});
  cookie=vipSession;
- await api(submit(chosen),400);
+ await api(submit({...chosen,table_number:'5'}),400);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
  async function testReset(role,oldPassword,login){
@@ -304,7 +316,7 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  const chat={restaurant_id:'demo-pro',status:'CHAT_CLIENT',item_title:'hello'};
  await insert('orders',chat);
  assert.equal((await api(mine)).orders_and_chat.length,1);
- const paid=await insert('orders',{restaurant_id:'demo-pro',lines:[{id:demoItem.id,qty:1}],notes:'private note'});
+ const paid=await insert('orders',{restaurant_id:'demo-pro',table_number:'2',lines:[{id:demoItem.id,qty:1}],notes:'private note'});
  cookie=demoCookie;
  await api({...change,query:'?id=eq.'+paid.id});
  cookie=oldSession;

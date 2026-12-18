@@ -4,6 +4,7 @@ import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
 import { T } from './lang';
+import {tableLabel} from './entry.mjs';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import {canCampaign,planBenefits} from './plans.mjs';
 import {TeamAccess,teamText} from './TeamAccess';
@@ -717,8 +718,10 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <input type="text" placeholder={t.tableNumPh} maxLength={48} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
+            {qrTableNum.trim() && !tableLabel(qrTableNum) ? <small role="alert">{t.tableNumPh}</small> : <>
             <PrintableQr lang={lang} url={tableUrl} filename={restId+"-menu-"+(qrTableNum.trim()||"QR")}/>
             <button type="button" onClick={() => { navigator.clipboard?.writeText(tableUrl).then(()=>alert(t.linkCopied)).catch(()=>prompt(t.copyLink,tableUrl)) ?? prompt(t.copyLink,tableUrl); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
+            </>}
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>

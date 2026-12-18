@@ -7,7 +7,7 @@ self.addEventListener('push',event=>{
  const title=typeof data.title==='string'?data.title:'TheYep';
  const body=typeof data.body==='string'?data.body:'TheYep';
  const path=typeof data.path==='string' && (data.path==='/?business=1'||/^\/r\/[^/?#]+$/.test(data.path)) ? data.path : '/';
- event.waitUntil(self.registration.showNotification(title,{body,icon:'/api/manifest/icon?size=192',data:{path}}));
+ event.waitUntil(self.registration.showNotification(title,{body,icon:'/icons/theyep-192.png',data:{path}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
@@ -22,3 +22,4 @@ self.addEventListener('notificationclick',event=>{
    await self.clients.openWindow(target.href);
  })());
 });
+

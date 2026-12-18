@@ -1,4 +1,5 @@
 'use client';
+import {installIcon} from './installIcons.mjs';
 import {accessText,sessionChanged} from './sessionGuard.mjs';
 import {signupError} from './vipSignup.mjs';
 import VipPrivacy from './VipPrivacy';
@@ -136,15 +137,24 @@ function GarfoClubAppContent() {
     appleTitle.content=installName;
     document.head.appendChild(appleTitle);
     const query=business?'?business=1':installId?'?r='+encodeURIComponent(installId):'';
-    const icon=document.querySelector('link[rel="apple-touch-icon"]');
-    const original=icon?.href;
-    if(icon) icon.href='/api/manifest/icon?size=180'+(installId && restaurant.logo?'&r='+encodeURIComponent(installId):'');
+    const existingIcon=document.querySelector('link[rel="apple-touch-icon"]');
+    const icon=existingIcon || document.createElement('link');
+    const original=icon.getAttribute('href');
+    icon.rel='apple-touch-icon';
+    icon.setAttribute('sizes','180x180');
+    icon.href=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null);
+    if(!existingIcon) document.head.appendChild(icon);
     const manifest=document.createElement('link');
     manifest.rel='manifest';
     manifest.href='/api/manifest'+query;
     document.head.appendChild(manifest);
-    return ()=>{if(icon) icon.href=original;manifest.remove();appleTitle.remove()};
-  },[business,installReady,installId,installName,restaurant.logo]);
+    return ()=>{
+      if(!existingIcon) icon.remove();
+      else if(original) icon.setAttribute('href',original);
+      else icon.removeAttribute('href');
+      manifest.remove();appleTitle.remove();
+    };
+  },[business,installReady,installId,installName,restaurant.logo,restaurant.white]);
   const [locked,setLocked]=useState(false);
   const access=restaurant.id===restId?restaurant.access:null;
   useEffect(()=>{
@@ -782,6 +792,3 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
-
-
-

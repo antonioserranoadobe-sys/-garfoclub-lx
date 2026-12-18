@@ -111,11 +111,11 @@ export default function PushSettings({role,rest,qr,lang,embedded=false}){
        {!embedded&&<Bell size={18}/>} {t[0]}
        {compact&&<span role="status" style={{fontSize:12,color:'#355245',background:'#E6ECE8',padding:'3px 8px',borderRadius:12}}>{t[5]}</span>}
      </strong>
-     {compact&&!embedded&&<button type="button" className="btn-dark" style={{fontSize:12,padding:'6px 10px'}} aria-expanded={expanded} disabled={busy}
+     {compact&&<button type="button" className="btn-dark" style={{fontSize:12,padding:'6px 10px'}} aria-expanded={expanded} disabled={busy}
        onClick={()=>{setExpanded(!expanded);setMessage(null)}}>{g[expanded?1:0]}</button>}
    </div>
-   {compact&&<span style={{fontSize:12,color:'#4A5550'}}>{g[2]}</span>}
-   {(embedded||!compact||expanded)&&<>
+   {compact&&expanded&&<span style={{fontSize:12,color:'#4A5550'}}>{g[2]}</span>}
+   {(!compact||expanded)&&<>
      {(!embedded||!compact)&&<span style={{fontSize:13}}>{t[1]}</span>}
      {state==='install'?<p>{t[6]}</p>:state==='unsupported'?<p>{t[10]}</p>:<>
        {state==='denied'&&<p>{t[7]}</p>}

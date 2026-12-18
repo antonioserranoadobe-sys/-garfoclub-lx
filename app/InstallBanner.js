@@ -12,7 +12,7 @@ const BANNER_TXT = {
   pl: { btn: 'Zainstaluj Aplikację na Telefonie', title: 'Zainstaluj TheYep', sub: 'Dodaj aplikację do ekranu głównego w 2 krokach:', s1: 'Dotknij Udostępnij [↑] na pasku przeglądarki', s2: 'Wybierz „Dodaj do ekranu głównego”' },
 };
 
-export function InstallBanner({ lang = 'en', name='TheYep' }) {
+export function InstallBanner({ lang = 'en', name='TheYep', installHref='' }) {
   const [visible, setVisible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIosGuide, setShowIosGuide] = useState(false);
@@ -36,6 +36,7 @@ export function InstallBanner({ lang = 'en', name='TheYep' }) {
   if (!visible) return null;
 
   const handleInstallClick = async () => {
+    if(installHref){window.location.assign(installHref);return;}
     if (deferredPrompt) {
       deferredPrompt.prompt();
       await deferredPrompt.userChoice;

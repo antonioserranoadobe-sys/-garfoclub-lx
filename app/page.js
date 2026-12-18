@@ -205,32 +205,26 @@ function GarfoClubAppContent() {
   };
 
   const loadAll = useCallback(async (customQr = null, customRestId = null) => {
+    let loadedRestaurant=null,loadedClient=null;
     try {
       const targetRestId = customRestId || restId || safeStorage.get('garfo_rest_id');
       const targetQr = customRestId ? customQr : customQr || client?.qr_code;
 
       if (targetRestId) {
-        const { data: rData } = await supabase
-          .from('restaurants')
-          .select()
-          .eq('id', targetRestId)
-          .maybeSingle();
-
-        if (rData) {
-          setRestaurant(rData);
-          setRestId(rData.id);
-          setRestName(rData.name || '');
-          if(!guestPreview.current){
-            safeStorage.set('garfo_rest_id', String(rData.id));
-            if (rData.name) safeStorage.set('garfo_rest_name', rData.name);
-          }
+        const [restResult,itemsResult]=await Promise.all([
+          supabase.from('restaurants').select().eq('id',targetRestId).maybeSingle(),
+          supabase.from('items').select().eq('restaurant_id',targetRestId).order('created_at',{ascending:false}),
+        ]);
+        const rData=restResult.data,itemsData=itemsResult.data;
+        if(!rData || restResult.error)return {restaurant:null,client:null};
+        loadedRestaurant=rData;
+        setRestaurant(rData);
+        setRestId(rData.id);
+        setRestName(rData.name || '');
+        if(!guestPreview.current){
+          safeStorage.set('garfo_rest_id', String(rData.id));
+          if(rData.name) safeStorage.set('garfo_rest_name',rData.name);
         }
-
-        const { data: itemsData } = await supabase
-          .from('items')
-          .select()
-          .eq('restaurant_id', targetRestId)
-          .order('created_at', { ascending: false });
 
         if (Array.isArray(itemsData)) setItems(itemsData);
       }
@@ -243,6 +237,7 @@ function GarfoClubAppContent() {
           .maybeSingle();
 
         if (clData && (!targetRestId || clData.restaurant_id===targetRestId)) {
+          loadedClient=clData;
           setClient(clData);
           const { data: ordData } = await supabase
             .from('orders')
@@ -256,6 +251,7 @@ function GarfoClubAppContent() {
     } catch (err) {
       console.error('Errore loadAll:', err);
     }
+    return {restaurant:loadedRestaurant,client:loadedClient};
   }, [client?.qr_code, restId]);
   useEffect(() => {
     if(initialized.current) return;
@@ -303,42 +299,20 @@ function GarfoClubAppContent() {
         safeStorage.remove('garfo_table_rest');
         setTableNumber(urlTable);
 
-        if (urlRest) {
-          const { data: target, error } = await supabase.from('restaurants').select('id').eq('id', urlRest).maybeSingle();
-          if (error || !target) {
+        let foundClient=null;
+        if(urlRest){
+          // Reuse the initial restaurant/menu result and load a matching
+          // signed-in customer only once. The server still checks permissions.
+          const loaded=await loadAll(urlQr||null,urlRest);
+          if(!loaded?.restaurant){
             setHasValidQr(false);
             setTableNumber('');
             safeStorage.remove('garfo_table');
-            if(!guestPreview.current) safeStorage.remove('garfo_rest_id');
+            if(!guestPreview.current)safeStorage.remove('garfo_rest_id');
             return;
           }
-          setRestId(urlRest);
-          if(!guestPreview.current) safeStorage.set('garfo_rest_id', urlRest);
-          await loadAll(null, urlRest);
-          if (urlTable) {
-            setTab('menu');
-          }
-        }
-
-        let foundClient = null;
-        if (urlQr) {
-          
-          const { data: clData } = await supabase
-            .from('clients')
-            .select()
-            .eq('qr_code', urlQr)
-            .maybeSingle();
-
-          if (clData && clData.restaurant_id===urlRest) {
-            
-            foundClient = clData;
-            setClient(clData);
-            const rId = qrRestParam || clData.restaurant_id || urlRest;
-            if (rId) {
-              setRestId(rId);
-              await loadAll(clData.qr_code, rId);
-            }
-          }
+          foundClient=loaded.client;
+          if(urlTable)setTab('menu');
         }
 
         if (urlRest && qrRestParam && params.get('vip')==='1') {
@@ -494,7 +468,7 @@ function GarfoClubAppContent() {
         </div>
       </header>
 
-      {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
+      {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} installHref={installId&&restaurant.white?'/r/'+encodeURIComponent(installId)+'/install?lang='+encodeURIComponent(lang):''} />}
       <main>
         {((role==='merchant' && access==='owner') || (role==='client' && client?.restaurant_id===restId)) &&
           <NotificationInbox key={'inbox-'+role+restId+(client?.qr_code||'')} role={role} rest={restId} qr={client?.qr_code} lang={lang} onNavigate={next=>{setTab(next);window.scrollTo(0,0)}}>

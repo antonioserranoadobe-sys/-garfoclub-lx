@@ -1,6 +1,7 @@
 import {tableLabel} from '../../entry.mjs';
 import {firstCharge} from '../../checkoutTerms.mjs';
 import {incident,operation} from '../operations.mjs';
+import {businessProfile,langs,premium} from '../../pilot.mjs';
 import {trialEnd,membership,canCampaign} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
 import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
@@ -105,9 +106,11 @@ async function register(table,row) {
     const id=field(row.id);
     check(/^[a-z0-9-]+$/.test(id));
     const plan=row.plan==='whitelabel'?'whitelabel':'pro';
+    const profile=row.business_profile===undefined?null:businessProfile(row.business_profile);
+    check(row.business_profile===undefined||profile);
     check(plan!=='whitelabel' || id.startsWith('wl-'));
     [data]=await db(table,'POST',{select:'id,name,created_at'},{
-      id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan
+      id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan,...(profile?{business_profile:profile,trial_lang:langs.includes(row.lang)?row.lang:'en'}:{})
     });
     user={role:'merchant',access:'owner',rest:id};
     notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(trialEnd({...data,plan})).toISOString()};
@@ -145,9 +148,10 @@ async function previousOrder(data) {
 const switches='takeaway_open,delivery_open,takeaway_minutes,delivery_minutes';
 const serviceCols=switches+',delivery_fee,delivery_minimum,delivery_free,delivery_zones,delivery_revision,alcohol_start,alcohol_end,alcohol_zone,route_origin,route_limit';
 async function availability(rest){
-  const [settings]=await db('restaurants','GET',{id:eq(rest),select:serviceCols});
+  const [settings]=await db('restaurants','GET',{id:eq(rest),select:serviceCols+',plan,created_at,paid_until'});
   check(settings);
-  return settings;
+  const {plan,created_at,paid_until,...visible}=settings;
+  return premium(settings)?visible:{...visible,takeaway_open:false,delivery_open:false};
 }
 function proof(user,s,address,postal,metres,expires){
   return mac(JSON.stringify(['route',user.id,user.rest,s.route_origin,s.route_limit,address,postal||'',metres,expires]));
@@ -342,6 +346,22 @@ export async function POST(req) {
       const result=await booking(input,user);
       if(result.status===200 && ['booking_request','booking_decide'].includes(action))notify(user.rest);
       return result.status===200?reply(result.data):fail(result.status);
+    }
+    if(['business_profile','pilot_plan'].includes(action)){
+      if(user?.role!=='merchant'||user.access!=='owner'||user.rest!==input.rest)return fail(403);
+      if(action==='business_profile'){
+        if(input.value===undefined){const [row]=await db('restaurants','GET',{id:eq(user.rest),select:'business_profile'});return reply(row?.business_profile||{});}
+        const profile=businessProfile(input.value);if(!profile)return fail(400);
+        const [row]=await db('restaurants','PATCH',{id:eq(user.rest),select:'business_profile'},{business_profile:profile});return reply(row?.business_profile);
+      }
+      if(!['pro','whitelabel'].includes(input.plan)||testConfig())return fail(403);
+      const changed=await rpc('pilot_change_plan',{venue:user.rest,target:input.plan});
+      return changed?reply(true):fail(403);
+    }
+    if(['set_origin','set_alcohol','set_delivery_rules','set_service'].includes(action)||(action==='vip'&&input.operation==='draw')){
+      if(!user)return fail(403);
+      const [venue]=await db('restaurants','GET',{id:eq(user.rest),select:'plan,created_at,paid_until'});
+      if(!premium(venue))return fail(403);
     }
     if(action==='team_access')return await teamAccess(input,user);
     if(['inbox_list','inbox_read','inbox_read_all'].includes(action)){
@@ -551,5 +571,6 @@ export async function POST(req) {
     return fail(503);
   }
 }
+
 
 

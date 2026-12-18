@@ -1,7 +1,8 @@
 'use client';
 import SubscriptionCheckout from './SubscriptionCheckout';
-import {trialCopy,trialEnd,planLabels} from './plans.mjs';
-import {partnerPlan} from './entry.mjs';
+import PilotFields from './PilotFields';
+import {pilotText} from './pilot.mjs';
+import {trialCopy,trialEnd} from './plans.mjs';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
@@ -160,13 +161,14 @@ const isStrongPassword = (pwd) => {
 
 export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [name, setName] = useState('');
+  const [business,setBusiness]=useState({company:'',tax:'',address:'',country:''});
   const [email, setEmail] = useState('');
   const [prefix, setPrefix] = useState('351');
   const [contact, setContact] = useState('');
   const [pin, setPin] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [showPin, setShowPin] = useState(false);
-  const [plan, setPlan] = useState(() => partnerPlan(typeof window==='undefined'?'':window.location.search));
+  const plan='pro';
   const [createdId, setCreatedId] = useState('');
   const [sent,setSent]=useState(false);
   const [billingTest,setBillingTest]=useState(false);
@@ -199,7 +201,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
         owner_contact: cleanPhone,
         owner_email: cleanEmail,
         staff_pin: pin.trim(),
-        lang,plan,
+        lang,plan,business_profile:business,
       },
     ]);
 
@@ -274,30 +276,13 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     <form onSubmit={handleCreate} className="card-box stack">
       <div style={{ background: '#EFE6DD', padding: '10px 12px', borderRadius: 10, fontSize: 12, color: '#1C2420', display: 'flex', alignItems: 'center', gap: 8 }}>
         <Sparkles size={18} color="#C06C52" />
-        <span><strong>{t.trialBanner}</strong> {t.trialSub}<br/><small>{planLabels(lang)[1]}</small></span>
+        <span><strong>{t.trialBanner}</strong> {t.trialSub}<br/><small>{pilotText(lang)[5]}</small></span>
       </div>
       <h2 style={{ fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
         <Store size={20} color="#C06C52" /> {t.title}
       </h2>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          type="button"
-          aria-pressed={plan==='pro'}
-          onClick={() => setPlan('pro')}
-          style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'pro' ? '2px solid #355245' : '1px solid #ddd', background: plan === 'pro' ? '#EBF2EE' : '#fff', fontSize: 12, fontWeight: 700 }}
-        >
-          {t.planBasic}
-        </button>
-        <button
-          type="button"
-          aria-pressed={plan==='whitelabel'}
-          onClick={() => setPlan('whitelabel')}
-          style={{ flex: 1, padding: 10, borderRadius: 10, border: plan === 'whitelabel' ? '2px solid #C06C52' : '1px solid #ddd', background: plan === 'whitelabel' ? '#EFE6DD' : '#fff', fontSize: 12, fontWeight: 700 }}
-        >
-          {t.planWl}
-        </button>
-      </div>
       <input type="text" placeholder={t.namePh} value={name} onChange={(e) => setName(e.target.value)} required />
+      <PilotFields value={business} onChange={setBusiness} lang={lang}/>
       <input type="email" placeholder={t.emailPh} value={email} onChange={(e) => setEmail(e.target.value)} required />
       <div style={{ display: 'flex', gap: 6 }}>
         <select value={prefix} onChange={(e) => setPrefix(e.target.value)} style={{ width: 105, marginTop: 0 }}>
@@ -343,3 +328,4 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     </form>
   );
 }
+

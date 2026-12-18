@@ -81,7 +81,7 @@ import {Terms,DeliveryReview} from './Delivery';
 import {quote} from './delivery.mjs';
 import {fulfil,useServices,Estimate,ServiceChoice} from './Services';
 import {VipContact} from './VipContact';
-export function ClientHome({ tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
+export function ClientHome({ premium=true, tableNumber, number, logo, client, restName, restId, items = [], setTab, loadAll, t = {}, lang = 'en' }) {
   const [executive,setExecutive]=useState(false);
   const lunchItem = executiveMenu(items);
   const translatedLunch = lunchItem
@@ -116,7 +116,7 @@ export function ClientHome({ tableNumber, number, logo, client, restName, restId
     { id: 'offers', label: t.offers || 'Offers', icon: Tag, cls: 'tile c-terracotta' },
     { id: 'card', label: t.myCard || 'My Card', icon: QrCode, cls: 'tile c-sage-light' },
     { id: 'bonus', label: t.myBonus || 'Bonus', icon: Gift, cls: 'tile c-ochre' },
-    { id: 'instawin', label: t.instaWin || 'InstaWin', icon: Sparkles, cls: 'tile c-sand-light' },
+    ...(premium?[{ id: 'instawin', label: t.instaWin || 'InstaWin', icon: Sparkles, cls: 'tile c-sand-light' }]:[]),
     { id: 'chat', label: t.chat || 'Chat', icon: MessageCircle, cls: 'tile c-sage-mid' },
   ];
   return (
@@ -559,3 +559,4 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     </div>
   );
 }
+

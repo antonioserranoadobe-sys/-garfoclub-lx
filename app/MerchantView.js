@@ -10,6 +10,7 @@ import { copy,whatsapp,restaurantLinks } from './links.mjs';
 import {canCampaign,planBenefits} from './plans.mjs';
 import {TeamAccess,teamText} from './TeamAccess';
 import SetupGuide from './SetupGuide';
+import {pilotText,remainingDays} from './pilot.mjs';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import {promotionText} from './Marketing';
@@ -258,6 +259,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
   const [scanOpen, setScanOpen] = useState(false);
   const [origin,setOrigin]=useState('');
   const owner=restaurant.id===restId && restaurant.access==='owner';
+  const advancedFloor=restaurant.id===restId&&restaurant.premium===true&&(restaurant.until==null||Date.parse(restaurant.until)>Date.now());
   const section=tab==='home'||(!owner && ['menu','wa'].includes(tab))?'orders':tab;
   const [search,setSearch]=useState('');
   const label=labelsFor(lang);
@@ -424,7 +426,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
 
   const handlePtrDown = (e, tbl) => {
     e.stopPropagation();
-    if (mergeMode) return;
+    if (mergeMode || !advancedFloor) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const boxW = tbl.members.length > 1 ? 86 : 56;
     const maxX = Math.max(220, (areaRef.current?.clientWidth || 340) - boxW - 12);
@@ -449,7 +451,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
     const wasMoved = dragRef.current?.moved;
     dragRef.current = null;
     if (wasMoved) { saveFloor(floorTables); return; }
-    if (mergeMode) {
+    if (mergeMode && advancedFloor) {
       setMergeList(prev => prev.includes(tbl.id) ? prev.filter(x => x !== tbl.id) : [...prev, tbl.id]);
     } else { setSelectedTable(tbl.id); }
   };
@@ -542,16 +544,17 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" onClick={addNewFloorTable} className="btn-dark" style={{ fontSize: 11, padding: '6px 10px' }}>{t.addTbl}</button>
-          <button type="button" onClick={() => { setMergeMode(!mergeMode); setMergeList([]); }} style={{ fontSize: 11, padding: '6px 10px', borderRadius: 8, fontWeight: 700, border: '1px solid #355245', background: mergeMode ? '#355245' : '#fff', color: mergeMode ? '#fff' : '#355245' }}>
+          <button type="button" disabled={!advancedFloor} onClick={addNewFloorTable} className="btn-dark" style={{ fontSize: 11, padding: '6px 10px' }}>{t.addTbl}</button>
+          <button type="button" disabled={!advancedFloor} onClick={() => { setMergeMode(!mergeMode); setMergeList([]); }} style={{ fontSize: 11, padding: '6px 10px', borderRadius: 8, fontWeight: 700, border: '1px solid #355245', background: mergeMode ? '#355245' : '#fff', color: mergeMode ? '#fff' : '#355245' }}>
             {mergeMode ? t.cancelSel : t.selMerge}
           </button>
-          {mergeMode && mergeList.length >= 2 && (
+          {advancedFloor && mergeMode && mergeList.length >= 2 && (
             <button type="button" onClick={mergeSelectedTables} style={{ fontSize: 11, padding: '6px 10px', borderRadius: 8, fontWeight: 800, background: '#C06C52', color: '#fff', border: 'none' }}>
               {t.mergeBtn} ({mergeList.length})
             </button>
           )}
         </div>
+        {!advancedFloor&&<small>{pilotText(lang)[10]}</small>}
         <div ref={areaRef} onPointerDown={handleAreaPtrDown} onPointerMove={handlePtrMove} onPointerUp={handleAreaPtrUp}
           style={{ position: 'relative', width: '100%', height: 520, background: '#F6F7F4', border: '2px dashed #CBD5E1', borderRadius: 16, overflow: 'hidden', touchAction: 'none' }}>
           {zoneTables.map((tbl) => {
@@ -582,7 +585,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, marginTop: -2 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <strong style={{ fontSize: 15, color: '#1C2420' }}>{currentZoneObj.name} ({zoneTables.length})</strong>
-            <button type="button" onClick={() => renameZone(currentZoneObj.id, currentZoneObj.name)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#E6ECE8', border: 'none', cursor: 'pointer' }}>✏️</button>
+            <button type="button" disabled={!advancedFloor} onClick={() => renameZone(currentZoneObj.id, currentZoneObj.name)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#E6ECE8', border: 'none', cursor: 'pointer' }}>✏️</button>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
             {zoneIds.map(z => <span key={z} style={{ width: 7, height: 7, borderRadius: 99, background: activeZone === z ? '#1C2420' : '#CBD5E1' }} />)}
@@ -595,11 +598,11 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
               <div className="row-between" style={{ borderBottom: '1px solid #eee', paddingBottom: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <strong style={{ fontSize: 16 }}>🪑 {activeTblObj.label}</strong>
-                  <button type="button" onClick={() => renameFloorTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#eee', border: 'none' }}>✏️</button>
-                  {activeTblObj.members.length > 1 && (
+                  <button type="button" disabled={!advancedFloor} onClick={() => renameFloorTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#eee', border: 'none' }}>✏️</button>
+                  {advancedFloor && activeTblObj.members.length > 1 && (
                     <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEF3C7', color: '#92400E', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
                   )}
-                  {tblOrders.length === 0 && (
+                  {advancedFloor && tblOrders.length === 0 && (
                     <button type="button" onClick={() => deleteFloorTable(activeTblObj.id)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>🗑️</button>
                   )}
                 </div>
@@ -673,6 +676,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
           <button onClick={()=>setTab('chat')}><MessageCircle size={18}/> {t.openChat}</button>
         </div>
         {owner&&<BookingButton lang={lang} merchant onClick={()=>setTab('reservations')}/>}
+        {owner&&section==='orders'&&<div className="card-box stack"><div className="row-between"><strong>{restaurant.tier==='free'?'TheYep FREE':restaurant.white?'White Label':'TheYep PRO'}</strong>{!restaurant.paid&&restaurant.tier!=='free'&&<small>{remainingDays(restaurant.until)} · {pilotText(lang)[4]}</small>}</div><button type="button" className="btn-qr" onClick={()=>{const node=document.getElementById('pilot-subscription');if(node){const parent=node.closest('details');if(parent)parent.open=true;node.scrollIntoView({behavior:'smooth'});}}}>{pilotText(lang)[6]}</button></div>}
         {owner && myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
@@ -682,7 +686,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
 
       {section==='orders' && <>
       {owner && <SetupGuide venue={restaurant} items={items} lang={lang} setTab={setTab}/>}
-      {owner && <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>}
+      {owner && campaignsEnabled && <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>}
       <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -729,7 +733,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
       </div>}
 
       {owner && <>
-        <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+        <div id="pilot-subscription"><BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/></div>
         <TeamAccess key={"team-"+restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>
       </>}
       </>}
@@ -806,4 +810,5 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
     </div>
   );
 }
+
 

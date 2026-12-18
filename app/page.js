@@ -703,7 +703,7 @@ function GarfoClubAppContent() {
         {role==='merchant' && access==='owner' && tab==='reservations' &&
           <Reservations key={'booking-merchant-'+restId} rest={restId} lang={lang} merchant onBack={()=>setTab('home')}/>}
         {role === 'client' && client && tab === 'home' && (
-          <ClientHome tableNumber={tableNumber} number={restaurant.public_whatsapp} logo={restaurant.logo}
+          <ClientHome premium={restaurant.premium!==false} tableNumber={tableNumber} number={restaurant.public_whatsapp} logo={restaurant.logo}
             client={client}
             restName={restName}
             restId={restId}
@@ -803,4 +803,5 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
+
 

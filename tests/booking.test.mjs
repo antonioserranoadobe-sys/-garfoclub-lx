@@ -11,7 +11,7 @@ test('client cannot configure and cannot impersonate reservation owner',async()=
  assert.equal((await booking({action:'booking_save',rest:'a',settings:defaultBooking},client)).status,403);
  assert.equal((await booking({action:'booking_decide',rest:'a',id:a,decision:'confirmed'},client)).status,400);
  let call;
- await booking({action:'booking_request',rest:'a',day:'2026-12-19',minute:720,party:2,member:'other'},client,async(...args)=>{call=args;return true});
+ await booking({action:'booking_request',rest:'a',day:'2026-12-19',minute:720,party:2,member:'other'},client,async(...args)=>{if(args[0]==='restaurants')return [{plan:'pro',created_at:new Date().toISOString(),paid_until:null}];call=args;return true});
  assert.equal(call[3].member,a);assert.equal(call[3].venue,'a');
 });
 test('client lists only own rows, owner lists scoped agenda',async()=>{

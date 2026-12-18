@@ -40,7 +40,7 @@ export default function Reservations({rest,lang,merchant=false,onBack}){
  <button type="button" onClick={onBack} className="btn-qr"><ArrowLeft size={16}/>{w[27]}</button>
  <h2>{w[merchant?1:0]}</h2>
  {error&&<p role="alert" style={{color:'#a83232'}}>{error}</p>}{notice&&<p role="status">{notice}</p>}
- {merchant&&cfg&&<details className="card-box"><summary><strong>{w[14]}</strong></summary><form className="stack" onSubmit={e=>{e.preventDefault();run('booking_save',{settings:cfg});}}>
+ {merchant&&cfg&&!cfg.locked&&<details className="card-box"><summary><strong>{w[14]}</strong></summary><form className="stack" onSubmit={e=>{e.preventDefault();run('booking_save',{settings:cfg});}}>
  <label><input type="checkbox" checked={cfg.enabled} onChange={e=>update('enabled',e.target.checked)}/> {w[15]}</label>
  <label>{w[16]}<select value={cfg.timezone} onChange={e=>update('timezone',e.target.value)}>{['Lisbon','Rome','Madrid','Paris','Berlin','Warsaw','London'].map(city=><option key={city} value={'Europe/'+city}>{city}</option>)}</select></label>
  <strong>{w[17]}</strong><div style={{display:'flex',flexWrap:'wrap',gap:10}}>{[1,2,3,4,5,6,0].map(d=><label key={d}><input type="checkbox" checked={cfg.days.includes(d)} onChange={()=>update('days',cfg.days.includes(d)?cfg.days.filter(n=>n!==d):[...cfg.days,d])}/>{new Intl.DateTimeFormat(lang,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,4+d)))}</label>)}</div>
@@ -61,3 +61,4 @@ export default function Reservations({rest,lang,merchant=false,onBack}){
  </div>)}
  </div>;
 }
+

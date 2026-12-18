@@ -1,3 +1,4 @@
+import {premium} from '../../pilot.mjs';
 import {db} from './store.mjs';
 export const bookingActions=['booking_config','booking_save','booking_slots','booking_list','booking_request','booking_decide'];
 export const defaultBooking={enabled:false,timezone:'Europe/Lisbon',days:[0,1,2,3,4,5,6],lunch_start:720,lunch_end:900,dinner_start:1140,dinner_end:1320,capacity:30,duration:90};
@@ -10,6 +11,16 @@ export async function booking(input,user,read=db) {
  const venue=user.rest, action=input.action, success=data=>({status:200,data}), bad={status:400};
  const rpc=(name,args)=>read('rpc/'+name,'POST',{}, {venue,...args});
  const scope={restaurant_id:'eq.'+venue};
+ if(action==='booking_save'&&!owner)return {status:403};
+ if(['booking_slots','booking_request'].includes(action)&&!client)return {status:403};
+ if(['booking_config','booking_save','booking_slots','booking_request'].includes(action)){
+   const [row]=await read('restaurants','GET',{id:'eq.'+venue,select:'plan,created_at,paid_until'});
+   if(!premium(row)){
+     if(action==='booking_config'){const [s]=await read('booking_settings','GET',scope);return success({...s||defaultBooking,enabled:false,locked:true});}
+     if(action==='booking_slots')return success([]);
+     return {status:403};
+   }
+ }
  if(action==='booking_config'){
    const [s]=await read('booking_settings','GET',scope);
    return success(s||defaultBooking);
@@ -42,3 +53,4 @@ export async function booking(input,user,read=db) {
  }
  return bad;
 }
+

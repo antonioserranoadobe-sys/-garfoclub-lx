@@ -126,7 +126,7 @@ export function ClientHome({ premium=true, tableNumber, number, logo, client, re
       <div className="vip-card stack" onClick={() => setTab('card')}>
         <div className="row-between">
           <div>
-            {logo && <img className="tenant-logo" alt={restName} src={logo}/>} <small style={{ opacity: 0.85, fontWeight: 700 }}>VIP CLUB</small>
+            <small style={{ opacity: 0.85, fontWeight: 700 }}>VIP CLUB</small>
             <h2 style={{ fontSize: 20, marginTop: 2 }}>{restName}</h2>
           </div>
           <span className="pill-pts">{client?.points || 0} {t.pts || 'PTS'}</span>

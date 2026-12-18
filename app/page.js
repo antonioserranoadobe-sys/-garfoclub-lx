@@ -134,10 +134,12 @@ function GarfoClubAppContent() {
   useEffect(()=>{
     if(!installReady)return;
     document.title=installName;
-    const appleTitle=document.createElement('meta');
+    const existingTitle=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    const appleTitle=existingTitle||document.createElement('meta');
+    const previousTitle=appleTitle.getAttribute('content');
     appleTitle.name='apple-mobile-web-app-title';
     appleTitle.content=installName;
-    document.head.appendChild(appleTitle);
+    if(!existingTitle)document.head.appendChild(appleTitle);
     const query=business?'?business=1':installId?'?r='+encodeURIComponent(installId):'';
     const existingIcon=document.querySelector('link[rel="apple-touch-icon"]');
     const icon=existingIcon || document.createElement('link');
@@ -146,15 +148,22 @@ function GarfoClubAppContent() {
     icon.setAttribute('sizes','180x180');
     icon.href=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null,restaurant.white?restaurant.logo:null);
     if(!existingIcon) document.head.appendChild(icon);
-    const manifest=document.createElement('link');
+    const existingManifest=document.querySelector('link[rel="manifest"]');
+    const manifest=existingManifest||document.createElement('link');
+    const previousManifest=manifest.getAttribute('href');
     manifest.rel='manifest';
     manifest.href='/api/manifest'+query;
-    document.head.appendChild(manifest);
+    if(!existingManifest)document.head.appendChild(manifest);
     return ()=>{
       if(!existingIcon) icon.remove();
       else if(original) icon.setAttribute('href',original);
       else icon.removeAttribute('href');
-      manifest.remove();appleTitle.remove();
+      if(!existingManifest)manifest.remove();
+      else if(previousManifest)manifest.setAttribute('href',previousManifest);
+      else manifest.removeAttribute('href');
+      if(!existingTitle)appleTitle.remove();
+      else if(previousTitle!==null)appleTitle.setAttribute('content',previousTitle);
+      else appleTitle.removeAttribute('content');
     };
   },[business,installReady,installId,installName,restaurant.logo,restaurant.white]);
   const [locked,setLocked]=useState(false);

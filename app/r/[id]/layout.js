@@ -1,14 +1,18 @@
-export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const label = decodeURIComponent(id || 'TheYep')
-    .replace(/^wl-/, '')
-    .replace(/-\d+$/, '')
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+import {identity} from '../../api/manifest/brand.mjs';
+import {restaurantInstallMetadata} from '../../installIcons.mjs';
 
-  return { title: label, description: `${label} - VIP Card & Digital Menu` };
+export const dynamic='force-dynamic';
+export async function generateMetadata({params}){
+ const {id}=await params;
+ if(!/^[a-zA-Z0-9_-]+$/.test(id))return {};
+ try{
+  const brand=await identity(new URLSearchParams({r:id}));
+  return restaurantInstallMetadata(brand);
+ }catch{
+  return {title:'TheYep',description:'TheYep - VIP Card & Digital Menu'};
+ }
 }
 
-export default function WhiteLabelLayout({ children }) {
-  return children;
+export default function WhiteLabelLayout({children}){
+ return children;
 }

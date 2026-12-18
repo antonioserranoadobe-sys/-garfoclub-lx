@@ -17,3 +17,18 @@ export function manifestIcons(brand) {
     sizes: size + 'x' + size,
   }));
 }
+
+export function restaurantInstallMetadata(brand){
+  const custom=brand.white && brand.logo ? brand.id : null;
+  const name=brand.white?brand.name:'TheYep';
+  return {
+    title:name,
+    description:name+' - VIP Card & Digital Menu',
+    manifest:'/api/manifest?r='+encodeURIComponent(brand.id),
+    appleWebApp:{capable:true,title:name},
+    icons:{
+      icon:manifestIcons(brand).map(({src,...icon})=>({url:src,...icon})),
+      apple:[{url:installIcon(180,custom,brand.logo),sizes:'180x180',type:'image/png'}]
+    }
+  };
+}

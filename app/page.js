@@ -486,9 +486,9 @@ function GarfoClubAppContent() {
       {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
       <main>
         {((role==='merchant' && access==='owner') || (role==='client' && client?.restaurant_id===restId)) &&
-          <NotificationInbox key={'inbox-'+role+restId+(client?.qr_code||'')} role={role} rest={restId} qr={client?.qr_code} lang={lang} onNavigate={next=>{setTab(next);window.scrollTo(0,0)}}/>}
-        {tab==='home' && ((role==='merchant' && access==='owner') || (role==='client' && client?.restaurant_id===restId)) &&
-          <PushSettings key={role+restId+(client?.qr_code||'')} role={role} rest={restId} qr={client?.qr_code} lang={lang}/>}
+          <NotificationInbox key={'inbox-'+role+restId+(client?.qr_code||'')} role={role} rest={restId} qr={client?.qr_code} lang={lang} onNavigate={next=>{setTab(next);window.scrollTo(0,0)}}>
+            <PushSettings role={role} rest={restId} qr={client?.qr_code} lang={lang} embedded/>
+          </NotificationInbox>}
         {role === 'partner' && (
           <PartnerPortal loginFirst={businessLaunch} key={staffTarget} target={staffTarget}
             lang={lang}

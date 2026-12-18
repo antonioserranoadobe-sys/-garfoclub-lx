@@ -6,7 +6,7 @@ export function whatsapp(raw,text) {
   return 'https://wa.me/'+number+'?text='+encodeURIComponent(text.trim());
 }
 export function restaurantLinks(origin,id,table,white) {
-  const guest=new URL(white?'/r/'+encodeURIComponent(id):'/',origin);
+  const guest=new URL(white?'/r/'+encodeURIComponent(id)+(table.trim()?'':'/install'):'/',origin);
   if(!white) guest.searchParams.set('r',id);
   if(table.trim()) guest.searchParams.set('tavolo',table.trim());
   const staff=new URL('/',origin);

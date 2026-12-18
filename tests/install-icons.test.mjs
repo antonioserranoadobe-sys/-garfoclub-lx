@@ -39,7 +39,7 @@ test('restaurant route serves the branded Apple icon and manifest in server meta
  assert.equal(m.icons.apple[0].url,installIcon(180,brand.id,logo));
  assert.equal(restaurantInstallMetadata({...brand,white:false}).icons.apple[0].url,installIcon(180));
  assert.match(readFileSync(new URL('../app/r/[id]/layout.js',import.meta.url),'utf8'),/restaurantInstallMetadata\(brand\)/);
- assert.match(readFileSync(new URL('../next.config.mjs',import.meta.url),'utf8'),/htmlLimitedBots:\s*\/\.\*\//);
+ assert.doesNotMatch(readFileSync(new URL('../next.config.mjs',import.meta.url),'utf8'),/htmlLimitedBots:\s*\/\.\*\//);
 });
 
 test('restaurant icon is a versioned PNG path and QR route is stable',()=>{

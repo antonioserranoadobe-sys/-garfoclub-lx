@@ -10,8 +10,7 @@ const headers = {
 };
 const publicOrigin = process.env.VERCEL_ENV === 'production' ? 'https://theyepapp.com' : '';
 export default {
-  // Installation dialogs must receive restaurant-specific metadata in the first HTML head.
-  htmlLimitedBots: /.*/,
+  // Dedicated install pages serve complete HTML; normal app pages may stream metadata.
   env: {THEYEP_PUBLIC_ORIGIN:publicOrigin},
   async redirects(){
     if(!publicOrigin) return [];

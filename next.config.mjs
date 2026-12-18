@@ -22,6 +22,8 @@ export default {
   },
   poweredByHeader:false,
   async headers(){
-    return [{source:'/:path*',headers:Object.entries(headers).map(([key,value])=>({key,value}))}];
+    return [{source:'/:path*',headers:Object.entries(headers).map(([key,value])=>({key,value}))},
+      {source:'/sw.js',headers:[{key:'Cache-Control',value:'no-cache, no-store, must-revalidate'}]}];
   }
 };
+

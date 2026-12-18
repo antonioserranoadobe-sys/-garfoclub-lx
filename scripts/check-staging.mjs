@@ -42,3 +42,17 @@ await check('Stripe test card, Revolut Pay and approved PayPal recurring configu
   const {methods}=await checkoutOptions(provider(config),config);
   return ['card','revolut_pay','paypal'].every(method=>methods.includes(method));
 });
+
+
+if(env.THEYEP_WEB_PUSH==='1'){
+  const {config}=await import('../app/api/push/transport.mjs');
+  await check('Web Push preview keys and scheduler',()=>staging&&config()&&env.THEYEP_PUSH_CRON_SECRET?.length>=32);
+  await check('Web Push staging schema',async()=>{
+    if(!staging)return false;
+    for(const table of ['push_subscriptions','push_outbox']){
+      const rows=await db(table,'GET',{select:'id',limit:0});
+      if(!Array.isArray(rows)||rows.length!==0)return false;
+    }
+    return true;
+  });
+}

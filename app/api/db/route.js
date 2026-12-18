@@ -9,6 +9,8 @@ import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
+import {settings as pushSettings,dispatch as pushDispatch,revoke as pushRevoke} from '../push/service.mjs';
+import {config as pushConfig} from '../push/transport.mjs';
 import {emailReset,vipEmailKey} from './email-reset.mjs';
 import { NextResponse, after } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -27,6 +29,7 @@ const phone = value => {
   return number.startsWith('+')?number:'+'+number;
 };
 const rpc=(name,args)=>db('rpc/'+name,'POST',{},args);
+const notify=venue=>{if(pushConfig())after(async()=>{try{await pushDispatch(venue)}catch{incident('database')}})};
 function session(data,user,remember=false) {
   const res=reply(data);
   const ttl=!user?0:user.role==='cashier'?28800:remember?2592000:user.role==='merchant'?28800:604800;
@@ -190,7 +193,7 @@ async function order(row,user) {
       data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':channel==='offer'?'offer':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
-      if(saved) return reply(saved);
+      if(saved) {notify(rest);return reply(saved);}
     }
     let settings;
     if(takeaway){
@@ -232,11 +235,13 @@ async function order(row,user) {
     data.status='Pending';
   }
   try {
-    return reply(receipt((await db('orders','POST',{},data))[0]));
+    const saved=receipt((await db('orders','POST',{},data))[0]);
+    notify(rest);
+    return reply(saved);
   } catch(error) {
     // A concurrent insert or a lost database response may have already committed.
     const saved=data.request_key && await previousOrder(data);
-    if(saved) return reply(saved);
+    if(saved) {notify(rest);return reply(saved);}
     if(data.fulfilment){
       const settings=await availability(rest);
       if(data.fulfilment==='delivery' && data.contains_alcohol && !alcoholAllowed(settings))return fail(409);
@@ -308,7 +313,13 @@ export async function POST(req) {
     area=operation(input);
     const {action,table,method,query,body,single}=input;
     check(action==null || typeof action==='string');
-    if(action==='logout') return session(null,null);
+    if(action==='logout') {
+      if(input.endpoint && pushConfig()){
+        const logged=await currentUser(req.cookies.get('theyep')?.value);
+        await pushRevoke(logged,input.endpoint);
+      }
+      return session(null,null);
+    }
     mac('config');
     const byMail=['request_email_reset','finish_email_reset'].includes(action);
     const recovering=byMail || ['issue_code','recover','link_vip_email'].includes(action);
@@ -325,6 +336,12 @@ export async function POST(req) {
     if(action==='services')return reply({...await availability(input.rest),routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     const user=await currentUser(req.cookies.get('theyep')?.value);
     if(action==='team_access')return await teamAccess(input,user);
+    if(['push_config','push_status','push_subscribe','push_disable','push_test'].includes(action)){
+      if(!user || user.access==='team')return fail(403);
+      if(!['push_config','push_status'].includes(action) && !await rpc('take_slot',{k:mac('push:'+user.role+':'+(user.id||user.rest)),maximum:20}))return fail(429);
+      const result=await pushSettings(input,user);
+      return result.status===200?reply(result.data):fail(result.status);
+    }
     if(user?.access==='team'){
       // Cashier sessions can operate the register but cannot configure the restaurant.
       if(action && !['session','partner_login','client_login'].includes(action))return fail(403);
@@ -378,8 +395,10 @@ export async function POST(req) {
       check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
       const table=tableLabel(input.table_number);
       if(input.operation==='lunch')check(table);
-      return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
-        item:input.item||null,note:input.operation==='lunch'?'[Tavolo '+table+'] Executive · '+field(input.note,800):null}));
+      const result=await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
+        item:input.item||null,note:input.operation==='lunch'?'[Tavolo '+table+'] Executive · '+field(input.note,800):null});
+      notify(user.rest);
+      return reply(result);
     }
     if(['billing','billing_summary','billing_options'].includes(action)){
       check(user?.role==='merchant' && input.rest===user.rest);
@@ -495,6 +514,7 @@ export async function POST(req) {
     if(table==='clients') q.select=user?.access==='team'?'id,restaurant_id,qr_code,full_name,points,lunch_stamps':clientCols;
     if(table==='restaurants') q.select=restaurantCols+(user?.access==='owner'?',team_digest':'');
     let rows=await db(table,method,q,payload);
+    if(table==='orders' && method==='PATCH' && rows.length)notify(user.rest);
     if(table==='clients' && user?.role==='merchant'){
       rows=rows.map(c=>c.wa_personalized?c:{...c,birth_date:null,segments:[]});
     }
@@ -519,3 +539,4 @@ export async function POST(req) {
     return fail(503);
   }
 }
+

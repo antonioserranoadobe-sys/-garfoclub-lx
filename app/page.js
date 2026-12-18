@@ -14,6 +14,7 @@ import { User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { copy, registration } from './links.mjs';
 import { action, supabase } from './db';
 import { MerchantPanel, BusinessNav } from './MerchantView';
+import PushSettings,{activePush} from './PushSettings';
 import { ChatBox } from './MerchantExtra';
 import {VipContact} from './VipContact';
 import { ClientHome, SubTabs } from './ClientTabs';
@@ -465,7 +466,9 @@ function GarfoClubAppContent() {
           {(role === 'merchant' || client) && (
             <button
               onClick={async () => {
-                if((await action('logout')).error) return alert(copy[lang][8]);
+                const subscription=await activePush();
+                if((await action('logout',subscription?{endpoint:subscription.endpoint}:{})).error) return alert(copy[lang][8]);
+                if(subscription)try{await subscription.unsubscribe()}catch{}
                 for(const key of ['is_merchant','device_role','qr','rest_id','rest_name','table','table_rest','my_restaurants']) safeStorage.remove('garfo_'+key);
                 window.location.replace(role==='merchant'?'/?pro=1':'/');
               }}
@@ -490,6 +493,8 @@ function GarfoClubAppContent() {
 
       {role==='client' && <InstallBanner key={installId||'base'} lang={lang} name={installName} />}
       <main>
+        {tab==='home' && ((role==='merchant' && access==='owner') || (role==='client' && client?.restaurant_id===restId)) &&
+          <PushSettings key={role+restId+(client?.qr_code||'')} role={role} rest={restId} qr={client?.qr_code} lang={lang}/>}
         {role === 'partner' && (
           <PartnerPortal loginFirst={businessLaunch} key={staffTarget} target={staffTarget}
             lang={lang}
@@ -796,4 +801,5 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
+
 

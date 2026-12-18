@@ -9,6 +9,7 @@ import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
+import {inbox} from './inbox.mjs';
 import {settings as pushSettings,dispatch as pushDispatch,revoke as pushRevoke} from '../push/service.mjs';
 import {enabled as pushConfig} from '../push/transport.mjs';
 import {emailReset,vipEmailKey} from './email-reset.mjs';
@@ -336,6 +337,10 @@ export async function POST(req) {
     if(action==='services')return reply({...await availability(input.rest),routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     const user=await currentUser(req.cookies.get('theyep')?.value);
     if(action==='team_access')return await teamAccess(input,user);
+    if(['inbox_list','inbox_read','inbox_read_all'].includes(action)){
+      const result=await inbox(input,user);
+      return result.status===200?reply(result.data):fail(result.status);
+    }
     if(['push_config','push_status','push_subscribe','push_disable','push_test'].includes(action)){
       if(!user || user.access==='team')return fail(403);
       if(!['push_config','push_status'].includes(action) && !await rpc('take_slot',{k:mac('push:'+user.role+':'+(user.id||user.rest)),maximum:20}))return fail(429);

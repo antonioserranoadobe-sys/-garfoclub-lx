@@ -16,6 +16,7 @@ import { copy, registration } from './links.mjs';
 import { action, supabase } from './db';
 import { MerchantPanel, BusinessNav } from './MerchantView';
 import PushSettings,{activePush} from './PushSettings';
+import Reservations,{BookingButton,bookingText} from './Reservations';
 import NotificationInbox from './NotificationInbox';
 import { ChatBox } from './MerchantExtra';
 import {VipContact} from './VipContact';
@@ -679,6 +680,7 @@ function GarfoClubAppContent() {
               {vipLogin}
             </div>
 
+            <BookingButton lang={lang} onClick={()=>{alert(bookingText(lang)[29]);setHasValidQr(true);setShowVipForm(true);window.scrollTo(0,0)}}/>
             <SubTabs number={restaurant.public_whatsapp} login={vipLogin}
               tab="menu"
               setTab={setTab}
@@ -694,6 +696,12 @@ function GarfoClubAppContent() {
           </>
         )}
 
+        {role==='client' && client?.restaurant_id===restId && ['home','menu'].includes(tab) &&
+          <BookingButton lang={lang} onClick={()=>{setTab('reservations');window.scrollTo(0,0)}}/>}
+        {role==='client' && client?.restaurant_id===restId && tab==='reservations' &&
+          <Reservations key={'booking-client-'+restId} rest={restId} lang={lang} onBack={()=>setTab('home')}/>}
+        {role==='merchant' && access==='owner' && tab==='reservations' &&
+          <Reservations key={'booking-merchant-'+restId} rest={restId} lang={lang} merchant onBack={()=>setTab('home')}/>}
         {role === 'client' && client && tab === 'home' && (
           <ClientHome tableNumber={tableNumber} number={restaurant.public_whatsapp} logo={restaurant.logo}
             client={client}
@@ -749,7 +757,7 @@ function GarfoClubAppContent() {
           />
         )}
 
-        {role === 'merchant' && tab !== 'chat' && (
+        {role === 'merchant' && tab !== 'chat' && tab !== 'reservations' && (
           <MerchantPanel items={items} tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
             restId={restId}
             restName={restName}
@@ -795,3 +803,4 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
+

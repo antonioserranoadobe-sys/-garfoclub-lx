@@ -9,6 +9,7 @@ import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
+import {booking,bookingActions} from './booking.mjs';
 import {inbox} from './inbox.mjs';
 import {settings as pushSettings,dispatch as pushDispatch,revoke as pushRevoke} from '../push/service.mjs';
 import {enabled as pushConfig} from '../push/transport.mjs';
@@ -336,6 +337,12 @@ export async function POST(req) {
     }
     if(action==='services')return reply({...await availability(input.rest),routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     const user=await currentUser(req.cookies.get('theyep')?.value);
+    if(bookingActions.includes(action)){
+      if(!['booking_config','booking_list','booking_slots'].includes(action) && user && !await rpc('take_slot',{k:mac('booking:'+user.role+':'+(user.id||user.rest)),maximum:60}))return fail(429);
+      const result=await booking(input,user);
+      if(result.status===200 && ['booking_request','booking_decide'].includes(action))notify(user.rest);
+      return result.status===200?reply(result.data):fail(result.status);
+    }
     if(action==='team_access')return await teamAccess(input,user);
     if(['inbox_list','inbox_read','inbox_read_all'].includes(action)){
       const result=await inbox(input,user);
@@ -544,4 +551,5 @@ export async function POST(req) {
     return fail(503);
   }
 }
+
 

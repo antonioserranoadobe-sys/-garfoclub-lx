@@ -497,7 +497,7 @@ export async function POST(req) {
       return reply({number:row.public_whatsapp});
     }
     if(action==='branding') {
-      check(user?.role==='merchant');
+      check(user?.role==='merchant' && (input.rest==null || input.rest===user.rest));
       const [r]=await db('restaurants','GET',{id:eq(user.rest),select:restaurantCols});
       check(publicRestaurant(r).white && /^#[0-9a-f]{6}$/i.test(input.color));
       check(input.logo===null || (typeof input.logo==='string' && input.logo.length<130000 && /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(input.logo)));

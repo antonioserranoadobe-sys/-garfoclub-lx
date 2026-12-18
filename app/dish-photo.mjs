@@ -41,3 +41,31 @@ export async function compressDishPhoto(file){
   throw new RangeError();
  }finally{decoded.dispose()}
 }
+
+export const validBrandLogo=s=>typeof s==='string' && s.length<125000 &&
+ /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(s);
+export async function compressBrandLogo(file){
+ if(!file||!file.size||file.size>PHOTO_MAX_INPUT)throw new RangeError();
+ const decoded=await decode(file);
+ try{
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error();
+  for(const side of [512,448,384,320,256,192]){
+   const [w,h]=photoDimensions(decoded.width,decoded.height,side);
+   canvas.width=w;canvas.height=h;
+   ctx.drawImage(decoded.img,0,0,w,h);
+   const png=canvas.toDataURL('image/png');
+   if(validBrandLogo(png))return png;
+  }
+  for(const side of [512,384,256,192,128]){
+   const [w,h]=photoDimensions(decoded.width,decoded.height,side);
+   canvas.width=w;canvas.height=h;
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(decoded.img,0,0,w,h);
+   for(const quality of [.9,.78,.65,.5]){
+    const jpg=canvas.toDataURL('image/jpeg',quality);
+    if(validBrandLogo(jpg))return jpg;
+   }
+  }
+  throw new RangeError();
+ }finally{decoded.dispose()}
+}

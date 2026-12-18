@@ -1,3 +1,4 @@
+import {pilotText} from '../../pilot.mjs';
 import {trialCopy,planLabels} from '../../plans.mjs';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
@@ -249,7 +250,7 @@ export async function welcome(body) {
             ${copy.features.map((f) => `<li>${f}</li>`).join('')}
           </ul>
           <div style="background: #EFE6DD; border-left: 4px solid #C06C52; padding: 12px 14px; border-radius: 8px; margin: 16px 0; font-size: 13px;">
-            <strong>${copy.trialBox} ${formattedDate}</strong><br/>${planLabels(lang)[1]}
+            <strong>${copy.trialBox} ${formattedDate}</strong><br/>${process.env.VERCEL_ENV==='production'?pilotText(lang)[5]:planLabels(lang)[1]}
           </div>
           <p style="font-size: 13px; color: #4A5550; background: #fff; padding: 12px; border-radius: 8px;">
             ${copy.installTip}
@@ -272,3 +273,4 @@ export async function welcome(body) {
     }
 
 }
+

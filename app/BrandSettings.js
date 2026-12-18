@@ -1,7 +1,9 @@
 'use client';
 import SubscriptionCheckout from './SubscriptionCheckout';
+import PilotFields from './PilotFields';
+import {pilotText} from './pilot.mjs';
 import {planLabels,planBenefits} from './plans.mjs';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import {billingLabels,billingActions} from './billingLabels.mjs';
 import {orderTime} from './format.mjs';
 import {action,supabase} from './db';
@@ -10,8 +12,20 @@ import {copy} from './links.mjs';
 export default function BrandSettings({restaurant,lang,onChange}) {
   const [logo,setLogo]=useState(restaurant.logo);
   const [color,setColor]=useState(restaurant.color||'#355245');
+  useEffect(()=>{setLogo(restaurant.logo);setColor(restaurant.color||'#355245')},[restaurant.logo,restaurant.color]);
   const [busy,setBusy]=useState(false);
   const [report,setReport]=useState(null);
+  const [profile,setProfile]=useState({company:'',tax:'',address:'',country:''});
+  const w=pilotText(lang);
+  useEffect(()=>{let active=true;action('business_profile',{rest:restaurant.id}).then(({data})=>{if(active&&data)setProfile({company:'',tax:'',address:'',country:'',...data})});return()=>{active=false};},[restaurant.id]);
+  async function changePilot(plan){
+    if(!window.confirm(w[9]))return;
+    setBusy(true);
+    const {data}=await action('pilot_plan',{rest:restaurant.id,plan});
+    if(data){const result=await supabase.from('restaurants').select().eq('id',restaurant.id).maybeSingle();if(result.data)onChange(result.data);}
+    else alert(words[8]);
+    setBusy(false);
+  }
   const text=billingLabels(lang);
   const controls=billingActions(lang);
   const plans={pro:'TheYep PRO',whitelabel:'White Label'};
@@ -68,13 +82,16 @@ export default function BrandSettings({restaurant,lang,onChange}) {
       <span className="btn-role" style={{minHeight:28}}>{free?planLabels(lang)[0]:labels[restaurant.paid?1:0]}</span>
     </div>
     {!free && <small>{words[5]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>}
-    {!free && !restaurant.paid && <small>{planLabels(lang)[1]}</small>}
+    {!free && !restaurant.paid && <small>{restaurant.billingTest?planLabels(lang)[1]:w[5]}</small>}
     <details>
       <summary>TheYep Free · PRO · White Label</summary>
       {planBenefits(lang).map((text,index)=><p key={index}>
         <strong>{['Free','PRO','White Label'][index]}</strong> · {index===1?'Free + ':index===2?'PRO + ':''}{text}
       </p>)}
     </details>
+    {!restaurant.billingTest&&!restaurant.paid&&!free&&<button type="button" className="btn-dark" disabled={busy} onClick={()=>changePilot(restaurant.white?'pro':'whitelabel')}>{w[restaurant.white?8:7]}</button>}
+    {free&&!restaurant.billingTest&&<small>{w[11]}</small>}
+    <details><summary>{w[12]}</summary><form className="stack" onSubmit={async e=>{e.preventDefault();const node=e.currentTarget;setBusy(true);const {data}=await action('business_profile',{rest:restaurant.id,value:profile});setBusy(false);if(data){setProfile(data);node.closest('details').open=false;}else alert(words[8]);}}><PilotFields value={profile} onChange={setProfile} lang={lang}/><button className="btn-dark" disabled={busy}>{w[12]}</button></form></details>
     {restaurant.billingTest && <strong>{labels[2]}</strong>}
     {restaurant.billingTest && <>
       <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={checkRenewal}>{text.summary}</button>
@@ -110,3 +127,4 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     </details>}
   </section>;
 }
+

@@ -19,7 +19,8 @@ test('business mode requires login without merchant session',()=>{
 test('legacy installed venue shortcut recovers same merchant',()=>{
  assert.deepEqual(open('','figo',saved,merchant,true),{screen:'merchant',rest:'figo'});
  assert.deepEqual(open('','figo',saved,null,true),{screen:'login',rest:'figo'});
- assert.deepEqual(open('?r=figo','',{},merchant,true),{screen:'merchant',rest:'figo'});
+ assert.equal(open('?r=figo','',{},merchant,true),null);
+ assert.equal(open('','figo',saved,{role:'client',rest:'figo'},true),null);
  assert.equal(open('','other',saved,merchant,true),null);
  assert.equal(open('','figo',{},null,true),null);
 });

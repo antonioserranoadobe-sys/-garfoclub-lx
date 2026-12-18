@@ -250,8 +250,10 @@ function GarfoClubAppContent() {
       const savedRestId = safeStorage.get('garfo_rest_id') || '';
       const savedRestName = safeStorage.get('garfo_rest_name') || '';
       const {data:session}=await action('session');
-      const standalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-      const launch=merchantLaunch(route,params,{merchant:isMerchant,deviceRole,rest:savedRestId},session,standalone);
+      // iOS Home Screen apps have a separate storage context. Do not apply
+      // the legacy shortcut heuristic on Android, where browser storage can be shared.
+      const legacyIOS=navigator.standalone===true;
+      const launch=merchantLaunch(route,params,{merchant:isMerchant,deviceRole,rest:savedRestId},session,legacyIOS);
       if(launch){
         setBusinessLaunch(true);
         if(launch.screen==='login')return askPin(launch.rest);

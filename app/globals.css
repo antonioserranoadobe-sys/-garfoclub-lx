@@ -206,3 +206,17 @@ summary {cursor:pointer;font-weight:600;line-height:1.55}
 .quick-service summary{display:flex;align-items:center;cursor:pointer;font-weight:700}
 .print-ticket{display:none}
 @media print{body:has(>.print-ticket)>:not(.print-ticket){display:none!important}body>.print-ticket{display:block;color:black;background:white;white-space:pre-wrap;overflow-wrap:anywhere;font:14px monospace}}
+
+/* Dish photo viewer: preserve the complete photograph, independent of order actions. */
+button.dish-photo-trigger{position:relative;display:block;padding:0;border:0;background:#e6ece8;border-radius:12px;overflow:hidden;width:100%;max-width:100%;cursor:zoom-in;flex-shrink:0}
+button.dish-photo-trigger img{display:block;width:100%;max-height:210px;object-fit:cover}
+button.dish-photo-trigger.compact{width:76px;height:76px}
+button.dish-photo-trigger.compact img{height:100%;object-fit:cover}
+.dish-photo-trigger span{position:absolute;bottom:4px;right:4px;background:rgba(28,36,32,.8);color:white;padding:4px;border-radius:8px;display:flex}
+dialog.dish-photo-dialog{position:fixed;inset:0;margin:auto;width:min(95vw,960px);max-width:95vw;max-height:94dvh;padding:0;border:0;border-radius:16px;background:#1c2420;color:#fff;overflow:auto}
+dialog.dish-photo-dialog::backdrop{background:rgba(0,0,0,.86)}
+.dish-photo-view{display:flex;flex-direction:column;align-items:center;padding:12px;gap:12px}
+.dish-photo-view img{width:auto;max-width:100%;height:auto;max-height:75dvh;object-fit:contain}
+button.dish-photo-close{align-self:flex-end;background:#fff;color:#1c2420;padding:8px;border-radius:99px;display:flex}
+.lunch-photo-choice{display:flex;align-items:center;gap:6px;max-width:100%}
+.lunch-photo-choice:has(.dish-photo-trigger){flex-direction:column;align-items:stretch}

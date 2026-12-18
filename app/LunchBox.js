@@ -1,4 +1,5 @@
 'use client';
+import {DishPhoto} from './DishPhoto';
 import {euro as formatPrice} from './format.mjs';
 import React, { useState, useEffect } from 'react';
 import { Utensils, CheckCircle2, X } from 'lucide-react';
@@ -68,7 +69,7 @@ const LB_TEXT = {
     confirmBtn: 'Potwierdź Wybór'
   }
 };
-export function LunchSection({ canOrder, stamps, lunchItem, onOrderLunch, lang = 'en' }) {
+export function LunchSection({ canOrder, stamps, lunchItem, products=[], onOrderLunch, lang = 'en' }) {
   const t = LB_TEXT[lang] || LB_TEXT.en;
   const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
   const starters = lunchItem?.choices?.[0] || (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
@@ -89,6 +90,7 @@ export function LunchSection({ canOrder, stamps, lunchItem, onOrderLunch, lang =
     setSelD(drinks[0]);
   }, [lunchItem?.description,JSON.stringify(lunchItem?.choices)]);
 
+  const picture=(name,course)=>{const item=products.find(i=>i.title===name&&i.catalogue?.course===course);return item?.catalogue?.photo||item?.image_url};
   const pickStarter = (s) => { setSelS(s); setDishInfo({ name: s, cat: t.catStart }); };
   const pickMain = (m) => { setSelM(m); setDishInfo({ name: m, cat: t.catMain }); };
 
@@ -119,22 +121,22 @@ export function LunchSection({ canOrder, stamps, lunchItem, onOrderLunch, lang =
           <div>
             <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step1}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {starters.map(s => <button key={s} onClick={() => pickStarter(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button>)}
+              {starters.map(s => <div key={s} className="lunch-photo-choice"><DishPhoto src={picture(s,0)} title={s} lang={lang} compact/><button onClick={() => pickStarter(s)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selS === s ? '#355245' : '#E6ECE8', color: selS === s ? '#fff' : '#1C2420' }}>{s}</button></div>)}
             </div>
           </div>
           <div>
             <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step2}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {mains.map(m => <button key={m} onClick={() => pickMain(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button>)}
+              {mains.map(m => <div key={m} className="lunch-photo-choice"><DishPhoto src={picture(m,1)} title={m} lang={lang} compact/><button onClick={() => pickMain(m)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selM === m ? '#355245' : '#E6ECE8', color: selM === m ? '#fff' : '#1C2420' }}>{m}</button></div>)}
             </div>
           </div>
           <div>
             <p style={{ fontSize: 11, fontWeight: 700, color: '#4A5550' }}>{t.step3}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {drinks.map(d => <button key={d} onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button>)}
+              {drinks.map(d => <div key={d} className="lunch-photo-choice"><DishPhoto src={picture(d,2)} title={d} lang={lang} compact/><button onClick={() => setSelD(d)} style={{ padding: '6px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: selD === d ? '#355245' : '#E6ECE8', color: selD === d ? '#fff' : '#1C2420' }}>{d}</button></div>)}
             </div>
           </div>
-          {!!desserts.length && <div className="product-tabs">{desserts.map(d=><button key={d} aria-pressed={sweet===d} onClick={()=>pickSweet(d)}>🍰 {d}</button>)}</div>}
+          {!!desserts.length && <div className="product-tabs">{desserts.map(d=><div key={d} className="lunch-photo-choice"><DishPhoto src={picture(d,3)} title={d} lang={lang} compact/><button aria-pressed={sweet===d} onClick={()=>pickSweet(d)}>🍰 {d}</button></div>)}</div>}
           <button disabled={!canOrder} onClick={() => onOrderLunch([selS,selM,selD,sweet].filter(Boolean).join(' + '), stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
             <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
           </button>

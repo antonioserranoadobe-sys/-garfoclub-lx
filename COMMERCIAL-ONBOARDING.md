@@ -1,0 +1,6 @@
+# Commercial onboarding — decision recorded 2026-12-18
+- At commercial launch, restaurants choose PRO or White Label at first registration, with all selected plan features available for a 30-day trial.
+- A valid payment method is required **for both** paid-plan trials before activation. Use Stripe-hosted collection and customer/payment-method references only; never collect or persist card numbers or CVC in TheYep.
+- Show the exact plan price, billing date, trial terms and cancellation controls before consent. No subscription fee during the 30-day trial. Send friendly reminders in all seven supported languages. If payment is not confirmed at trial end or the restaurant chooses Free, default to Free without deleting its data.
+- Offer White Label from the merchant home, too; reuse an already authorized payment method/customer where applicable. Do not silently renew or restart the trial.
+- Current pilot remains non-billing: no Stripe live account or VAT registration yet. Do not expose card fields or enable real charges until commercial prerequisites, secure webhooks, entitlement and end-to-end payment tests are satisfied. This document is a requirement, not evidence that live payment processing is enabled.

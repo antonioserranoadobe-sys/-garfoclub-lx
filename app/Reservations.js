@@ -36,6 +36,15 @@ export default function Reservations({rest,lang,merchant=false,onBack}){
  const decide=(row,decision)=>{const picked=tables.find(t=>t.id===table[row.id]);if(decision==='cancelled'&&!window.confirm(w[11]+'?'))return;run('booking_decide',{id:row.id,decision,ids:picked?.members||[],label:picked?String(picked.label):''});};
  const update=(k,v)=>setCfg(s=>({...s,[k]:v}));
  const timeOptions=Array.from({length:49},(_,i)=>i*30);
+ const reservationList=<>
+ <div className="row-between"><strong>{w[merchant?1:2]}</strong><button type="button" className="btn-qr" onClick={()=>reload().catch(()=>setError(w[26]))}>{w[30]}</button></div>
+ {!rows.length&&<p>{w[24]}</p>}
+ {rows.map(r=><div key={r.id} className="card-box stack"><div className="row-between"><strong>{r.service_date} · {fmt(r.service_minute)} · {r.party} {w[4]}</strong><span className="pill-pts">{w[states[r.status]]}</span></div>
+ {merchant&&<strong>{r.clients?.full_name||'—'} {r.table_label?' · '+r.table_label:''}</strong>}
+ {merchant&&r.status==='pending'&&Date.parse(r.start_at)>Date.now()&&<><select value={table[r.id]||''} onChange={e=>setTable(v=>({...v,[r.id]:e.target.value}))}><option value="">{w[25]}</option>{tables.map(t=><option value={t.id} key={t.id}>{t.label} ({t.members.join(' + ')})</option>)}</select><div style={{display:'flex',gap:8}}><button className="btn-dark" disabled={busy||!table[r.id]} onClick={()=>decide(r,'confirmed')}>{w[12]}</button><button className="btn-qr" disabled={busy} onClick={()=>decide(r,'rejected')}>{w[13]}</button></div></>}
+ {['pending','confirmed'].includes(r.status)&&Date.parse(r.start_at)>Date.now()&&<button className="btn-qr" disabled={busy} onClick={()=>decide(r,'cancelled')}>{w[11]}</button>}
+ </div>)}
+ </>;
  return <div className="stack" style={{gap:12}}>
  <button type="button" onClick={onBack} className="btn-role" style={{alignSelf:"flex-start",display:"inline-flex",alignItems:"center",gap:6,padding:"8px 12px",fontSize:13}}><ArrowLeft size={16}/>{w[27]}</button>
  <h2>{w[merchant?1:0]}</h2>
@@ -47,18 +56,13 @@ export default function Reservations({rest,lang,merchant=false,onBack}){
  {['lunch','dinner'].map((k,i)=><div key={k}><strong>{w[18+i]}</strong><div style={{display:'flex',gap:8}}>{['start','end'].map((v,j)=><select aria-label={w[18+i]+' '+(j+1)} key={v} value={cfg[k+'_'+v]} onChange={e=>update(k+'_'+v,Number(e.target.value))}>{timeOptions.map(n=><option key={n} value={n}>{fmt(n)}</option>)}</select>)}</div></div>)}
  <label>{w[20]}<input type="number" min="1" max="500" required value={cfg.capacity} onChange={e=>update('capacity',Number(e.target.value))}/></label>
  <label>{w[21]}<select value={cfg.duration} onChange={e=>update('duration',Number(e.target.value))}>{[30,60,90,120,150,180].map(n=><option key={n}>{n}</option>)}</select></label><button className="btn-dark" disabled={busy}>{w[22]}</button></form></details>}
+ {!merchant&&reservationList}
  {!merchant&&cfg&&!cfg.enabled&&<p>{w[28]}</p>}
  {(merchant||cfg?.enabled)&&<form className="card-box stack" onSubmit={e=>{e.preventDefault();if(!merchant&&minute!=='')run('booking_request',{day,party,minute:Number(minute)});}}>
  <label>{w[3]}<input type="date" required value={day} min={!merchant?localDay(cfg?.timezone||'Europe/Lisbon'):undefined} onChange={e=>setDay(e.target.value)}/></label>
  {!merchant&&<><label>{w[4]}<select value={party} onChange={e=>setParty(Number(e.target.value))}>{Array.from({length:20},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label><label>{w[5]}<select required value={minute} onChange={e=>setMinute(e.target.value)}><option value="">{slots.length?'—':w[23]}</option>{slots.map(s=><option key={s.minute} value={s.minute}>{fmt(s.minute)}</option>)}</select></label><button className="btn-dark" disabled={busy||minute===''}>{w[6]}</button></>}
  </form>}
- <div className="row-between"><strong>{w[merchant?1:2]}</strong><button type="button" className="btn-qr" onClick={()=>reload().catch(()=>setError(w[26]))}>{w[30]}</button></div>
- {!rows.length&&<p>{w[24]}</p>}
- {rows.map(r=><div key={r.id} className="card-box stack"><div className="row-between"><strong>{r.service_date} · {fmt(r.service_minute)} · {r.party} {w[4]}</strong><span className="pill-pts">{w[states[r.status]]}</span></div>
- {merchant&&<strong>{r.clients?.full_name||'—'} {r.table_label?' · '+r.table_label:''}</strong>}
- {merchant&&r.status==='pending'&&Date.parse(r.start_at)>Date.now()&&<><select value={table[r.id]||''} onChange={e=>setTable(v=>({...v,[r.id]:e.target.value}))}><option value="">{w[25]}</option>{tables.map(t=><option value={t.id} key={t.id}>{t.label} ({t.members.join(' + ')})</option>)}</select><div style={{display:'flex',gap:8}}><button className="btn-dark" disabled={busy||!table[r.id]} onClick={()=>decide(r,'confirmed')}>{w[12]}</button><button className="btn-qr" disabled={busy} onClick={()=>decide(r,'rejected')}>{w[13]}</button></div></>}
- {['pending','confirmed'].includes(r.status)&&Date.parse(r.start_at)>Date.now()&&<button className="btn-qr" disabled={busy} onClick={()=>decide(r,'cancelled')}>{w[11]}</button>}
- </div>)}
+ {merchant&&reservationList}
  </div>;
 }
 

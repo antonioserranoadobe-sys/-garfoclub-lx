@@ -8,7 +8,7 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const random=()=>randomBytes(32).toString('hex');
 
-export async function localStack(run,mailbox){
+export async function localStack(run,mailbox,webhookSecret){
  const pg=new PGlite();
  const key=random();
  let dropOrderReply=false;
@@ -27,10 +27,10 @@ export async function localStack(run,mailbox){
    const rpc=path.startsWith('rpc/');
    if(rpc){
     const name=path.slice(4);
-    assert.ok(['vip_privacy','partner_candidates','request_vip_reset','finish_vip_reset','request_merchant_reset','finish_merchant_reset','recover_account','take_slot','vip_action'].includes(name));
+    assert.ok(['note_billing_event','vip_privacy','partner_candidates','request_vip_reset','finish_vip_reset','request_merchant_reset','finish_merchant_reset','recover_account','take_slot','vip_action'].includes(name));
     sql='select * from '+identifier(name)+'('+Object.keys(body).map(k=>identifier(k)+'=>'+param(body[k]))+')';
    }else{
-    assert.ok(['restaurants','items','orders','clients'].includes(path));
+    assert.ok(['restaurants','items','orders','clients','billing_test_customers','subscription_events'].includes(path));
     const q=url.searchParams;
     const cols=q.has('select')?q.get('select').split(',').map(identifier).join(','):'*';
     const where=[...q].filter(([k])=>!['select','order','limit'].includes(k)).map(([k,v])=>{
@@ -69,6 +69,8 @@ export async function localStack(run,mailbox){
   const port=server.address().port;
   const env={PATH:process.env.PATH,NEXT_TELEMETRY_DISABLED:'1',SESSION_SECRET:random(),
    SUPABASE_URL:'http://127.0.0.1:'+port,SUPABASE_SECRET_KEY:key,RESEND_API_KEY:'',APP_ORIGIN:'http://127.0.0.1:32741'};
+  if(webhookSecret)Object.assign(env,{APP_ORIGIN:'https://demo.example.test',STRIPE_TEST_KEY:'sk_test_'+random(),
+   STRIPE_TEST_WEBHOOK_SECRET:webhookSecret,STRIPE_TEST_PRICE_PRO:'price_one',STRIPE_TEST_PRICE_WHITE:'price_two'});
   if(mailbox)Object.assign(env,{NODE_OPTIONS:'--import=./tests/mock-mail.mjs',TEST_MAILBOX:mailbox,RESEND_API_KEY:'synthetic',EMAIL_FROM:'sender@example.test'});
   app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','32741'],{env,stdio:['ignore','pipe','inherit']});
   let base;

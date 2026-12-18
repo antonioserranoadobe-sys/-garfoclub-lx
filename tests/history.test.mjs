@@ -69,7 +69,15 @@ test('manual recovery and a delayed webhook record a single renewal and one paym
  const end=Math.floor(Date.now()/1000)+86400;
  const sub={id:'sub',status:'active',customer:'test',metadata:{theyep:'a'},livemode:false,items:{data:[{price:{id:'price'},current_period_end:end}]}};
  const invoice={id:'invoice',livemode:false,customer:'test',status:'paid',amount_paid:10,status_transitions:{paid_at:end-86400},parent:{subscription_details:{subscription:'sub'}},lines:{data:[{amount:10,parent:{subscription_item_details:{subscription:'sub',proration:false}},pricing:{price_details:{price:'price'}},period:{end}}]}};
- const stripe={subscriptions:{list:async()=>({data:[sub]}),retrieve:async()=>sub},invoices:{list:async()=>({data:[{...invoice,customer:'other',id:'foreign'},invoice]})}};
+ const line=invoice.lines.data[0];
+ const data=[
+   {...invoice,customer:'other',id:'foreign'},
+   {...invoice,id:'partial',lines:{has_more:true,data:[line]}},
+   {...invoice,id:'addon',lines:{data:[{...line,pricing:{price_details:{price:'addon'}}}]}},
+   {...invoice,id:'past',lines:{data:[{...line,period:{end:end-3600}}]}},
+   invoice
+ ];
+ const stripe={subscriptions:{list:async()=>({data:[sub]}),retrieve:async()=>sub},invoices:{list:async()=>({data})}};
  const entries=new Set(),payments=new Set();
  const db=async(path,m,q,d)=>{
    if(path==='billing_test_customers')return [{restaurant_id:'a',customer_id:'test'}];

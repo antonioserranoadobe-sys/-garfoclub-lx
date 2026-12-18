@@ -170,20 +170,29 @@ export async function paymentLink(stripe,db,config,rest,lang,target,quote){
     session.client_reference_id!==rest || session.expires_at!==expires || !session.url)throw Error('Unexpected checkout');
  return session.url;
 }
+// Use identical eligibility rules for webhooks and missed-payment reconciliation.
+function paidPeriod(invoice,config){
+ const subscription=invoice?.parent?.subscription_details?.subscription;
+ if(!subscription || !invoice.customer || !invoice.id || invoice.livemode===true ||
+    invoice.status!=='paid' || !(invoice.amount_paid>0) || invoice.lines?.has_more ||
+    !Array.isArray(invoice.lines?.data))return null;
+ const lines=invoice.lines.data.filter(line=>line?.parent?.subscription_item_details?.subscription===subscription &&
+   !line.parent.subscription_item_details.proration && line.amount>0);
+ if(lines.length!==1)return null;
+ const [line]=lines;
+ const price=line.pricing?.price_details?.price;
+ const plan=planFor(config,price);
+ if(!plan || !Number.isSafeInteger(line.period?.end) || line.period.end*1000<=Date.now())return null;
+ return {subscription,line,price,plan};
+}
+
 // Only paid invoice lines for the exact customer and subscription can extend access.
 export async function applyInvoice(event,stripe,db,config){
  if(event.livemode!==false || event.type!=='invoice.paid')return false;
  const invoice=event.data.object;
- if(invoice.status!=='paid'||!(invoice.amount_paid>0)||invoice.lines?.has_more)return false;
- const subscription=invoice.parent?.subscription_details?.subscription;
- if(!subscription || !invoice.customer || !invoice.id)return false;
- const lines=invoice.lines.data.filter(line=>line.parent?.subscription_item_details?.subscription===subscription &&
-   !line.parent.subscription_item_details.proration && line.amount>0);
- if(lines.length!==1)return false;
- const line=lines[0];
- const price=line.pricing?.price_details?.price;
- const plan=Object.keys(config.prices).find(p=>config.prices[p]===price);
- if(!plan || invoice.livemode===true || !Number.isSafeInteger(line.period?.end) || line.period.end*1000<=Date.now())return false;
+ const candidate=paidPeriod(invoice,config);
+ if(!candidate)return false;
+ const {subscription,line,price,plan}=candidate;
  const [owner]=await db('billing_test_customers','GET',{customer_id:'eq.'+invoice.customer,select:'restaurant_id'});
  if(!owner)return false;
  const sub=await stripe.subscriptions.retrieve(subscription);
@@ -270,15 +279,17 @@ export async function billingSummary(stripe,db,rest,config){
  if(config && current.length===1 && !list.has_more && current[0].status==='active'){
    const sub=current[0];
    const invoices=await stripe.invoices.list({customer:mapping.customer_id,subscription:sub.id,status:'paid',limit:10});
-   for(const inv of invoices.data){
-     if(inv.livemode!==false || inv.customer!==mapping.customer_id ||
-       inv.parent?.subscription_details?.subscription!==sub.id || !inv.id ||
-       !Number.isSafeInteger(inv.status_transitions?.paid_at) || !(inv.amount_paid>0))continue;
-     if(!inv.lines?.data?.some(l=>l.period?.end> Date.now()/1000 && l.amount>0 && !l.parent?.subscription_item_details?.proration))continue;
+   const candidates=invoices.data.flatMap(inv=>{
+     const period=paidPeriod(inv,config);
+     return period && inv.livemode===false && inv.customer===mapping.customer_id &&
+       period.subscription===sub.id && Number.isSafeInteger(inv.status_transitions?.paid_at) &&
+       sub.items.data.some(item=>item.price.id===period.price && item.current_period_end>=period.line.period.end) ? [{inv,end:period.line.period.end}] : [];
+   });
+   candidates.sort((a,b)=>b.end-a.end);
+   for(const {inv} of candidates){
      const [record]=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,event_id:'eq.paid:'+inv.id,select:'event_id'});
-     if(!record)await receiveEvent({id:'recovery:'+inv.id,livemode:false,type:'invoice.paid',
-       created:inv.status_transitions.paid_at,data:{object:inv}},stripe,db,config);
-     break;
+     if(record || await receiveEvent({id:'recovery:'+inv.id,livemode:false,type:'invoice.paid',
+       created:inv.status_transitions.paid_at,data:{object:inv}},stripe,db,config))break;
    }
  }
  const history=await db('billing_test_history','GET',{restaurant_id:'eq.'+rest,select:'event_kind,occurred_at',order:'occurred_at.desc',limit:6});

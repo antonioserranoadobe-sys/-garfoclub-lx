@@ -68,7 +68,7 @@ const LB_TEXT = {
     confirmBtn: 'Potwierdź Wybór'
   }
 };
-export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
+export function LunchSection({ canOrder, stamps, lunchItem, onOrderLunch, lang = 'en' }) {
   const t = LB_TEXT[lang] || LB_TEXT.en;
   const parts = (lunchItem?.description || 'Sopa do dia | Bacalhau à Brás, Frango Grelhado | Água + Café').split('|');
   const starters = lunchItem?.choices?.[0] || (parts[0] || 'Sopa do dia').split(',').map(s => s.trim());
@@ -135,7 +135,7 @@ export function LunchSection({ stamps, lunchItem, onOrderLunch, lang = 'en' }) {
             </div>
           </div>
           {!!desserts.length && <div className="product-tabs">{desserts.map(d=><button key={d} aria-pressed={sweet===d} onClick={()=>pickSweet(d)}>🍰 {d}</button>)}</div>}
-          <button onClick={() => onOrderLunch([selS,selM,selD,sweet].filter(Boolean).join(' + '), stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
+          <button disabled={!canOrder} onClick={() => onOrderLunch([selS,selM,selD,sweet].filter(Boolean).join(' + '), stamps >= 5 ? 0 : lunchItem.price)} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center', fontSize: 13 }}>
             <CheckCircle2 size={16}/> {stamps >= 5 ? t.orderFree : t.orderExec}
           </button>
         </div>

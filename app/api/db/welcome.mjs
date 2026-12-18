@@ -1,9 +1,10 @@
+import {trialCopy,planLabels} from '../../plans.mjs';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const FROM_EMAIL = process.env.EMAIL_FROM || process.env.FROM_EMAIL;
 const RESEND_URL = ['https://', 'api.', 'resend', '.com/emails'].join('');
 const EMAIL_COPY = {
   pt: {
-    subjectWelcome: 'Bem-vindo ao TheYep PRO — Conta confirmada (14 dias grátis)',
+    subjectWelcome: 'Bem-vindo ao TheYep PRO — Conta confirmada ({days} dias grátis)',
     title: 'Parabéns! A tua conta TheYep PRO está ativa 🎉',
     intro: 'O teu restaurante já está configurado. A partir deste momento podes:',
     features: [
@@ -14,10 +15,10 @@ const EMAIL_COPY = {
       '💬 Conversar em direto com os clientes e enviar campanhas WhatsApp',
     ],
     installTip: '💡 Dica: Abre o link do teu restaurante no telemóvel e toca em Partilhar → "Adicionar ao Ecrã Principal" para teres o ícone da tua app sempre à mão.',
-    trialBox: '⏳ Período Experimental Gratuito: Tens 14 dias gratuitos completos. Data de expiração:',
+    trialBox: '⏳ Período Experimental Gratuito: Tens {days} dias gratuitos completos. Data de expiração:',
     cta: 'Abrir o Meu Painel Agora',
     subjectReminder: 'Lembrete: O teu período gratuito TheYep PRO termina em breve',
-    reminderBody: 'O teu período experimental de 14 dias termina em',
+    reminderBody: 'O teu período experimental de {days} dias termina em',
     clientSubject: 'O teu Cartão VIP está ativo 🎉',
     clientTitle: 'Bem-vindo ao Clube VIP!',
     clientIntro: "Mostra o QR da tua carta na caixa para acumulares pontos. Na app podes consultar o saldo e a ementa do restaurante.",
@@ -25,7 +26,7 @@ const EMAIL_COPY = {
     clientCta: 'Abrir o Meu Cartão VIP',
   },
   it: {
-    subjectWelcome: 'Benvenuto su TheYep PRO — Iscrizione confermata (14 giorni gratis)',
+    subjectWelcome: 'Benvenuto su TheYep PRO — Iscrizione confermata ({days} giorni gratis)',
     title: 'Complimenti! TheYep PRO è attivo sul tuo locale 🎉',
     intro: 'La tua iscrizione è confermata. Da questo momento puoi:',
     features: [
@@ -36,10 +37,10 @@ const EMAIL_COPY = {
       '💬 Chattare in diretta con i clienti e inviare offerte su WhatsApp',
     ],
     installTip: '💡 Consiglio: Apri il link del tuo locale sul telefono e tocca Condividi → "Aggiungi alla schermata Home" per installare l’icona dell’app.',
-    trialBox: '⏳ Prova Gratuita di 14 Giorni: Hai 14 giorni di utilizzo gratuito completo. Scadenza:',
+    trialBox: '⏳ Prova Gratuita di {days} Giorni: Hai {days} giorni di utilizzo gratuito completo. Scadenza:',
     cta: 'Apri il Mio Pannello Ora',
-    subjectReminder: 'Promemoria: La tua prova gratuita di 14 giorni sta per scadere',
-    reminderBody: 'Il tuo periodo di prova gratuita di 14 giorni scade il',
+    subjectReminder: 'Promemoria: La tua prova gratuita di {days} giorni sta per scadere',
+    reminderBody: 'Il tuo periodo di prova gratuita di {days} giorni scade il',
     clientSubject: 'La tua Carta VIP è attiva 🎉',
     clientTitle: 'Benvenuto nel Club VIP!',
     clientIntro: "Mostra il QR della tua carta alla cassa per raccogliere punti. Nell’app trovi il saldo aggiornato e il menu del ristorante.",
@@ -47,7 +48,7 @@ const EMAIL_COPY = {
     clientCta: 'Apri la Mia Carta VIP',
   },
   en: {
-    subjectWelcome: 'Welcome to TheYep PRO — Registration Confirmed (14 Days Free)',
+    subjectWelcome: 'Welcome to TheYep PRO — Registration Confirmed ({days} Days Free)',
     title: 'Congratulations! Your TheYep PRO account is active 🎉',
     intro: 'Your restaurant is ready. From this moment you can:',
     features: [
@@ -58,10 +59,10 @@ const EMAIL_COPY = {
       '💬 Chat live with customers & send targeted WhatsApp offers',
     ],
     installTip: '💡 Tip: Open your restaurant link on your phone and tap Share → "Add to Home Screen" to install your app icon.',
-    trialBox: '⏳ 14-Day Free Trial: You have 14 full days of free usage. Expiration date:',
+    trialBox: '⏳ {days}-Day Free Trial: You have {days} full days of free usage. Expiration date:',
     cta: 'Open My Dashboard Now',
-    subjectReminder: 'Reminder: Your 14-day TheYep PRO free trial is ending soon',
-    reminderBody: 'Your 14-day free trial expires on',
+    subjectReminder: 'Reminder: Your {days}-day TheYep PRO free trial is ending soon',
+    reminderBody: 'Your {days}-day free trial expires on',
     clientSubject: 'Your VIP Card is active 🎉',
     clientTitle: 'Welcome to the VIP Club!',
     clientIntro: "Show your card’s QR code at checkout to collect points. Open the app to check your balance and browse the restaurant’s menu.",
@@ -69,7 +70,7 @@ const EMAIL_COPY = {
     clientCta: 'Open My VIP Card',
   },
   es: {
-    subjectWelcome: 'Bienvenido a TheYep PRO — Cuenta confirmada (14 días gratis)',
+    subjectWelcome: 'Bienvenido a TheYep PRO — Cuenta confirmada ({days} días gratis)',
     title: '¡Felicidades! Tu cuenta TheYep PRO está activa 🎉',
     intro: 'Tu restaurante ya está listo. Desde este momento puedes:',
     features: [
@@ -80,10 +81,10 @@ const EMAIL_COPY = {
       '💬 Chatear en directo con clientes y enviar ofertas por WhatsApp',
     ],
     installTip: '💡 Consejo: Abre el enlace de tu restaurante en el móvil y pulsa Compartir → "Añadir a pantalla de inicio" para tener el icono de tu app.',
-    trialBox: '⏳ Prueba Gratuita de 14 Días: Tienes 14 días completos gratis. Fecha de vencimiento:',
+    trialBox: '⏳ Prueba Gratuita de {days} Días: Tienes {days} días completos gratis. Fecha de vencimiento:',
     cta: 'Abrir Mi Panel Ahora',
     subjectReminder: 'Recordatorio: Tu prueba gratuita de TheYep PRO termina pronto',
-    reminderBody: 'Tu periodo de prueba gratuita de 14 días vence el',
+    reminderBody: 'Tu periodo de prueba gratuita de {days} días vence el',
     clientSubject: 'Tu Tarjeta VIP está activa 🎉',
     clientTitle: '¡Bienvenido al Club VIP!',
     clientIntro: "Muestra el QR de tu tarjeta en caja para sumar puntos. En la app puedes consultar tu saldo y la carta del restaurante.",
@@ -91,7 +92,7 @@ const EMAIL_COPY = {
     clientCta: 'Abrir Mi Tarjeta VIP',
   },
   fr: {
-    subjectWelcome: 'Bienvenue sur TheYep PRO — Compte confirmé (14 jours gratuits)',
+    subjectWelcome: 'Bienvenue sur TheYep PRO — Compte confirmé ({days} jours gratuits)',
     title: 'Félicitations ! Votre compte TheYep PRO est actif 🎉',
     intro: 'Votre restaurant est prêt. Dès maintenant vous pouvez :',
     features: [
@@ -102,10 +103,10 @@ const EMAIL_COPY = {
       '💬 Discuter en direct avec vos clients et envoyer des offres WhatsApp',
     ],
     installTip: '💡 Astuce : Ouvrez le lien de votre restaurant sur votre téléphone et appuyez sur Partager → "Sur l’écran d’accueil" pour installer l’icône.',
-    trialBox: '⏳ Essai Gratuit de 14 Jours : Vous avez 14 jours complets gratuits. Date d’expiration :',
+    trialBox: '⏳ Essai Gratuit de {days} Jours : Vous avez {days} jours complets gratuits. Date d’expiration :',
     cta: 'Ouvrir Mon Tableau de Bord',
     subjectReminder: 'Rappel : Votre essai gratuit TheYep PRO se termine bientôt',
-    reminderBody: 'Votre période d’essai gratuite de 14 jours expire le',
+    reminderBody: 'Votre période d’essai gratuite de {days} jours expire le',
     clientSubject: 'Votre Carte VIP est active 🎉',
     clientTitle: 'Bienvenue au Club VIP !',
     clientIntro: "Présentez le QR code de votre carte en caisse pour cumuler des points. Retrouvez votre solde et le menu du restaurant dans l’application.",
@@ -113,7 +114,7 @@ const EMAIL_COPY = {
     clientCta: 'Ouvrir Ma Carte VIP',
   },
   de: {
-    subjectWelcome: 'Willkommen bei TheYep PRO — Konto bestätigt (14 Tage kostenlos)',
+    subjectWelcome: 'Willkommen bei TheYep PRO — Konto bestätigt ({days} Tage kostenlos)',
     title: 'Herzlichen Glückwunsch! Ihr TheYep PRO-Konto ist aktiv 🎉',
     intro: 'Ihr Restaurant ist bereit. Ab sofort können Sie:',
     features: [
@@ -124,10 +125,10 @@ const EMAIL_COPY = {
       '💬 Live mit Gästen chatten & WhatsApp-Angebote senden',
     ],
     installTip: '💡 Tipp: Öffnen Sie Ihren Restaurant-Link auf dem Smartphone und tippen Sie auf Teilen → "Zum Home-Bildschirm", um das App-Symbol hinzuzufügen.',
-    trialBox: '⏳ 14 Tage kostenlos testen: Sie haben 14 volle Tage kostenlose Nutzung. Ablaufdatum:',
+    trialBox: '⏳ {days} Tage kostenlos testen: Sie haben {days} volle Tage kostenlose Nutzung. Ablaufdatum:',
     cta: 'Mein Dashboard jetzt öffnen',
-    subjectReminder: 'Erinnerung: Ihre 14-tägige kostenlose Testphase endet bald',
-    reminderBody: 'Ihre 14-tägige kostenlose Testphase endet am',
+    subjectReminder: 'Erinnerung: Ihre {days}-tägige kostenlose Testphase endet bald',
+    reminderBody: 'Ihre {days}-tägige kostenlose Testphase endet am',
     clientSubject: 'Ihre VIP-Karte ist aktiv 🎉',
     clientTitle: 'Willkommen im VIP-Club!',
     clientIntro: "Zeigen Sie den QR-Code Ihrer Karte an der Kasse vor, um Punkte zu sammeln. Ihren Punktestand und die Speisekarte finden Sie in der App.",
@@ -135,7 +136,7 @@ const EMAIL_COPY = {
     clientCta: 'Meine VIP-Karte öffnen',
   },
   pl: {
-    subjectWelcome: 'Witamy w TheYep PRO — Konto potwierdzone (14 dni za darmo)',
+    subjectWelcome: 'Witamy w TheYep PRO — Konto potwierdzone ({days} dni za darmo)',
     title: 'Gratulacje! Twoje konto TheYep PRO jest aktywne 🎉',
     intro: 'Twoja restauracja jest gotowa. Od teraz możesz:',
     features: [
@@ -146,10 +147,10 @@ const EMAIL_COPY = {
       '💬 Rozmawiać na żywo z gośćmi i wysyłać oferty przez WhatsApp',
     ],
     installTip: '💡 Wskazówka: Otwórz link restauracji w telefonie i wybierz Udostępnij → "Dodaj do ekranu początkowego", aby zainstalować ikonę aplikacji.',
-    trialBox: '⏳ 14-dniowy bezpłatny okres próbny: Masz 14 pełnych dni za darmo. Data wygaśnięcia:',
+    trialBox: '⏳ {days}-dniowy bezpłatny okres próbny: Masz {days} pełnych dni za darmo. Data wygaśnięcia:',
     cta: 'Otwórz Mój Panel Teraz',
-    subjectReminder: 'Przypomnienie: Twój 14-dniowy okres próbny TheYep PRO wkrótce się kończy',
-    reminderBody: 'Twój 14-dniowy bezpłatny okres próbny wygasa dnia',
+    subjectReminder: 'Przypomnienie: Twój {days}-dniowy okres próbny TheYep PRO wkrótce się kończy',
+    reminderBody: 'Twój {days}-dniowy bezpłatny okres próbny wygasa dnia',
     clientSubject: 'Twoja Karta VIP jest aktywna 🎉',
     clientTitle: 'Witamy w Klubie VIP!',
     clientIntro: "Pokaż kod QR swojej karty przy kasie, aby zbierać punkty. W aplikacji sprawdzisz liczbę punktów i menu restauracji.",
@@ -165,16 +166,14 @@ async function sendResendEmail({ to, subject, html }) {
   const res = await fetch(RESEND_URL, {
     method: 'POST',
     signal: AbortSignal.timeout(6000),
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ from: FROM_EMAIL, to: [to], subject, html }),
   });
-  const data = await res.json();
-  if (!res.ok) {
-  }
-  return { ok: res.ok, status: res.status, data };
+  return { ok: res.ok, status: res.status };
 }
 export async function welcome(body) {
     if (!process.env.APP_ORIGIN || !FROM_EMAIL) return false;
@@ -197,7 +196,7 @@ export async function welcome(body) {
 
     const targetEmail = to || email;
     const restLabel = restaurantName || restaurant_name || 'TheYep';
-    const base = Object.hasOwn(EMAIL_COPY,lang) ? EMAIL_COPY[lang] : EMAIL_COPY.pt;
+    const base = trialCopy(Object.hasOwn(EMAIL_COPY,lang) ? EMAIL_COPY[lang] : EMAIL_COPY.pt,plan);
     const copy = plan==='whitelabel' ? {...base,
       title:base.title.replace('TheYep PRO','TheYep White Label'),
       subjectWelcome:base.subjectWelcome.replace('TheYep PRO','TheYep White Label')
@@ -250,7 +249,7 @@ export async function welcome(body) {
             ${copy.features.map((f) => `<li>${f}</li>`).join('')}
           </ul>
           <div style="background: #EFE6DD; border-left: 4px solid #C06C52; padding: 12px 14px; border-radius: 8px; margin: 16px 0; font-size: 13px;">
-            <strong>${copy.trialBox} ${formattedDate}</strong>
+            <strong>${copy.trialBox} ${formattedDate}</strong><br/>${planLabels(lang)[1]}
           </div>
           <p style="font-size: 13px; color: #4A5550; background: #fff; padding: 12px; border-radius: 8px;">
             ${copy.installTip}

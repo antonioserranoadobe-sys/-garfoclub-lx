@@ -1,4 +1,6 @@
 'use client';
+import SubscriptionCheckout from './SubscriptionCheckout';
+import {trialCopy,trialEnd,planLabels} from './plans.mjs';
 import {partnerPlan} from './entry.mjs';
 import {LegalLinks} from './LegalLinks';
 import {labelsFor} from './labels.mjs';
@@ -19,9 +21,9 @@ const PARTNER_PREFIXES = [
 
 const SETUP_TEXT = {
   en: {
-    trialBanner: '14 days free:', trialSub: 'Create your QR Code, menu and VIP card now!',
+    trialBanner: '{days} days free:', trialSub: 'Create your QR Code, menu and VIP card now!',
     title: 'Create Restaurant Account',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Own Logo)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Own Logo)',
     namePh: 'Restaurant Name (e.g. Tasca da Alfama)',
     emailPh: 'Owner Email (for confirmation & trial alerts)',
     waPh: 'WhatsApp (e.g. 912345678)',
@@ -31,15 +33,15 @@ const SETUP_TEXT = {
     pinErr: 'Password must be at least 10 characters and include 1 uppercase letter, 1 lowercase letter, 1 number and 1 special symbol!',
     loadingBtn: 'Activating...', startBtn: 'Start Free Trial',
     successTitle: 'Account Created Successfully!',
-    emailSentNotice: 'We sent a welcome & confirmation email with your 14-day free trial details to:',
+    emailSentNotice: 'We sent a welcome & confirmation email with your {days}-day free trial details to:',
     wlReady: 'Your White Label App is ready. Open your exclusive link and install your custom icon:',
     proReady: 'Your TheYep PRO dashboard is ready:',
     openWl: 'Open White Label App', openProLink: 'Open Restaurant Link', goDash: 'Go to Management Dashboard'
   },
   pt: {
-    trialBanner: '14 dias grátis:', trialSub: 'Cria o teu QR Code, menu e cartão VIP agora!',
+    trialBanner: '{days} dias grátis:', trialSub: 'Cria o teu QR Code, menu e cartão VIP agora!',
     title: 'Criar Conta do Restaurante',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Próprio)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Logo Próprio)',
     namePh: 'Nome do Restaurante (ex. Tasca da Alfama)',
     emailPh: 'Email do Proprietário (confirmação e avisos)',
     waPh: 'WhatsApp (ex. 912345678)',
@@ -49,15 +51,15 @@ const SETUP_TEXT = {
     pinErr: 'A password deve ter pelo menos 10 caracteres, com 1 maiúscula, 1 minúscula, 1 número e 1 símbolo especial!',
     loadingBtn: 'A ativar...', startBtn: 'Começar Teste Grátis',
     successTitle: 'Conta Criada com Sucesso!',
-    emailSentNotice: 'Enviámos um email de confirmação e boas-vindas (teste grátis de 14 dias) para:',
+    emailSentNotice: 'Enviámos um email de confirmação e boas-vindas (teste grátis de {days} dias) para:',
     wlReady: 'A tua App White Label está pronta. Abre o teu link exclusivo e instala o ícone personalizado:',
     proReady: 'O teu painel TheYep PRO está pronto:',
     openWl: 'Abrir App White Label', openProLink: 'Abrir Link do Restaurante', goDash: 'Ir para o Painel de Gestão'
   },
   it: {
-    trialBanner: '14 giorni gratis:', trialSub: 'Crea subito il tuo QR Code, menu e carta VIP!',
+    trialBanner: '{days} giorni gratis:', trialSub: 'Crea subito il tuo QR Code, menu e carta VIP!',
     title: 'Crea Account Ristorante',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Proprio)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Logo Proprio)',
     namePh: 'Nome Ristorante (es. Trattoria da Mario)',
     emailPh: 'Email Titolare (per conferma e avvisi scadenza)',
     waPh: 'WhatsApp (es. 3331234567)',
@@ -67,15 +69,15 @@ const SETUP_TEXT = {
     pinErr: 'La password deve avere almeno 10 caratteri e includere 1 maiuscola, 1 minuscola, 1 numero e 1 simbolo speciale!',
     loadingBtn: 'Attivazione...', startBtn: 'Inizia Prova Gratuita',
     successTitle: 'Account Creato con Successo!',
-    emailSentNotice: 'Abbiamo inviato una mail di conferma e riepilogo funzioni (prova gratuita 14 giorni) a:',
+    emailSentNotice: 'Abbiamo inviato una mail di conferma e riepilogo funzioni (prova gratuita {days} giorni) a:',
     wlReady: 'La tua App White Label è pronta. Apri il tuo link esclusivo e installa l’icona personalizzata:',
     proReady: 'Il tuo pannello TheYep PRO è pronto:',
     openWl: 'Apri App White Label', openProLink: 'Apri Link Locale', goDash: 'Vai al Pannello di Gestione'
   },
   es: {
-    trialBanner: '14 días gratis:', trialSub: '¡Crea tu código QR, menú y tarjeta VIP ahora!',
+    trialBanner: '{days} días gratis:', trialSub: '¡Crea tu código QR, menú y tarjeta VIP ahora!',
     title: 'Crear Cuenta de Restaurante',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Logo Propio)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Logo Propio)',
     namePh: 'Nombre del Restaurante (ej. Tasca da Alfama)',
     emailPh: 'Email del Propietario (confirmación y avisos)',
     waPh: 'WhatsApp (ej. 612345678)',
@@ -85,15 +87,15 @@ const SETUP_TEXT = {
     pinErr: '¡La contraseña debe tener al menos 10 caracteres e incluir 1 mayúscula, 1 minúscula, 1 número y 1 símbolo especial!',
     loadingBtn: 'Activando...', startBtn: 'Empezar Prueba Gratis',
     successTitle: '¡Cuenta Creada con Éxito!',
-    emailSentNotice: 'Hemos enviado un correo de confirmación y bienvenida (prueba de 14 días) a:',
+    emailSentNotice: 'Hemos enviado un correo de confirmación y bienvenida (prueba de {days} días) a:',
     wlReady: 'Tu App White Label está lista. Abre tu enlace exclusivo e instala el icono personalizado:',
     proReady: 'Tu panel TheYep PRO está listo:',
     openWl: 'Abrir App White Label', openProLink: 'Abrir Enlace Restaurante', goDash: 'Ir al Panel de Gestión'
   },
   fr: {
-    trialBanner: '14 jours gratuits :', trialSub: 'Créez votre QR Code, menu et carte VIP maintenant !',
+    trialBanner: '{days} jours gratuits :', trialSub: 'Créez votre QR Code, menu et carte VIP maintenant !',
     title: 'Créer un Compte Restaurant',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Votre Logo)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Votre Logo)',
     namePh: 'Nom du Restaurant (ex. Le Petit Bistrot)',
     emailPh: 'Email du Propriétaire (confirmation et rappels)',
     waPh: 'WhatsApp (ex. 612345678)',
@@ -103,15 +105,15 @@ const SETUP_TEXT = {
     pinErr: 'Le mot de passe doit contenir au moins 10 caractères, dont 1 majuscule, 1 minuscule, 1 chiffre et 1 symbole spécial !',
     loadingBtn: 'Activation...', startBtn: "Commencer l'Essai Gratuit",
     successTitle: 'Compte Créé avec Succès !',
-    emailSentNotice: 'Nous avons envoyé un email de confirmation (essai gratuit de 14 jours) à :',
+    emailSentNotice: 'Nous avons envoyé un email de confirmation (essai gratuit de {days} jours) à :',
     wlReady: 'Votre App White Label est prête. Ouvrez votre lien exclusif et installez votre icône :',
     proReady: 'Votre tableau de bord TheYep PRO est prêt :',
     openWl: 'Ouvrir App White Label', openProLink: 'Ouvrir Lien Restaurant', goDash: 'Aller au Tableau de Bord'
   },
   de: {
-    trialBanner: '14 Tage gratis:', trialSub: 'Erstelle jetzt deinen QR-Code, Speisekarte und VIP-Karte!',
+    trialBanner: '{days} Tage gratis:', trialSub: 'Erstelle jetzt deinen QR-Code, Speisekarte und VIP-Karte!',
     title: 'Restaurant-Konto erstellen',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Eigenes Logo)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Eigenes Logo)',
     namePh: 'Restaurantname (z. B. Gasthaus Adler)',
     emailPh: 'E-Mail des Inhabers (Bestätigung & Hinweise)',
     waPh: 'WhatsApp (z. B. 1711234567)',
@@ -121,15 +123,15 @@ const SETUP_TEXT = {
     pinErr: 'Das Passwort muss mindestens 10 Zeichen lang sein und 1 Großbuchstaben, 1 Kleinbuchstaben, 1 Zahl sowie 1 Sonderzeichen enthalten!',
     loadingBtn: 'Wird aktiviert...', startBtn: 'Kostenlos testen',
     successTitle: 'Konto erfolgreich erstellt!',
-    emailSentNotice: 'Wir haben eine Bestätigungs-E-Mail (14 Tage kostenlos) gesendet an:',
+    emailSentNotice: 'Wir haben eine Bestätigungs-E-Mail ({days} Tage kostenlos) gesendet an:',
     wlReady: 'Deine White-Label-App ist bereit. Öffne deinen Link und installiere dein eigenes Icon:',
     proReady: 'Dein TheYep PRO Dashboard ist bereit:',
     openWl: 'White-Label-App öffnen', openProLink: 'Restaurant-Link öffnen', goDash: 'Zum Verwaltungs-Dashboard'
   },
   pl: {
-    trialBanner: '14 dni za darmo:', trialSub: 'Stwórz swój kod QR, menu i kartę VIP już teraz!',
+    trialBanner: '{days} dni za darmo:', trialSub: 'Stwórz swój kod QR, menu i kartę VIP już teraz!',
     title: 'Utwórz Konto Restauracji',
-    planBasic: 'TheYep PRO (Basic)', planWl: 'White Label (Własne Logo)',
+    planBasic: 'TheYep PRO', planWl: 'White Label (Własne Logo)',
     namePh: 'Nazwa Restauracji (np. Bistro Warszawa)',
     emailPh: 'E-mail Właściciela (potwierdzenie i przypomnienia)',
     waPh: 'WhatsApp (np. 501234567)',
@@ -139,7 +141,7 @@ const SETUP_TEXT = {
     pinErr: 'Hasło musi mieć co najmniej 10 znaków oraz zawierać 1 wielką literę, 1 małą literę, 1 cyfrę i 1 znak specjalny!',
     loadingBtn: 'Aktywacja...', startBtn: 'Rozpocznij Darmowy Okres Próbny',
     successTitle: 'Konto Utworzone Pomyślnie!',
-    emailSentNotice: 'Wysłaliśmy e-mail z potwierdzeniem (14 dni za darmo) na adres:',
+    emailSentNotice: 'Wysłaliśmy e-mail z potwierdzeniem ({days} dni za darmo) na adres:',
     wlReady: 'Twoja aplikacja White Label jest gotowa. Otwórz swój link i zainstaluj własną ikonę:',
     proReady: 'Twój panel TheYep PRO jest gotowy:',
     openWl: 'Otwórz Aplikację White Label', openProLink: 'Otwórz Link Restauracji', goDash: 'Przejdź do Panelu Zarządzania'
@@ -167,9 +169,10 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
   const [plan, setPlan] = useState(() => partnerPlan(typeof window==='undefined'?'':window.location.search));
   const [createdId, setCreatedId] = useState('');
   const [sent,setSent]=useState(false);
+  const [billingTest,setBillingTest]=useState(false);
   const [trialEndDate, setTrialEndDate] = useState('');
   const [loading, setLoading] = useState(false);
-  const t = SETUP_TEXT[lang] || SETUP_TEXT.en;
+  const t = trialCopy(SETUP_TEXT[lang] || SETUP_TEXT.en,plan);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -187,7 +190,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     const id = plan === 'whitelabel' ? `wl-${slug}` : slug;
     const cleanPhone = '+' + prefix + contact.replace(/[^0-9]/g, '').replace(/^0+/, '');
     const cleanEmail = email.trim().toLowerCase();
-    const trialEnds = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+
 
     const { data,error } = await supabase.from('restaurants').insert([
       {
@@ -202,11 +205,12 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
 
     setLoading(false);
     if(error || !data?.[0]) return alert(copy[lang][8]);
+    setBillingTest(data[0].billingTest===true);
     setSent(data[0].emailSent);
     localStorage.setItem('garfo_device_role', 'restaurant');
     localStorage.setItem('garfo_rest_id', id);
     localStorage.setItem('garfo_rest_name', name.trim());
-    localStorage.setItem(`garfo_trial_${id}`, trialEnds);
+
 
     try {
       const prevList = JSON.parse(localStorage.getItem('garfo_my_restaurants') || '[]');
@@ -214,7 +218,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
       localStorage.setItem('garfo_my_restaurants', JSON.stringify(updatedList));
     } catch {}
 
-    setTrialEndDate(new Date(Date.parse(data[0].created_at)+14*86400000).toLocaleDateString(lang));
+    setTrialEndDate(new Date(trialEnd({...data[0],plan})).toLocaleDateString(lang));
     setCreatedId(id);
   };
 
@@ -239,6 +243,8 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
           )}
         </div>
 
+        {billingTest && <SubscriptionCheckout rest={createdId} lang={lang}
+          plans={{[plan]:plan==='whitelabel'?'White Label':'TheYep PRO'}}/>}
         <p style={{ fontSize: 13, color: '#555' }}>
           {plan === 'whitelabel' ? t.wlReady : t.proReady}
         </p>
@@ -268,7 +274,7 @@ export function SetupRestaurant({ lang = 'en', onComplete }) {
     <form onSubmit={handleCreate} className="card-box stack">
       <div style={{ background: '#EFE6DD', padding: '10px 12px', borderRadius: 10, fontSize: 12, color: '#1C2420', display: 'flex', alignItems: 'center', gap: 8 }}>
         <Sparkles size={18} color="#C06C52" />
-        <span><strong>{t.trialBanner}</strong> {t.trialSub}</span>
+        <span><strong>{t.trialBanner}</strong> {t.trialSub}<br/><small>{planLabels(lang)[1]}</small></span>
       </div>
       <h2 style={{ fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
         <Store size={20} color="#C06C52" /> {t.title}

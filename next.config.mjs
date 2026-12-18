@@ -1,4 +1,7 @@
+import {readFileSync} from 'node:fs';
+const {version}=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8'));
 const headers = {
+  'X-TheYep-Version':version,
   'X-Content-Type-Options':'nosniff',
   'X-Frame-Options':'DENY',
   'Referrer-Policy':'no-referrer',

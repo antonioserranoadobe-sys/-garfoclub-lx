@@ -1,9 +1,13 @@
+import {tableLabel} from '../../entry.mjs';
+import {firstCharge} from '../../checkoutTerms.mjs';
+import {incident,operation} from '../operations.mjs';
+import {trialEnd,membership,canCampaign} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
 import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
 import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
-import {testConfig,provider,paymentLink,billingSummary} from '../billing/service.mjs';
+import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import {emailReset,vipEmailKey} from './email-reset.mjs';
 import { NextResponse, after } from 'next/server';
@@ -14,7 +18,7 @@ import { COURSE_TAG_MAP } from '../../courses.mjs';
 
 const clientCols = 'id,restaurant_id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at,wa_consent,wa_personalized';
 const restaurantCols = 'id,name,created_at,plan,paid_until,color,logo,public_whatsapp';
-const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status});
+const fail = status => NextResponse.json({data:null,error:{message:'Request rejected'}},{status,headers:{'Cache-Control':'private, no-store',...(status===429?{'Retry-After':'300'}:{})}});
 const reply = data => NextResponse.json({data,error:null},{headers:{'Cache-Control':'private, no-store'}});
 const eq = value => 'eq.'+field(value);
 const phone = value => {
@@ -25,11 +29,24 @@ const phone = value => {
 const rpc=(name,args)=>db('rpc/'+name,'POST',{},args);
 function session(data,user,remember=false) {
   const res=reply(data);
-  const ttl=!user?0:remember?2592000:user.role==='merchant'?28800:604800;
+  const ttl=!user?0:user.role==='cashier'?28800:remember?2592000:user.role==='merchant'?28800:604800;
   res.cookies.set('theyep',user?sign({version:0,remember,...user},ttl):'',{
     httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:ttl
   });
   return res;
+}
+const teamKey=(id,code)=>mac(JSON.stringify(['team-v1',id,code]));
+async function teamAccess(input,user){
+  if(user?.role!=='merchant'||user.access!=='owner'||user.rest!==input.rest)return fail(403);
+  check(['rotate','revoke'].includes(input.operation));
+  if(!await rpc('take_slot',{k:mac('team:'+user.rest),maximum:6}))return fail(429);
+  const q={id:eq(user.rest),session_version:eq(String(user.version))};
+  const [owner]=await db('restaurants','GET',{...q,select:'staff_pin,team_version'});
+  if(!owner || !await matches(field(input.password,256),owner.staff_pin))return fail(401);
+  const code=input.operation==='rotate'?'TY-'+randomBytes(12).toString('hex'):null;
+  const rows=await db('restaurants','PATCH',{...q,team_version:eq(owner.team_version),select:'id'},
+    {team_digest:code?teamKey(user.rest,code):null,team_version:randomUUID()});
+  return rows.length===1?reply({enabled:Boolean(code),code}):fail(409);
 }
 async function login(input) {
   const merchant=input.action==='partner_login';
@@ -46,9 +63,20 @@ async function login(input) {
     :
     await db(table,'GET',{phone:eq(contact),select:clientCols+',password,session_version',limit:5,
       ...(input.rest?{restaurant_id:eq(input.rest)}:{})});
+  let limited=false;
   for(const candidate of candidates) {
-    const [row]=merchant ? await db(table,'GET',{id:eq(candidate.id),select:'id,name,staff_pin,session_version'}) : [candidate];
+    // All login aliases share a ceiling. Never skip to a different venue on a targeted request.
+    const bucket=mac(JSON.stringify(['account-login',table,candidate.id]));
+    if(!await rpc('take_slot',{k:bucket,maximum:12})){
+      limited=true;
+      continue;
+    }
+    const [row]=merchant ? await db(table,'GET',{id:eq(candidate.id),select:'id,name,staff_pin,session_version,team_digest,team_version'}) : [candidate];
     if(!row)continue;
+    if(merchant && input.target && row.team_digest && await matches(teamKey(row.id,secret),row.team_digest)){
+      return session({id:row.id,name:row.name},{role:'cashier',access:'team',rest:row.id,
+        version:row.session_version,teamVersion:row.team_version});
+    }
     if(!await matches(secret,row[column])) continue;
     if(!row[column].startsWith('scrypt$')) {
       const changed=await db(table,'PATCH',{id:eq(row.id),session_version:eq(String(row.session_version)),select:'id'},{[column]:await hash(secret)});
@@ -57,9 +85,9 @@ async function login(input) {
     delete row[column];
     const version=row.session_version;
     delete row.session_version;
-    return session(row,merchant?{role:'merchant',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id},input.remember===true);
+    return session(merchant?{id:row.id,name:row.name}:row,merchant?{role:'merchant',access:'owner',version,rest:row.id}:{role:'client',version,id:row.id,qr:row.qr_code,rest:row.restaurant_id},input.remember===true);
   }
-  return fail(401);
+  return fail(limited?429:401);
 }
 async function register(table,row) {
   const merchant=table==='restaurants';
@@ -76,8 +104,8 @@ async function register(table,row) {
     [data]=await db(table,'POST',{select:'id,name,created_at'},{
       id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan
     });
-    user={role:'merchant',rest:id};
-    notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(Date.parse(data.created_at)+14*86400000).toISOString()};
+    user={role:'merchant',access:'owner',rest:id};
+    notice={type:'welcome_merchant',restaurantName:data.name,restaurantId:id,plan,trialEndsAt:new Date(trialEnd({...data,plan})).toISOString()};
   } else {
     const rest=field(row.restaurant_id);
     const [restaurant]=await db('restaurants','GET',{id:eq(rest),select:'name'});
@@ -92,7 +120,9 @@ async function register(table,row) {
     user={role:'client',id:data.id,rest,qr:data.qr_code};
     notice={type:'welcome_client',name:data.full_name,restaurantName:restaurant.name,restaurantId:rest};
   }
+  if(merchant && testConfig()?.portal)data.billingTest=true;
   data.emailSent=await welcome({...notice,to,lang:row.lang}).catch(()=>false);
+  if(!data.emailSent)incident('welcome_email');
   return session(merchant?[data]:data,user);
 }
 
@@ -119,7 +149,8 @@ function proof(user,s,address,postal,metres,expires){
 }
 async function order(row,user) {
   const rest=field(row.restaurant_id);
-  const table=row.table_number?field(row.table_number,48):null;
+  const table=tableLabel(row.table_number)||null;
+  check(row.table_number==null || table);
   const client=user?.role==='client' && rest===user.rest;
   const data={restaurant_id:rest,table_number:table};
   if(['CHAT_CLIENT','CHAT_MERCHANT'].includes(row.status)) {
@@ -149,7 +180,8 @@ async function order(row,user) {
         check(/^[A-Z0-9 -]+$/.test(data.delivery_postal));
       }
     }
-    check(takeaway ? client && !table : client || table);
+    check(['standard','offer','delivery','takeaway'].includes(row.service??'standard'));
+    check(takeaway ? client && !table : table);
     check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
     if(row.request_id!==undefined) {
@@ -218,12 +250,18 @@ async function order(row,user) {
 async function currentUser(token){
   const user=verify(token);
   if(!user || !Number.isInteger(user.version))return null;
-  const merchant=user.role==='merchant';
+  // Keep the signed role distinct so older builds cannot treat staff as owners.
+  const cashier=user.role==='cashier';
+  if(!cashier && user.role!=='client' && user.role!=='merchant')return null;
+  const merchant=cashier || user.role==='merchant';
   const [account]=await db(merchant?'restaurants':'clients','GET',{
-    id:eq(merchant?user.rest:user.id),select:'session_version',
+    id:eq(merchant?user.rest:user.id),select:merchant?'session_version,team_version,team_digest':'session_version',
     ...(!merchant?{restaurant_id:eq(user.rest)}:{})
   });
-  return account?.session_version===user.version?user:null;
+  if(account?.session_version!==user.version)return null;
+  if(!merchant)return user;
+  if(!cashier)return user.access==='owner'?user:null;
+  return user.access==='team' && account.team_digest && account.team_version===user.teamVersion?{...user,role:'merchant'}:null;
 }
 async function recovery(input,user){
   const merchant=input.role==='merchant';
@@ -258,6 +296,7 @@ async function recovery(input,user){
 }
 
 export async function POST(req) {
+  let area='database';
   try {
     check(req.headers.get('content-type')?.split(';')[0]==='application/json');
     const origin=req.headers.get('origin');
@@ -265,7 +304,10 @@ export async function POST(req) {
     const raw=await req.text();
     check(raw.length<150000);
     const input=JSON.parse(raw);
+    if(!input || typeof input!=='object' || Array.isArray(input))return fail(400);
+    area=operation(input);
     const {action,table,method,query,body,single}=input;
+    check(action==null || typeof action==='string');
     if(action==='logout') return session(null,null);
     mac('config');
     const byMail=['request_email_reset','finish_email_reset'].includes(action);
@@ -282,8 +324,14 @@ export async function POST(req) {
     }
     if(action==='services')return reply({...await availability(input.rest),routing:Boolean(process.env.THEYEP_ROUTES_KEY)});
     const user=await currentUser(req.cookies.get('theyep')?.value);
+    if(action==='team_access')return await teamAccess(input,user);
+    if(user?.access==='team'){
+      // Cashier sessions can operate the register but cannot configure the restaurant.
+      if(action && !['session','partner_login','client_login'].includes(action))return fail(403);
+      if(table==='items' && method!=='GET')return fail(403);
+    }
     if(recovering)return await recovery(input,user);
-    if(action==='session') return reply(user?{role:user.role,rest:user.rest,remember:user.remember,qr:user.role==='client'?user.qr:undefined}:null);
+    if(action==='session') return reply(user?{role:user.role,access:user.access,rest:user.rest,remember:user.remember,qr:user.role==='client'?user.qr:undefined}:null);
     if(action?.endsWith('_login') || method==='POST' || action==='vip') {
       const ip=req.headers.get('x-real-ip') || 'local';
       const sensitive=action?.endsWith('_login') || ['clients','restaurants'].includes(table);
@@ -320,24 +368,32 @@ export async function POST(req) {
     }
     if(action==='wa_recipient'){
       check(user?.role==='merchant' && user.rest===input.rest && typeof input.personalized==='boolean');
+      const [venue]=await db('restaurants','GET',{id:eq(user.rest),select:'plan,created_at,paid_until'});
+      if(!venue || !canCampaign(membership(venue).tier))return fail(403);
       const [recipient]=await db('clients','GET',{restaurant_id:eq(user.rest),id:eq(input.id),wa_consent:'eq.true',
         ...(input.personalized?{wa_personalized:'eq.true'}:{}),select:'phone'});
       return recipient?reply(recipient):fail(409);
     }
     if(action==='vip') {
       check(user?.role==='client' && ['draw','bonus','lunch'].includes(input.operation));
-      const table=input.table_number?field(input.table_number,48):'';
-      check(!/[\r\n\[\]]/.test(table));
+      const table=tableLabel(input.table_number);
+      if(input.operation==='lunch')check(table);
       return reply(await rpc('vip_action',{rid:user.rest,cid:user.id,operation:input.operation,
-        item:input.item||null,note:input.operation==='lunch'?(table?'[Tavolo '+table+'] ':'')+'Executive · '+field(input.note,800):null}));
+        item:input.item||null,note:input.operation==='lunch'?'[Tavolo '+table+'] Executive · '+field(input.note,800):null}));
     }
-    if(action==='billing'||action==='billing_summary'){
-      check(user?.role==='merchant');
+    if(['billing','billing_summary','billing_options'].includes(action)){
+      check(user?.role==='merchant' && input.rest===user.rest);
       const config=testConfig();
       if(!config)return fail(503);
       if(!await rpc('take_slot',{k:mac('billing:'+user.rest),maximum:10}))return fail(429);
+      if(action==='billing_options'){
+        const [row]=await db('restaurants','GET',{id:eq(user.rest),select:'plan,created_at,paid_until'});
+        const options=await checkoutOptions(provider(config),config);
+        const first=firstCharge(row);
+        return reply({...options,firstCharge:first,waiting:first>0 && first<=Date.now()/1000+49*3600});
+      }
       if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest,config));
-      const url=await paymentLink(provider(config),db,config,user.rest,input.lang);
+      const url=await paymentLink(provider(config),db,config,user.rest,input.lang,input.target,input.quote??null);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});
     }
@@ -436,8 +492,8 @@ export async function POST(req) {
         payload={[key]:row[key],last_visit:new Date().toISOString()};
       }
     }
-    if(table==='clients') q.select=clientCols;
-    if(table==='restaurants') q.select=restaurantCols;
+    if(table==='clients') q.select=user?.access==='team'?'id,restaurant_id,qr_code,full_name,points,lunch_stamps':clientCols;
+    if(table==='restaurants') q.select=restaurantCols+(user?.access==='owner'?',team_digest':'');
     let rows=await db(table,method,q,payload);
     if(table==='clients' && user?.role==='merchant'){
       rows=rows.map(c=>c.wa_personalized?c:{...c,birth_date:null,segments:[]});
@@ -447,15 +503,19 @@ export async function POST(req) {
     if(table==='restaurants') rows=rows.map(r=>{
       const safe=publicRestaurant(r);
       if(user?.role==='merchant' && user.rest===r.id) {
+        safe.access=user.access;
+        if(user.access!=='owner')return safe;
+        safe.teamEnabled=Boolean(r.team_digest);
         safe.plan=r.plan;
-        safe.billingTest=Boolean(testConfig());
-        safe.paid=Date.parse(r.paid_until)>Date.now();
-        safe.until=Date.parse(r.paid_until)>Date.now()?r.paid_until:new Date(Date.parse(r.created_at)+14*86400000).toISOString();
+        safe.billingTest=Boolean(testConfig()?.portal);
+        Object.assign(safe,membership(r));
       }
       return safe;
     });
     return reply(single?rows[0]||null:rows);
   } catch(e) {
-    return fail(e instanceof RangeError || e instanceof SyntaxError?400:503);
+    if(e instanceof RangeError || e instanceof SyntaxError)return fail(400);
+    incident(area);
+    return fail(503);
   }
 }

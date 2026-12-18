@@ -1,4 +1,5 @@
 'use client';
+import {accessText,sessionChanged} from './sessionGuard.mjs';
 import {signupError} from './vipSignup.mjs';
 import VipPrivacy from './VipPrivacy';
 import {Marketing} from './Marketing';
@@ -143,6 +144,32 @@ function GarfoClubAppContent() {
     document.head.appendChild(manifest);
     return ()=>{if(icon) icon.href=original;manifest.remove();appleTitle.remove()};
   },[business,installReady,installId,installName,restaurant.logo]);
+  const [locked,setLocked]=useState(false);
+  const access=restaurant.id===restId?restaurant.access:null;
+  useEffect(()=>{
+    if(locked || !restId || !(role==='merchant'?access:role==='client' && client?.qr_code))return;
+    const expected={role,rest:restId,access,qr:client?.qr_code};
+    let disposed=false,busy=false;
+    const refresh=async()=>{
+      if(disposed || busy || document.hidden)return;
+      busy=true;
+      try{
+        const result=await action('session');
+        if(!disposed && sessionChanged(expected,result))setLocked(true);
+      }finally{busy=false}
+    };
+    const timer=setInterval(refresh,access==='team'?10000:30000);
+    window.addEventListener('pageshow',refresh);
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      disposed=true;
+      clearInterval(timer);
+      window.removeEventListener('pageshow',refresh);
+      window.removeEventListener('focus',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[role,access,restId,client?.qr_code,locked]);
   const changeLang = (newLang) => {
     setLang(newLang);
     safeStorage.set('garfo_lang', newLang);
@@ -266,19 +293,11 @@ function GarfoClubAppContent() {
       try {
         const {data:session}=await action('session');
         const {rest:urlRest,qr:urlQr,table:urlTable,explicit:qrRestParam}=entry(params,pathRestId,{
-          rest:savedRestId || session?.rest,
-          table:safeStorage.get('garfo_table'),
-          tableRest:safeStorage.get('garfo_table_rest')
+          rest:savedRestId || session?.rest
         },session);
-
-        if (urlRest && urlTable) {
-          safeStorage.set('garfo_table_rest',urlRest);
-          setTableNumber(String(urlTable));
-          safeStorage.set('garfo_table', String(urlTable));
-        } else {
-          setTableNumber('');
-          safeStorage.remove('garfo_table');
-        }
+        safeStorage.remove('garfo_table');
+        safeStorage.remove('garfo_table_rest');
+        setTableNumber(urlTable);
 
         if (urlRest) {
           const { data: target, error } = await supabase.from('restaurants').select('id').eq('id', urlRest).maybeSingle();
@@ -410,6 +429,13 @@ function GarfoClubAppContent() {
     !client &&
     hasValidQr &&
     showVipForm;
+
+  if(locked)return <main className="card-box stack" data-session-ended="">
+    <p role="alert">{accessText(lang,'ended')}</p>
+    <button className="btn-qr" onClick={()=>window.location.replace(
+      '/?r='+encodeURIComponent(restId)+(role==='merchant'?'&staff=1':'')
+    )}>{copy[lang][7]}</button>
+  </main>;
 
   return (
     <div className={role==="merchant"?"app-shell business":"app-shell"} style={{"--brand":darkBrand(role==='partner'?null:restaurant.color)}}>
@@ -725,7 +751,7 @@ function GarfoClubAppContent() {
         )}
 
         {role === 'merchant' && tab !== 'chat' && (
-          <MerchantPanel tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
+          <MerchantPanel items={items} tab={tab} key={restId} restaurant={restaurant} onBrand={setRestaurant}
             restId={restId}
             restName={restName}
             onSwitchRestaurant={id=>askPin(id)}
@@ -754,11 +780,11 @@ function GarfoClubAppContent() {
                 window.location.replace('/r/'+encodeURIComponent(client.restaurant_id));
               }}/>
           </>}
-        {tab==='home' && (role==='merchant' || (role==='client' && client)) &&
+        {tab==='home' && ((role==='merchant' && restaurant.id===restId && restaurant.access==='owner') || (role==='client' && client)) &&
           <Recovery key={role+restId} lang={lang} role={role} issue/>}
       </main>
       {role==='merchant' && tab==='home' && <div className="business-install"><InstallBanner name={installName} lang={lang}/></div>}
-      {role==='merchant' && <BusinessNav lang={lang} tab={tab} setTab={setTab}/>}
+      {role==='merchant' && <BusinessNav owner={restaurant.id===restId && restaurant.access==='owner'} lang={lang} tab={tab} setTab={setTab}/>}
     </div>
   );
 }

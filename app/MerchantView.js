@@ -4,7 +4,11 @@ import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard,BookOpen,Users,RefreshCw,Store, Camera, MessageCircle, QrCode, Copy, HelpCircle, ShoppingBag, Check, Archive, Volume2, VolumeX, Utensils, ChevronLeft, Banknote, CreditCard, X } from 'lucide-react';
 import { T } from './lang';
+import {tableLabel} from './entry.mjs';
 import { copy,whatsapp,restaurantLinks } from './links.mjs';
+import {canCampaign,planBenefits} from './plans.mjs';
+import {TeamAccess,teamText} from './TeamAccess';
+import SetupGuide from './SetupGuide';
 import BrandSettings from './BrandSettings';
 import PrintableQr from './PrintableQr';
 import {promotionText} from './Marketing';
@@ -213,11 +217,11 @@ const openWa = (rawPhone, text, errMsg) => {
   window.location.assign(link);
 };
 
-export function BusinessNav({lang,tab,setTab}){
+export function BusinessNav({lang,tab,setTab,owner}){
   const l=labelsFor(lang);
   const items=[['home',l.dashboard,LayoutDashboard],['hall',l.hall,Utensils],['menu',l.menu,BookOpen],['clients',l.clients,Users],['wa','WhatsApp',MessageCircle]];
-  return <nav className="business-nav" aria-label="TheYep Business">
-    {items.map(([id,title,Icon])=><button type="button" key={id} data-section={id}
+  return <nav style={owner?undefined:{gridTemplateColumns:"repeat(3,1fr)"}} className="business-nav" aria-label="TheYep Business">
+    {items.filter(([id])=>owner || !["wa","menu"].includes(id)).map(([id,title,Icon])=><button type="button" key={id} data-section={id}
       aria-current={tab===id?'page':undefined} onClick={()=>{setTab(id);window.scrollTo(0,0)}}>
       <Icon size={21}/>{id==='home'?'TheYep':title}
     </button>)}
@@ -244,7 +248,7 @@ import {terms as alcoholTerms} from './TakeawayFields';
 import {words as catalogueText} from './Catalogue';
 import {fulfil,ServicePanel,Estimate} from './Services';
 import {VipSettings} from './VipContact';
-export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
+export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName, onSwitchRestaurant, reloadItems, setTab, lang = 'en' }) {
   const t = MV_TEXT[lang] || MV_TEXT.en;
   const [clients, setClients] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -252,7 +256,8 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const [myRestaurants, setMyRestaurants] = useState([]);
   const [scanOpen, setScanOpen] = useState(false);
   const [origin,setOrigin]=useState('');
-  const section=tab==='home'?'orders':tab;
+  const owner=restaurant.id===restId && restaurant.access==='owner';
+  const section=tab==='home'||(!owner && ['menu','wa'].includes(tab))?'orders':tab;
   const [search,setSearch]=useState('');
   const label=labelsFor(lang);
   const [qrTableNum, setQrTableNum] = useState('');
@@ -618,8 +623,13 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
   const {tableUrl,staffUrl}=restaurantLinks(process.env.THEYEP_PUBLIC_ORIGIN || (typeof window==='undefined'?'https://localhost':window.location.origin),restId,qrTableNum,isWL);
   const supportMsg = `Hello! I registered "${restName}" on TheYep PRO and would like to schedule the 15-min setup call.`;
   const todayMD = new Intl.DateTimeFormat('sv-SE').format(new Date()).slice(5, 10);
+  const campaignsEnabled=restaurant.id===restId && canCampaign(restaurant.tier) && Date.parse(restaurant.until)>Date.now();
   async function campaign(client,message){
     const {data}=await action('wa_recipient',{rest:restId,id:client.id,personalized:segFilter!=='ALL'});
+    if(!data?.phone && Date.parse(restaurant.until)<=Date.now()){
+      onBrand({...restaurant,tier:'free',white:false});
+      return;
+    }
     if(!data?.phone){loadClients();return alert(promotionText[lang][4])}
     openWa(data.phone,message,t.invalidWa);
   }
@@ -643,7 +653,7 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
           <button data-section="qr" onClick={()=>setTab(section==='qr'?'home':'qr')}><QrCode size={18}/> {section==='qr'?t.hideQr:t.showQr}</button>
           <button onClick={()=>setTab('chat')}><MessageCircle size={18}/> {t.openChat}</button>
         </div>
-        {myRestaurants.length > 1 && (
+        {owner && myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
           </select>
@@ -651,7 +661,8 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
       </div>
 
       {section==='orders' && <>
-      <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>
+      {owner && <SetupGuide venue={restaurant} items={items} lang={lang} setTab={setTab}/>}
+      {owner && <ServicePanel onOrigin={setOrigin} key={restId} rest={restId} lang={lang}/>}
       <div id="live-orders" className="card-box stack">
         <div className="row-between">
           <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}><ShoppingBag size={16} color="#C06C52" /> {t.ordersTitle} ({orders.length})</strong>
@@ -697,20 +708,25 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         <button type="button" onClick={() => openWa(SUPPORT_WA, supportMsg, t.invalidWa)} style={{ background: '#116443', color: '#fff', padding: '7px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>WhatsApp</button>
       </div>}
 
-      <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+      {owner && <>
+        <BrandSettings key={restaurant.id} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+        <TeamAccess key={"team-"+restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>
+      </>}
       </>}
       {section==='qr' && (
         <div className="stack">
           <div className="card-box stack" style={{ textAlign: 'center', alignItems: 'center', border: '2px dashed #C06C52' }}>
             <strong>{t.qrTableTitle} {isWL ? '(White Label)' : '(TheYep)'}</strong>
             <input type="text" placeholder={t.tableNumPh} maxLength={48} value={qrTableNum} onChange={(e) => setQrTableNum(e.target.value)} style={{ maxWidth: 240, textAlign: 'center', fontSize: 13 }} />
+            {qrTableNum.trim() && !tableLabel(qrTableNum) ? <small role="alert">{t.tableNumPh}</small> : <>
             <PrintableQr lang={lang} url={tableUrl} filename={restId+"-menu-"+(qrTableNum.trim()||"QR")}/>
             <button type="button" onClick={() => { navigator.clipboard?.writeText(tableUrl).then(()=>alert(t.linkCopied)).catch(()=>prompt(t.copyLink,tableUrl)) ?? prompt(t.copyLink,tableUrl); }} className="btn-dark" style={{ fontSize: 12 }}><Copy size={13}/> {t.copyLink}</button>
+            </>}
           </div>
           <div className="vip-card stack" style={{ textAlign: 'center', alignItems: 'center' }}>
             <strong style={{ color: '#F6F7F4' }}>{t.qrStaffTitle} {restName}</strong>
             <PrintableQr lang={lang} url={staffUrl} filename={restId+"-staff"}/>
-            <span style={{ fontSize: 11, color: '#D5E2DC' }}>{t.qrStaffSub}</span>
+            <span style={{ fontSize: 11, color: '#D5E2DC' }}>{teamText(lang)[5]}</span>
           </div>
         </div>
       )}
@@ -736,10 +752,16 @@ export function MerchantPanel({ tab,restaurant, onBrand, restId, restName, onSwi
         )}
       </div>}
 
-      <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>
+      {owner && <div hidden={section!=='menu'}><MerchantForms restId={restId} reloadItems={reloadItems} lang={lang} /></div>}
 
       {section==='wa' && restaurant.id===restId && <VipSettings key={restId} restaurant={restaurant} lang={lang} onChange={onBrand}/>}
-      {section==='wa' && <div className="card-box stack">
+      {section==='wa' && restaurant.id===restId && restaurant.tier && !campaignsEnabled &&
+        <section className="card-box stack" id="whatsapp">
+          <strong>TheYep PRO · White Label</strong>
+          <span>{planBenefits(lang)[1]}</span>
+          <small>TheYep Free · {planBenefits(lang)[0]}</small>
+        </section>}
+      {section==='wa' && campaignsEnabled && <div className="card-box stack">
         <strong id="whatsapp">{t.waTitle} ({filtered.length})</strong>
         <small>{promotionText[lang][5]}</small>
         <select value={segFilter} onChange={e => setSegFilter(e.target.value)}>

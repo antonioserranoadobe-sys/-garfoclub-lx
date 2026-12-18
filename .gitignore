@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*
+.venv/
+__pycache__/
+supabase/.temp/
+*.log
+*.dump
+*.pem
+*.key
+.vercel/

@@ -31,11 +31,14 @@ test('release preflight reads structure only and rejects missing columns',async 
    assert.equal(target.searchParams.get('limit'),'0');
    assert.equal(options.method,'GET');
    assert.equal(options.redirect,'error');
-   seen.push(target.pathname);
+   seen.push([target.pathname,target.searchParams.get('select')]);
    return Response.json([],{status:missing?400:200});
  });
  await import('../scripts/check-production.mjs?valid');
- assert.equal(seen.length,6);
+ assert.equal(seen.length,10);
+ for(const [table,field] of [['restaurants','team_version'],['billing_test_customers','checkout_fingerprint'],['orders','closed_at']]){
+   assert.ok(seen.some(([path,columns])=>path==='/rest/v1/'+table && columns.split(',').includes(field)));
+ }
  assert.equal(process.exitCode,status);
  missing=true;
  t.mock.method(console,'error',()=>{});

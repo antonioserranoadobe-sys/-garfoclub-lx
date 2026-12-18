@@ -1,6 +1,8 @@
 'use client';
+import SubscriptionCheckout from './SubscriptionCheckout';
+import {planLabels,planBenefits} from './plans.mjs';
 import {useState} from 'react';
-import {billingLabels} from './billingLabels.mjs';
+import {billingLabels,billingActions} from './billingLabels.mjs';
 import {orderTime} from './format.mjs';
 import {action,supabase} from './db';
 import {copy} from './links.mjs';
@@ -11,9 +13,15 @@ export default function BrandSettings({restaurant,lang,onChange}) {
   const [busy,setBusy]=useState(false);
   const [report,setReport]=useState(null);
   const text=billingLabels(lang);
+  const controls=billingActions(lang);
+  const plans={pro:'TheYep PRO',whitelabel:'White Label'};
+  const newSubscription=['none','cancelled'].includes(report?.state);
+  const renewable=['active','trial'].includes(report?.state);
+  const remaining=Date.parse(restaurant.until)-Date.now();
+  const waiting=newSubscription && remaining>0 && !restaurant.paid && remaining<=49*3600000;
   async function checkRenewal(){
     setBusy(true);
-    const {data}=await action('billing_summary');
+    const {data}=await action('billing_summary',{rest:restaurant.id});
     if(data){
       const updated=await supabase.from('restaurants').select().eq('id',restaurant.id).maybeSingle();
       if(updated.data?.plan)onChange(updated.data);
@@ -31,11 +39,11 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     de:['Testphase','Aktiv','Abo verwalten · Test'],
     pl:['Okres próbny','Aktywny','Zarządzaj subskrypcją · Test']
   }[lang];
-  async function billing(){
+  async function billing(target){
     setBusy(true);
-    const {data}=await action('billing',{lang});
+    const {data}=await action('billing',{lang,rest:restaurant.id,target});
     setBusy(false);
-    if(!data?.url)return alert(words[8]);
+    if(!data?.url)return alert(controls.error);
     window.location.assign(data.url);
   }
   const words=copy[lang];
@@ -53,24 +61,45 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     onChange({...restaurant,...data});
   }
   if(!restaurant.plan) return null;
+  const free=restaurant.tier==='free' || !restaurant.until || Date.parse(restaurant.until)<=Date.now();
   return <section className="card-box stack">
     <div className="row-between">
-      <strong>{restaurant.plan==='pro'?'TheYep PRO':'White Label'}</strong>
-      <span className="btn-role" style={{minHeight:28}}>{Date.parse(restaurant.until)<=Date.now()?words[6]:labels[restaurant.paid?1:0]}</span>
+      <strong>{free?'TheYep':restaurant.plan==='pro'?'TheYep PRO':'White Label'}</strong>
+      <span className="btn-role" style={{minHeight:28}}>{free?planLabels(lang)[0]:labels[restaurant.paid?1:0]}</span>
     </div>
-    <small>{Date.parse(restaurant.until)>Date.now()?words[5]:words[6]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>
-    {restaurant.billingTest && <button type="button" className="btn-dark" disabled={busy} onClick={billing}>{labels[2]}</button>}
+    {!free && <small>{words[5]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>}
+    {!free && !restaurant.paid && <small>{planLabels(lang)[1]}</small>}
+    <details>
+      <summary>TheYep Free · PRO · White Label</summary>
+      {planBenefits(lang).map((text,index)=><p key={index}>
+        <strong>{['Free','PRO','White Label'][index]}</strong> · {index===1?'Free + ':index===2?'PRO + ':''}{text}
+      </p>)}
+    </details>
+    {restaurant.billingTest && <strong>{labels[2]}</strong>}
     {restaurant.billingTest && <>
       <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={checkRenewal}>{text.summary}</button>
       {report && <div role="status" className="stack">
         <strong>{text[report.state]}</strong>
+        {report.periodEnd && <small>{orderTime(report.periodEnd,lang,true)}</small>}
+        {renewable && report.renewalPlan && <span>{controls.next} · {plans[report.renewalPlan]}</span>}
+        {waiting && <small>{controls.wait}</small>}
+        {newSubscription && !waiting && !restaurant.paid &&
+          <SubscriptionCheckout rest={restaurant.id} lang={lang} plans={plans}/>}
+        {renewable && <>
+          <small>{controls.notice}</small>
+          {Object.entries(plans).filter(([id])=>id!==report.renewalPlan).map(([id,name])=>
+            <button type="button" className="btn-dark" key={id} disabled={busy} onClick={()=>billing(id)}>{name} · Stripe</button>)}
+        </>}
+        {!newSubscription && report.state!=='review' &&
+          <button type="button" className="bar-btn c-sage-light" disabled={busy} onClick={()=>billing('manage')}>{labels[2]}</button>}
+        {renewable && <button type="button" className="bar-btn" disabled={busy} onClick={()=>billing('cancel')}>{controls.cancel}</button>}
         {!!report.history.length && <small>{text.history}</small>}
         {report.history.map((item,i)=><div className="row-between" key={i}>
           <span>{text[item.event_kind]}</span><small>{orderTime(item.occurred_at,lang,true)}</small>
         </div>)}
       </div>}
     </>}
-    {restaurant.white && <details>
+    {!free && restaurant.white && <details data-brand>
       <summary>{words[10]}</summary>
       <div className="stack">
         <input type="file" accept="image/png,image/jpeg" onChange={upload}/>

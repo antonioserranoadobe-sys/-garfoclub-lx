@@ -1,5 +1,7 @@
 'use client';
+import {accessText} from './sessionGuard.mjs';
 import {supabase} from './db';
+import {teamText} from './TeamAccess';
 import Recovery from './Recovery';
 import {labelsFor} from './labels.mjs';
 import React, { useState } from 'react';
@@ -119,6 +121,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'partner_login', remember:new FormData(e.currentTarget).has('remember'), contact:target || contact, pin, target }),
       });
+      if(!res.ok){setPin('');setLoading(false);return alert(accessText(lang,res.status,t.errNotFound))}
       const { data: found, error } = await res.json();
       setLoading(false);
       if (error) {setPin('');return alert(t.errNotFound);}
@@ -128,7 +131,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
       onLoginSuccess(found.id, found.name);
     } catch (err) {
       setLoading(false);
-      alert(t.errNotFound);
+      alert(accessText(lang,503));
     }
   };
 
@@ -182,7 +185,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
           <div style={{ position: 'relative' }}>
             <input
               type={showPin ? 'text' : 'password'}
-              placeholder={labelsFor(lang).password}
+              placeholder={target ? teamText(lang)[0]+' / '+labelsFor(lang).password : labelsFor(lang).password}
               name="loginPassword" autoComplete="current-password" value={pin}
               onChange={(e) => setPin(e.target.value)}
               style={{ paddingRight: 38, marginTop: 0 }}
@@ -196,7 +199,7 @@ export function PartnerPortal({ loginFirst=false, target='', lang = 'en', onLogi
               {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
-          <Stay lang={lang}/>
+          {target && pin.startsWith("TY-") ? <small>{teamText(lang)[0]} · 8 h</small> : <Stay lang={lang}/>} 
           <button
             type="submit"
             disabled={loading}
@@ -219,20 +222,24 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
   const [showPwd, setShowPwd] = useState(false);
   const t = PT_TEXT[lang] || PT_TEXT.en;
 
+  const [checking,setChecking]=useState(false);
   const handleCheck = async (e) => {
     e.preventDefault();
+    if(checking)return;
+    setChecking(true);
     try {
       const res = await fetch('/api/db', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'client_login', remember:new FormData(e.currentTarget).has('remember'), rest, phone:new FormData(e.currentTarget).get('vipPhone'), password }),
       });
+      if(!res.ok){setPassword('');return alert(accessText(lang,res.status,t.gateErr))}
       const { data: found } = await res.json();
       if (!found) return alert(t.gateErr);
       onLoginClient(found);
     } catch {
-      alert(t.gateErr);
-    }
+      alert(accessText(lang,503));
+    } finally {setChecking(false)}
   };
 
   return (
@@ -264,7 +271,7 @@ export function ClientNoQrGate({ initialPhone, rest, onBack, backLabel, lang = '
           </button>
         </div>
         <Stay lang={lang}/>
-        <button type="submit" className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>
+        <button type="submit" disabled={checking} className="btn-qr" style={{ width: '100%', padding: 12, justifyContent: 'center' }}>
           {t.gateBtn}
         </button>
       </form>

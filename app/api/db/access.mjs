@@ -1,3 +1,4 @@
+import {membership} from '../../plans.mjs';
 import {createHmac, randomBytes, scrypt, timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 
@@ -79,10 +80,7 @@ export function scope(table,method,q,user) {
   return q;
 }
 export function publicRestaurant(row) {
-  const paid=Date.parse(row.paid_until)>Date.now();
-  const trial=Date.parse(row.created_at)+14*86400000;
-  const active=paid || trial>Date.now();
-  const white=active && row.plan==='whitelabel';
+  const white=membership(row).tier==='whitelabel';
   return {id:row.id,name:row.name,white,
     ...(row.public_whatsapp?{public_whatsapp:row.public_whatsapp}:{}),
     logo:white && /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(row.logo)?row.logo:null,

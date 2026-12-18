@@ -84,6 +84,18 @@ with sync_playwright() as pw:
  home('TheYep PRO','business=1')
  assert not errors,errors
  print('OK merchant recovery UI')
+ guide=page.locator('details[data-guide]')
+ guide.locator('summary').click()
+ assert guide.locator('[data-step]').count()==3
+ assert guide.locator('a').get_attribute('href')==base+'/?r=reset-ui'
+ guide.locator('[data-step=team]').click()
+ page.locator('details[data-team][open]').wait_for()
+ page.locator('details[data-team] summary').click()
+ guide.locator('[data-step=wa]').click()
+ page.locator('#wa-public').wait_for()
+ page.locator('button[data-section=home]').click()
+ guide.locator('summary').wait_for()
+ print('OK owner guide, guest link, staff settings and WhatsApp')
  # Keep the authenticated browser and scan the actual rendered codes.
  from PIL import Image
  import io,zxingcpp
@@ -130,6 +142,30 @@ with sync_playwright() as pw:
  assert 'UI' in page.locator('header').inner_text()
  assert not errors,errors
  print('OK scanned QR staff, menu, table, legacy links and merchant return')
+ page.locator('[data-team] summary').click()
+ page.locator('[name=ownerSecret]').fill(new)
+ page.locator('[data-team] [value=rotate]').click()
+ teamcode=page.locator('[data-team] code').inner_text()
+ team=b.new_page(viewport={'width':375,'height':812},is_mobile=True,has_touch=True)
+ team.set_default_timeout(7000)
+ team.goto(staff)
+ team.locator('input[autocomplete=current-password]').fill(teamcode)
+ team.locator('form button[type=submit]').click()
+ team.locator('.business').wait_for()
+ team.locator('[data-section=clients]').click()
+ team.locator('input[type=search]').wait_for()
+ assert not team.locator('[data-section=wa],[data-section=menu],[data-team],[data-guide]').count()
+ page.locator('[name=ownerSecret]').fill(new)
+ page.locator('[data-team] [value=revoke]').click()
+ page.locator('[data-team] [value=revoke]').wait_for(state='detached')
+ assert team.request.post(base+'/api/db',data={'action':'session'}).json()['data'] is None
+ team.bring_to_front()
+ team.locator('[data-session-ended]').wait_for(timeout=16000)
+ assert not team.locator('.business').count()
+ team.locator('[data-session-ended] button').click()
+ team.locator('input[autocomplete=current-password]').wait_for()
+ team.close()
+ print('OK mobile cashier QR, limited navigation and live revocation')
  page.locator('button[data-section=wa]').click()
  panel=page.locator('.card-box:has(#whatsapp)')
  panel.locator('#whatsapp').wait_for()
@@ -228,4 +264,44 @@ with sync_playwright() as pw:
  guest.wait_for_url(base+'/r/reset-ui?r=reset-ui')
  assert guest.request.post(base+'/api/db',data={'action':'session'}).json()['data'] is None
  print('OK mobile VIP file download, deletion confirmation and logout')
+ # Simulate the merchant API on a separate device. Never navigate to a payment provider.
+ shop=b.new_page(viewport={'width':375,'height':812},is_mobile=True,has_touch=True)
+ shop.set_default_timeout(7000)
+ attempts=[]
+ def simulate(route):
+  req=route.request.post_data_json
+  if req.get('table')=='restaurants' and req.get('method')=='POST':
+   data=[{'id':req['body'][0]['id'],'created_at':'2026-12-17T10:00:00Z','billingTest':True}]
+  elif req.get('action')=='billing_options':
+   data={'firstCharge':1800000000 if len(attempts)==idx else 0,'waiting':False,'methods':['card','revolut_pay','paypal'],'monthly':{'pro':790,'whitelabel':1990}}
+  elif req.get('action')=='billing':
+   attempts.append(req['quote'])
+   data=None
+  else:
+   data=None
+  route.fulfill(json={'data':data})
+ shop.route('**/api/db',simulate)
+ for idx,plan in enumerate(['pro','whitelabel']):
+  shop.goto(base+'/?pro=1&lang=it')
+  shop.locator('form button[aria-pressed]').nth(idx).click()
+  assert '30 giorni gratis' in shop.locator('form').inner_text()
+  assert 'automaticamente a Free' in shop.locator('form').inner_text()
+  shop.locator('form input[type=text]').first.fill('Demo')
+  shop.locator('form input[type=email]').fill('demo@example.test')
+  shop.locator('form input[type=tel]').fill('900000001')
+  for field in shop.locator('form input[type=password]').all():
+   field.fill('Demo!Test1234')
+  shop.locator('form button[type=submit]').click()
+  shop.get_by_text('Carta · Revolut Pay · PayPal',exact=True).wait_for()
+  assert 'Primo addebito' in shop.locator('[data-first-charge]').inner_text()
+  assert 'Klarna' not in shop.locator('body').inner_text()
+  assert shop.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+  assert ['TheYep PRO','White Label'][idx] in shop.get_by_role('button',name='Continua ·').inner_text()
+  shop.get_by_role('button',name='Continua ·').click()
+  shop.locator('small[role=alert]').wait_for()
+  assert attempts[-1]=={'plan':plan,'amount':[790,1990][idx],'firstCharge':1800000000}
+  shop.get_by_role('button',name='Aggiorna il riepilogo').click()
+  shop.get_by_text('Primo addebito · Alla conferma su Stripe',exact=True).wait_for()
+  assert len(attempts)==idx+1
+ print('OK simulated mobile subscription options for PRO and White Label')
  b.close()

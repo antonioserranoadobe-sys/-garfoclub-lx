@@ -1,14 +1,18 @@
+import {readFileSync as readPackage} from 'node:fs';
+const releaseVersion=JSON.parse(readPackage(new URL('../package.json',import.meta.url),'utf8')).version;
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import sharp from 'sharp';
 import {localStack} from './local-stack.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-await localStack(async (base,dropNextOrderReply)=>{
- let cookie='';
+await localStack(async (base,dropNextOrderReply,pg)=>{
+ let cookie='',testIp='192.0.2.1';
  async function api(input,expected=200){
-  const res=await fetch(base+'/api/db',{method:'POST',headers:{'Content-Type':'application/json',origin:base,cookie},body:JSON.stringify(input)});
+  const res=await fetch(base+'/api/db',{method:'POST',headers:{'Content-Type':'application/json',origin:base,cookie,'x-real-ip':testIp},body:JSON.stringify(input)});
+  assert.equal(res.headers.get('x-theyep-version'),releaseVersion);
   if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
+  if(expected===429) assert.equal(res.headers.get('retry-after'),'300');
   const json=await res.json();
   assert.equal(res.status,expected,input.action||input.table);
   return json.data;
@@ -107,7 +111,10 @@ await localStack(async (base,dropNextOrderReply)=>{
  await api(contact,400);
  assert.equal((await api({action:'session'})).qr,client.qr_code);
  await api({table:'orders',method:'POST',body:[cart]},400);
- const single={restaurant_id:id,lines:[{id:item.id,qty:1}],request_id:randomUUID()};
+ const single={restaurant_id:id,table_number:'Sala & 5',lines:[{id:item.id,qty:1}],request_id:randomUUID()};
+ for(const table_number of [null,'','  ','[5]','5\n6','x'.repeat(49)]){
+   await api({table:'orders',method:'POST',body:[{...single,table_number}]},400);
+ }
  dropNextOrderReply();
  const placed=await insert('orders',single);
  assert.equal((await insert('orders',single)).id,placed.id);
@@ -134,6 +141,22 @@ await localStack(async (base,dropNextOrderReply)=>{
  await api({...choice,key:'wa_personalized'});
  cookie=merchantSession;
  assert.equal((await api({...recipient,personalized:true})).phone,phone);
+ const venue={table:'restaurants',method:'GET',query:'?id=eq.'+id,single:true};
+ assert.equal((await api(venue)).tier,'whitelabel');
+ await pg.query("update restaurants set created_at=now()-interval '29 days' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'whitelabel');
+ await pg.query("update restaurants set created_at=now()-interval '31 days' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'free');
+ await api({...recipient,tier:'pro'},403);
+ await api({...recipient,personalized:true},403);
+ await api({action:'branding',logo:null,color:'#234567'},400);
+ assert.equal((await api(contact)).number,'351900000001');
+ await api({...contact,number:''});
+ await pg.query("update restaurants set plan='pro',paid_until=now()+interval '1 day' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'pro');
+ assert.equal((await api(recipient)).phone,phone);
+ await api({action:'branding',logo:null,color:'#234567'},400);
+ await pg.query("update restaurants set plan='whitelabel',paid_until=null,created_at=now() where id=$1",[id]);
  cookie=vipSession;
  assert.equal((await api({...choice,value:false})).wa_personalized,false);
  cookie=merchantSession;
@@ -232,16 +255,25 @@ await localStack(async (base,dropNextOrderReply)=>{
  const product={restaurant_id:id,category:'primi',title:'Shared pasta',price:12,points_required:1,
   catalogue:{menus:['room','takeaway','offer','bonus'],prices:{takeaway:11,offer:10},course:1,allergens:'',photo:''}};
  const [shared]=await insert('items',product);
+ const [executive]=await insert('items',{restaurant_id:id,category:'lunch_today',title:'Executive',price:13,points_required:0});
  cookie=vipSession;
+ const lunch={action:'vip',operation:'lunch',note:'Demo',item:executive.id};
+ await api(lunch,400);
+ await api({...lunch,table_number:'[5]'},400);
+ await api({...lunch,table_number:'Terrazza 2'});
+ assert.equal((await api(list)).filter(o=>o.item_title==='[Tavolo Terrazza 2] Executive · Demo').length,1);
  const chosen={restaurant_id:id,lines:[{id:shared.id,qty:1}]};
  for(const [service,price] of [['standard',12],['takeaway',11],['offer',10]]){
-   assert.equal(Number((await insert('orders',{...chosen,service})).price),price);
+   if(service!=='takeaway')await api(submit({...chosen,service}),400);
+   const order=await insert('orders',{...chosen,service,table_number:service==='takeaway'?null:'5'});
+   assert.equal(Number(order.price),price);
+   assert.equal(order.table_number,service==='takeaway'?null:'5');
  }
  await api({action:'vip',operation:'bonus',item:shared.id});
  cookie=merchantSession;
  await api({table:'items',method:'PATCH',query:'?id=eq.'+shared.id,body:{...product,catalogue:{...product.catalogue,paused:true}}});
  cookie=vipSession;
- await api(submit(chosen),400);
+ await api(submit({...chosen,table_number:'5'}),400);
  const message=await insert('orders',{restaurant_id:id,status:'CHAT_CLIENT',item_title:'demo'});
  assert.equal(message.status,'CHAT_CLIENT');
  async function testReset(role,oldPassword,login){
@@ -287,7 +319,7 @@ await localStack(async (base,dropNextOrderReply)=>{
  const chat={restaurant_id:'demo-pro',status:'CHAT_CLIENT',item_title:'hello'};
  await insert('orders',chat);
  assert.equal((await api(mine)).orders_and_chat.length,1);
- const paid=await insert('orders',{restaurant_id:'demo-pro',lines:[{id:demoItem.id,qty:1}],notes:'private note'});
+ const paid=await insert('orders',{restaurant_id:'demo-pro',table_number:'2',lines:[{id:demoItem.id,qty:1}],notes:'private note'});
  cookie=demoCookie;
  await api({...change,query:'?id=eq.'+paid.id});
  cookie=oldSession;
@@ -306,6 +338,71 @@ await localStack(async (base,dropNextOrderReply)=>{
  await api(close,400);
  await api({action:'client_login',rest:'demo-pro',phone,password},401);
  console.log('OK scoped VIP export, password, pending order block, erasure and stale session');
+ // Keep the new fixture independent of recovery and login quotas for the other test devices.
+ testIp='192.0.2.2';
+ const rest='team-test', ownerPassword=randomUUID();
+ await insert('restaurants',{id:rest,name:'Team',owner_email:'team@example.test',owner_contact:'+351900000033',staff_pin:ownerPassword});
+ const ownerCookie=cookie;
+ assert.equal((await api({action:'session'})).access,'owner');
+ const member=await insert('clients',{restaurant_id:rest,full_name:'Demo',phone,password,segments:[],email:'teamvip@example.test'});
+ cookie=ownerCookie;
+ const rotate={action:'team_access',rest,operation:'rotate',password:ownerPassword};
+ await api({...rotate,password:'incorrect'},401);
+ await api({...rotate,rest:id},403);
+ const first=await api(rotate);
+ const signIn={action:'partner_login',contact:rest,target:rest,pin:first.code,remember:true};
+ await api(signIn);
+ const teamCookie=cookie;
+ const signed=JSON.parse(Buffer.from(teamCookie.split('=')[1].split('.')[0],'base64url'));
+ assert.equal(signed.role,'cashier');
+ assert.ok(signed.exp<=Date.now()+28800000);
+ const sessionInfo=await api({action:'session'});
+ assert.equal(sessionInfo.access,'team');
+ assert.ok(!sessionInfo.remember);
+ const info=await api({table:'restaurants',method:'GET',query:'?id=eq.'+rest,single:true});
+ assert.equal(info.access,'team');
+ for(const key of ['plan','team_digest','team_version','staff_pin','teamEnabled'])assert.equal(info[key],undefined);
+ for(const action of ['billing','billing_summary','billing_options','public_whatsapp','wa_recipient','team_access','issue_code','set_service','set_alcohol','set_origin','set_delivery_rules','branding']){
+   await api({action,rest,access:'owner'},403);
+ }
+ for(const method of ['POST','PATCH','DELETE'])await api({table:'items',method},403);
+ const [vip]=await api({table:'clients',method:'GET',query:'?select=*'});
+ assert.equal(vip.id,member.id);
+ assert.ok(!vip.phone && !vip.email && !vip.birth_date && !vip.segments.length);
+ assert.deepEqual(await api({table:'orders',method:'GET',query:'?select=*'}),[]);
+ const pointsUpdate={table:'clients',method:'PATCH',query:'?id=eq.'+member.id,body:{points:3}};
+ assert.equal((await api(pointsUpdate))[0].points,3);
+ assert.deepEqual(await api({...pointsUpdate,query:'?id=eq.'+client.id}),[]);
+ const reply=await insert('orders',{restaurant_id:rest,status:'CHAT_MERCHANT',client_qr:member.qr_code,item_title:'Test'});
+ assert.equal(reply.status,'CHAT_MERCHANT');
+ cookie=ownerCookie;
+ const second=await api(rotate);
+ cookie=teamCookie;
+ assert.equal(await api({action:'session'}),null);
+ await api(signIn,401);
+ await api({...signIn,pin:second.code});
+ const secondCookie=cookie;
+ cookie=ownerCookie;
+ assert.equal((await api({...rotate,operation:'revoke'})).enabled,false);
+ cookie=secondCookie;
+ assert.equal(await api({action:'session'}),null);
+ cookie=ownerCookie;
+ await api(rotate);
+ assert.equal((await pg.query("update restaurants set session_version=session_version+1 where id='team-test' returning team_digest")).rows[0].team_digest,null);
+ console.log('OK cashier permissions, isolation, credential rotation, revocation and reset');
+ testIp='192.0.2.3';
+ const demoPin=randomUUID();
+ await insert('restaurants',{id:'limit-demo',name:'Limit Demo',owner_email:'limit@example.test',owner_contact:'+351900009988',staff_pin:demoPin});
+ const demoLogin={action:'partner_login',pin:demoPin};
+ for(let i=0;i<6;i++){
+   await api({...demoLogin,contact:'limit-demo',target:'limit-demo'});
+   await api({...demoLogin,contact:'limit@example.test'});
+ }
+ testIp='192.0.2.4';
+ await api({...demoLogin,contact:'Limit Demo'},429);
+ await pg.exec("update request_windows set starts=now()-interval '6 minutes'");
+ await api({...demoLogin,contact:'Limit Demo'});
+ console.log('OK shared sign-in limit across aliases and IPs, expiry and retry');
  if(process.env.TEST_MOBILE==='1'){
    const child=spawn('python3',['tests/mobile.py',base],{stdio:'inherit'});
    assert.equal((await once(child,'exit'))[0],0);

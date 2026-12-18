@@ -94,10 +94,11 @@ export function ClientHome({ tableNumber, number, logo, client, restName, restId
     <strong className="menu-mode">{tableNumber?copy[lang][0]+' #'+tableNumber:orderLabels[lang][5]}</strong>
       {lunchItem && (
         <LunchSection
+          canOrder={Boolean(tableNumber)}
           stamps={Number(client?.lunch_stamps || 0)}
           lunchItem={translatedLunch}
           onOrderLunch={async (summaryTitle, customPrice) => {
-            if (!client) return;
+            if (!client || !tableNumber) return;
             const {error}=await action('vip',{operation:'lunch',table_number:tableNumber||null,item:lunchItem.id,note:summaryTitle||lunchItem.title});
             if(error) return alert(copy[lang][8]);
             if (loadAll) await loadAll();
@@ -203,7 +204,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
     if(!Object.keys(cart).length)setReview(false);
     if(!review && cartLines.current)cartLines.current.scrollTop=cartLines.current.scrollHeight;
   },[cart,review]);
-  const canOrder=Boolean(client || (!pickup && tableNumber));
+  const canOrder=Boolean(pickup ? client : tableNumber);
 
   const updateCart = (item, delta) => {
     if(sendingOrder) return;
@@ -327,6 +328,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
         </div>
       )}
 
+      {tab === 'offers' && <strong className="menu-mode">{tableNumber?mode:words[5]}</strong>}
       {tab === 'offers' && (
         offers.length === 0 ? <div className="card-box">{ui.empty}</div> :
         offers.map((it) => (
@@ -336,7 +338,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                     {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
             <div className="row-between">
               {Number(it.price) > 0 && <strong style={{ color: '#C06C52' }}>{formatPrice(it.price,lang)}</strong>}
-              <button type="button" className="btn-dark" disabled={sendingOrder} onClick={() => placeSingleOrder(it)}>{ui.order}</button>
+              <button type="button" className="btn-dark" disabled={sendingOrder || !canOrder} onClick={() => placeSingleOrder(it)}>{ui.order}</button>
             </div>
           </div>
         ))
@@ -361,7 +363,10 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
       {!client && !cartCount && items.some(outside) && <button type="button" className="bar-btn c-sage-light" onClick={()=>{setGuestPickup(!guestPickup);setCatFilter('all');setSent(null)}}>{pickup?labels[6]:ft[0]}</button>}
       {(tab==='menu'||pickup) && <strong className="menu-mode">{mode}</strong>}
       {pickup && <small role="status">{settings?[1,2].map((n)=>{const k=n===1?'takeaway':'delivery';return ft[n]+' · '+(settings[k+'_open']?settings[k+'_minutes']+' min':ft[3])}).join(' | '):settings===undefined?'…':copy[lang][8]}</small>}
-      {tab==='menu'&&!pickup&&!tableNumber && <small>{words[5]}</small>}
+      {tab==='menu'&&!pickup&&!tableNumber && <>
+        <small>{words[5]}</small>
+        {client && items.some(outside) && <button type="button" className="bar-btn c-sage-light" onClick={()=>setTab('takeaway')}>{ft[0]}</button>}
+      </>}
       {pickup && settings?.delivery_open && menuList.some(i=>i.alcoholic) && <small>{terms[lang][3]} · {settings.alcohol_start?settings.alcohol_start+' – '+settings.alcohol_end+' '+settings.alcohol_zone:'OFF'}</small>}
       {pickup && settings?.delivery_open && <Terms s={settings} lang={lang}/>}
       {pickup&&!client && <><small>{labels[4]}</small>{React.cloneElement(login,{'data-pickup':'true'})}</>}
@@ -479,7 +484,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                 <input type="text" aria-label={ui.notesPh} placeholder={ui.notesPh}
                   disabled={sendingOrder} maxLength={pickup?480:500} value={orderNotes}
                   onChange={e=>setOrderNotes(e.target.value)}/>
-                <button type="button" disabled={sendingOrder||!ready} onClick={sendTableCartOrder} className="btn-qr">
+                <button type="button" disabled={sendingOrder||!ready||!canOrder} onClick={sendTableCartOrder} className="btn-qr">
                   <Send size={16}/> {ui.sendOrder} · {formatPrice(cartTotal,lang)}
                 </button>
               </>}

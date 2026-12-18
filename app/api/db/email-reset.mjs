@@ -1,3 +1,4 @@
+import {incident} from '../operations.mjs';
 import {randomInt,randomUUID} from 'node:crypto';
 import {check,field,hash,mac} from './access.mjs';
 
@@ -45,8 +46,8 @@ export async function emailReset(input,rpc,schedule){
        const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
          headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'reset-'+challenge},
          body:JSON.stringify({from,to:[to],subject:(vip?'TheYep VIP · ':'TheYep · ')+subject,text})});
-       if(!res.ok)console.error('Reset email rejected',res.status);
-     }catch{console.error('Reset email delivery unavailable')}
+       if(!res.ok)incident('reset_email');
+     }catch{incident('reset_email')}
    });
  }
  return {challenge};

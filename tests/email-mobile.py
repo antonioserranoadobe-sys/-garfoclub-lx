@@ -85,21 +85,25 @@ with sync_playwright() as pw:
   api(dict(table='items',method='POST',body=[dict(restaurant_id='demo-mail',title=title,category=cat,price=price,points_required=0)]))
  page.goto(base+'/r/demo-mail?lang=it')
  page.get_by_text('Menu',exact=True).click()
+ page.get_by_text('Polpette',exact=True).first.wait_for()
+ assert not page.locator('main button.btn-dark svg.lucide-plus').count()
+ assert 'scansiona il QR' in page.locator('main').inner_text()
+ page.goto(base+'/r/demo-mail?tavolo=7&lang=it')
  def add(title):
   page.locator('.card-box').filter(has_text=title).locator('button:has(.lucide-plus)').click()
  add('Polpette')
  add('Tiramisù')
  assert '13,90' in page.locator('.cart-toggle').inner_text()
- assert 'Senza tavolo' in page.locator('.live-cart').inner_text()
+ assert 'Tavolo #7' in page.locator('.live-cart').inner_text()
  page.locator('.cart-toggle').click()
  page.locator('.live-cart input').fill('Test')
  page.locator('.live-cart .btn-qr').click()
  ticket=page.locator('.order-ticket')
  ticket.get_by_text('Inviato',exact=True).wait_for()
- assert 'Senza tavolo' in ticket.inner_text() and 'Entradas' not in ticket.inner_text()
+ assert 'Tavolo #7' in ticket.inner_text() and 'Entradas' not in ticket.inner_text()
  assert ticket.locator('li').count()==3
  rows=api(dict(table='orders',method='GET',query='?restaurant_id=eq.demo-mail'))
- assert len(rows)==1 and rows[0]['table_number'] is None
+ assert len(rows)==1 and rows[0]['table_number']=='7'
  api(dict(table='orders',method='PATCH',query='?id=eq.'+rows[0]['id'],body={'status':'Completed'}))
  ticket.get_by_text('Completato',exact=True).wait_for(timeout=17000)
  for title,cat,price in [('Box','takeaway',9),('Executive','lunch_today',13)]:
@@ -109,6 +113,7 @@ with sync_playwright() as pw:
  assert not page.get_by_text('Soup',exact=True).count()
  page.get_by_text('Executive',exact=True).click()
  page.get_by_text('Soup',exact=True).wait_for()
+ assert page.get_by_role('button',name='Ordina Menu Pranzo').is_disabled()
  page.get_by_text('Indietro',exact=True).click()
  page.get_by_text('Asporto e consegna',exact=True).click()
  assert not page.get_by_text('Polpette',exact=True).count()
@@ -205,5 +210,5 @@ with sync_playwright() as pw:
  page.locator('.cart-toggle').click()
  page.locator('.live-cart .btn-qr').click()
  assert 'Tavolo #5' in page.locator('.order-ticket').inner_text()
- print('OK live cart, VIP order without table, automatic status refresh and guest table receipt')
+ print('OK live cart, VIP table required, automatic status refresh and guest table receipt')
  b.close()

@@ -1,5 +1,5 @@
 'use client';
-import {installIcon} from './installIcons.mjs';
+import {installIcon,manifestUrl} from './installIcons.mjs';
 import {accessText,sessionChanged} from './sessionGuard.mjs';
 import {signupError} from './vipSignup.mjs';
 import VipPrivacy from './VipPrivacy';
@@ -140,19 +140,20 @@ function GarfoClubAppContent() {
     appleTitle.name='apple-mobile-web-app-title';
     appleTitle.content=installName;
     if(!existingTitle)document.head.appendChild(appleTitle);
-    const query=business?'?business=1':installId?'?r='+encodeURIComponent(installId):'';
     const existingIcon=document.querySelector('link[rel="apple-touch-icon"]');
     const icon=existingIcon || document.createElement('link');
     const original=icon.getAttribute('href');
     icon.rel='apple-touch-icon';
     icon.setAttribute('sizes','180x180');
-    icon.href=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null,restaurant.white?restaurant.logo:null);
+    const iconUrl=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null,restaurant.white?restaurant.logo:null);
+    if(icon.getAttribute('href')!==iconUrl)icon.setAttribute('href',iconUrl);
     if(!existingIcon) document.head.appendChild(icon);
     const existingManifest=document.querySelector('link[rel="manifest"]');
     const manifest=existingManifest||document.createElement('link');
     const previousManifest=manifest.getAttribute('href');
     manifest.rel='manifest';
-    manifest.href='/api/manifest'+query;
+    const nextManifest=manifestUrl(installId?restaurant:{},business);
+    if(manifest.getAttribute('href')!==nextManifest)manifest.setAttribute('href',nextManifest);
     if(!existingManifest)document.head.appendChild(manifest);
     return ()=>{
       if(!existingIcon) icon.remove();

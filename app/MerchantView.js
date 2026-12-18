@@ -1,4 +1,5 @@
 'use client';
+import {BookingButton,bookingCall} from './Reservations';
 import {euro as formatPrice,orderTime} from './format.mjs';
 import {labelsFor} from './labels.mjs';
 import React, { useState, useEffect, useRef } from 'react';
@@ -270,6 +271,20 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
   const [activeZone, setActiveZone] = useState('z1');
   const [zoneNames, setZoneNames] = useState({});
   const [floorTables, setFloorTables] = useState([]);
+  const [tableBookings,setTableBookings]=useState([]);
+  useEffect(()=>{
+    if(tab!=='hall'||!owner||!restId)return;
+    let active=true;
+    async function refresh(){
+      try{
+        const cfg=await bookingCall('booking_config',restId);
+        const day=new Intl.DateTimeFormat('sv-SE',{timeZone:cfg.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const rows=await bookingCall('booking_list',restId,{day});
+        if(active)setTableBookings(rows.filter(r=>r.status==='confirmed'&&Date.parse(r.end_at)>Date.now()));
+      }catch{if(active)setTableBookings([]);}
+    }
+    refresh();const timer=setInterval(refresh,15000);return()=>{active=false;clearInterval(timer)};
+  },[tab,owner,restId]);
   const [selectedTable, setSelectedTable] = useState(null);
   const [mergeMode, setMergeMode] = useState(false);
   const [mergeList, setMergeList] = useState([]);
@@ -512,6 +527,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
           <strong style={{ fontSize: 14, color: '#1C2420' }}>🪑 {t.hallBtn} ({floorTables.length})</strong>
         </div>
 
+        {owner&&<BookingButton lang={lang} merchant onClick={()=>setTab('reservations')}/>}
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
           {zonesList.map((z) => {
             const cnt = floorTables.filter(tb => (tb.zone || 'z1') === z.id).length;
@@ -540,6 +556,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
           style={{ position: 'relative', width: '100%', height: 520, background: '#F6F7F4', border: '2px dashed #CBD5E1', borderRadius: 16, overflow: 'hidden', touchAction: 'none' }}>
           {zoneTables.map((tbl) => {
             const activeCount = orders.filter((o) => tbl.members.includes(extractOrderTable(o))).length;
+            const booked=tableBookings.filter(r=>r.table_ids.some(id=>tbl.members.includes(id)));
             const isSel = mergeList.includes(tbl.id);
             const isMerged = tbl.members.length > 1;
             return (
@@ -555,6 +572,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
                 <strong style={{ fontSize: 12, lineHeight: 1.1 }}>{tbl.label}</strong>
                 <span style={{ fontSize: 9, fontWeight: 700, color: isSel ? '#D5E2DC' : activeCount > 0 ? '#C06C52' : '#888' }}>
                   {isMerged ? `(${tbl.members.length}x)` : activeCount > 0 ? `${activeCount} ord` : t.freeLbl}
+                  {booked.length>0&&<b style={{display:'block',color:'#a05239'}}>📅 {booked.length}</b>}
                 </span>
               </div>
             );
@@ -587,6 +605,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
                 </div>
                 <button type="button" onClick={() => setSelectedTable(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
               </div>
+              {tableBookings.filter(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))).map(r=><div key={r.id} style={{padding:8,background:'#f4e3d8',borderRadius:8}}>📅 {String(Math.floor(r.service_minute/60)).padStart(2,'0')}:{String(r.service_minute%60).padStart(2,'0')} · {r.party} · {r.clients?.full_name}</div>)}
               <div className="stack" style={{ gap: 6 }}>
                 <strong style={{ fontSize: 13, color: '#C06C52' }}>{t.toServe} ({toServeLines.length})</strong>
                 {toServeLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : toServeLines.map((item) => (
@@ -653,6 +672,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
           <button data-section="qr" onClick={()=>setTab(section==='qr'?'home':'qr')}><QrCode size={18}/> {section==='qr'?t.hideQr:t.showQr}</button>
           <button onClick={()=>setTab('chat')}><MessageCircle size={18}/> {t.openChat}</button>
         </div>
+        {owner&&<BookingButton lang={lang} merchant onClick={()=>setTab('reservations')}/>}
         {owner && myRestaurants.length > 1 && (
           <select value={restId} onChange={(e) => { const chosen = myRestaurants.find((r) => String(r.id) === e.target.value); if (chosen && onSwitchRestaurant) onSwitchRestaurant(chosen.id, chosen.name); }} style={{ marginTop: 0, background: '#fff', color: '#1C2420', fontWeight: 700, fontSize: 13, borderRadius: 10, padding: '8px 10px' }}>
             {myRestaurants.map((r) => <option key={r.id} value={r.id}>🏪 {t.myLocations}: {r.name} {String(r.id).startsWith('wl-') ? '(White Label)' : '(PRO)'}</option>)}
@@ -786,3 +806,4 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
     </div>
   );
 }
+

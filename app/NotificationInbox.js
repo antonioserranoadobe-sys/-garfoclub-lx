@@ -50,7 +50,7 @@ export default function NotificationInbox({role,rest,qr,lang,onNavigate,children
      if(!mounted.current)return;
      setData(prev=>prev?{unread:row?Math.max(0,prev.unread-(row.read_at?0:1)):0,
        rows:prev.rows.map(n=>!row||n.id===row.id?{...n,read_at:n.read_at||new Date().toISOString()}:n)}:prev);
-     if(row){setOpen(false);onNavigate(row.kind==='message'?'chat':'orders')}
+     if(row){setOpen(false);onNavigate(row.kind.startsWith('reservation_')?'reservations':row.kind==='message'?'chat':'orders')}
    }catch{if(mounted.current)setError(true)}
    finally{writing.current=false;if(mounted.current){setBusy(false);refresh()}}
  }
@@ -83,3 +83,4 @@ export default function NotificationInbox({role,rest,qr,lang,onNavigate,children
    {children&&<div hidden={!open} style={{display:open?'block':'none'}}>{children}</div>}
  </section>;
 }
+

@@ -11,6 +11,15 @@ const labels={
  de:['Handy-Benachrichtigungen','Bestell- und Chat-Hinweise auch bei geschlossener App. Keine Werbung.','Aktivieren','Deaktivieren','Test senden','Aktiv','TheYep zum Startbildschirm hinzufügen und dort öffnen.','Benachrichtigungen blockiert: Einstellungen prüfen.','Fehlgeschlagen. Bitte erneut versuchen.','Test vom Push-Dienst angenommen. Handy prüfen.','Auf diesem Gerät nicht verfügbar.'],
  pl:['Powiadomienia na telefonie','Otrzymuj alerty o zamówieniach i czacie nawet przy zamkniętej aplikacji. Bez reklam.','Włącz','Wyłącz','Wyślij test','Włączone','Dodaj TheYep do ekranu początkowego i uruchom stamtąd.','Powiadomienia zablokowane: sprawdź ustawienia.','Nie udało się. Spróbuj ponownie.','Test przyjęty przez usługę push. Sprawdź telefon.','Niedostępne na tym urządzeniu.']
 };
+const guidance={
+ it:['Gestisci','Chiudi','Gli avvisi compaiono nel Centro Notifiche del telefono. Scorri dall’alto verso il basso.','Test inviato al servizio push. Controlla il Centro Notifiche: la ricezione sul telefono non è ancora confermata.'],
+ pt:['Gerir','Fechar','Os avisos aparecem na Central de Notificações do telemóvel. Desliza de cima para baixo.','Teste enviado ao serviço push. Verifica a Central de Notificações: a receção no telemóvel ainda não foi confirmada.'],
+ en:['Manage','Close','Alerts appear in your phone’s Notification Center. Swipe down from the top.','Test submitted to the push service. Check Notification Center: delivery to your phone is not yet confirmed.'],
+ es:['Gestionar','Cerrar','Los avisos aparecen en el centro de notificaciones del móvil. Desliza desde arriba hacia abajo.','Prueba enviada al servicio push. Revisa el centro de notificaciones: la recepción en el teléfono aún no está confirmada.'],
+ fr:['Gérer','Fermer','Les alertes apparaissent dans le Centre de notifications du téléphone. Balayez du haut vers le bas.','Test envoyé au service push. Consultez le Centre de notifications : la réception sur le téléphone n’est pas encore confirmée.'],
+ de:['Verwalten','Schließen','Hinweise erscheinen in der Mitteilungszentrale des Handys. Wische von oben nach unten.','Test an den Push-Dienst gesendet. Prüfe die Mitteilungszentrale: der Empfang auf dem Handy ist noch nicht bestätigt.'],
+ pl:['Zarządzaj','Zamknij','Alerty pojawiają się w centrum powiadomień telefonu. Przeciągnij palcem z góry w dół.','Test wysłany do usługi push. Sprawdź centrum powiadomień: odbiór na telefonie nie został jeszcze potwierdzony.']
+};
 const decode=key=>Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=')),c=>c.charCodeAt(0));
 const apple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -19,6 +28,8 @@ export async function activePush(){
 }
 export default function PushSettings({role,rest,qr,lang}){
  const t=labels[lang]||labels.en;
+ const g=guidance[lang]||guidance.en;
+ const [expanded,setExpanded]=useState(false);
  const [key,setKey]=useState(null),[state,setState]=useState('loading'),[enabled,setEnabled]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(null);
  const registration=useRef(null);
@@ -49,6 +60,11 @@ export default function PushSettings({role,rest,qr,lang}){
    load();
    return()=>{active=false};
  },[role,rest,qr,lang]);
+ useEffect(()=>{
+   if(message!==9)return;
+   const timer=setTimeout(()=>{setMessage(null);setExpanded(false)},12000);
+   return()=>clearTimeout(timer);
+ },[message]);
  async function change(){
    if(busy||!registration.current)return;
    setBusy(true);setMessage(null);
@@ -74,6 +90,7 @@ export default function PushSettings({role,rest,qr,lang}){
        const res=await action('push_subscribe',{...identity,lang,subscription:sub.toJSON()});
        if(!res.data?.enabled)throw Error();
        setEnabled(true);
+       setExpanded(false);
      }
    }catch{setMessage(8)}finally{setBusy(false)}
  }
@@ -87,15 +104,25 @@ export default function PushSettings({role,rest,qr,lang}){
    }catch{setMessage(8)}finally{setBusy(false)}
  }
  if(['loading','hidden'].includes(state))return null;
- return <section className="card-box stack">
-   <strong style={{display:'flex',gap:6,alignItems:'center'}}><Bell size={18}/>{t[0]}</strong>
-   <span style={{fontSize:13}}>{t[1]}</span>
-   {state==='install'?<p>{t[6]}</p>:state==='unsupported'?<p>{t[10]}</p>:<>
-     {state==='denied'&&<p>{t[7]}</p>}
-     {enabled&&<span role="status">{t[5]}</span>}
-     <button type="button" className="btn-qr" disabled={busy||(!enabled&&state==='denied')} onClick={change}>{t[enabled?3:2]}</button>
-     {enabled&&state==='ready'&&<button type="button" className="btn-dark" disabled={busy} onClick={test}>{t[4]}</button>}
+ const compact=enabled && state==='ready';
+ return <section className="card-box stack" aria-label={t[0]} style={{gap:8}}>
+   <div className="row-between" style={{gap:8}}>
+     <strong style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+       <Bell size={18}/>{t[0]}
+       {compact&&<span role="status" style={{fontSize:12,color:'#355245',background:'#E6ECE8',padding:'3px 8px',borderRadius:12}}>{t[5]}</span>}
+     </strong>
+     {compact&&<button type="button" className="btn-dark" style={{fontSize:12,padding:'6px 10px'}} aria-expanded={expanded} disabled={busy}
+       onClick={()=>{setExpanded(!expanded);setMessage(null)}}>{g[expanded?1:0]}</button>}
+   </div>
+   {compact&&<span style={{fontSize:12,color:'#4A5550'}}>{g[2]}</span>}
+   {(!compact||expanded)&&<>
+     <span style={{fontSize:13}}>{t[1]}</span>
+     {state==='install'?<p>{t[6]}</p>:state==='unsupported'?<p>{t[10]}</p>:<>
+       {state==='denied'&&<p>{t[7]}</p>}
+       <button type="button" className="btn-qr" disabled={busy||(!enabled&&state==='denied')} onClick={change}>{t[enabled?3:2]}</button>
+       {enabled&&state==='ready'&&<button type="button" className="btn-dark" disabled={busy} onClick={test}>{t[4]}</button>}
+     </>}
+     {message!==null&&<span role="status">{message===9?g[3]:t[message]}</span>}
    </>}
-   {message!==null&&<span role="status">{t[message]}</span>}
  </section>;
 }

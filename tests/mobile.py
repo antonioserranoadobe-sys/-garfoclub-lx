@@ -284,6 +284,8 @@ with sync_playwright() as pw:
  for idx,plan in enumerate(['pro','whitelabel']):
   shop.goto(base+'/?pro=1&lang=it')
   shop.locator('form button[aria-pressed]').nth(idx).click()
+  assert '30 giorni gratis' in shop.locator('form').inner_text()
+  assert 'automaticamente a Free' in shop.locator('form').inner_text()
   shop.locator('form input[type=text]').first.fill('Demo')
   shop.locator('form input[type=email]').fill('demo@example.test')
   shop.locator('form input[type=tel]').fill('900000001')
@@ -294,6 +296,7 @@ with sync_playwright() as pw:
   assert 'Primo addebito' in shop.locator('[data-first-charge]').inner_text()
   assert 'Klarna' not in shop.locator('body').inner_text()
   assert shop.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+  assert ['TheYep PRO','White Label'][idx] in shop.get_by_role('button',name='Continua ·').inner_text()
   shop.get_by_role('button',name='Continua ·').click()
   shop.locator('small[role=alert]').wait_for()
   assert attempts[-1]=={'plan':plan,'amount':[790,1990][idx],'firstCharge':1800000000}

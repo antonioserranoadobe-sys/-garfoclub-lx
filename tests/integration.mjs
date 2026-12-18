@@ -137,6 +137,8 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  assert.equal((await api({...recipient,personalized:true})).phone,phone);
  const venue={table:'restaurants',method:'GET',query:'?id=eq.'+id,single:true};
  assert.equal((await api(venue)).tier,'whitelabel');
+ await pg.query("update restaurants set created_at=now()-interval '29 days' where id=$1",[id]);
+ assert.equal((await api(venue)).tier,'whitelabel');
  await pg.query("update restaurants set created_at=now()-interval '31 days' where id=$1",[id]);
  assert.equal((await api(venue)).tier,'free');
  await api({...recipient,tier:'pro'},403);

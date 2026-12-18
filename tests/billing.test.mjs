@@ -108,7 +108,7 @@ test('paid invoices update only the mapped tenant, once, and never shorten cover
  try{
  await pg.exec(`
  create role anon;create role authenticated;create role service_role bypassrls;
- create table restaurants(id text primary key,name text,staff_pin text,owner_contact text);
+ create table restaurants(id text primary key,name text,staff_pin text,owner_contact text,created_at timestamptz default now()-interval '31 days');
  create table clients(id uuid,phone text,restaurant_id text,qr_code text);
  create table orders(id uuid);create table items(id uuid);create table messages(id uuid);
  insert into restaurants(id) values ('a'),('b');
@@ -130,16 +130,23 @@ test('paid invoices update only the mapped tenant, once, and never shorten cover
  const invoice={id:'inv1',customer:'customer',status:'paid',amount_paid:100,parent:{subscription_details:{subscription:'sub'}},lines:{data:[line]}};
  const event={type:'invoice.paid',livemode:false,data:{object:invoice}};
  const apply=()=>applyInvoice(event,stripe,db,config);
+ const venue=async()=> (await pg.query("select * from restaurants where id='a'")).rows[0];
+ await pg.query("update restaurants set plan='whitelabel' where id='a'");
+ assert.equal(membership(await venue()).tier,'free');
+ assert.equal(await applyInvoice({...event,type:'invoice.payment_failed'},stripe,db,config),false);
+ assert.equal(membership(await venue()).tier,'free');
  sub.metadata.theyep='b';assert.equal(await apply(),false);
  sub.metadata.theyep='a';invoice.amount_paid=0;assert.equal(await apply(),false);
+ assert.equal(membership(await venue()).tier,'free');
  invoice.amount_paid=100;assert.equal(await apply(),true);assert.equal(await apply(),false);
+ assert.equal(membership(await venue()).tier,'whitelabel');
+ assert.equal(membership(await venue()).paid,true);
  invoice.id='inv2';line.period.end=end-500;assert.equal(await apply(),false);
  const rows=(await pg.query('select id,plan,paid_until from restaurants order by id')).rows;
  assert.equal(rows[0].plan,'whitelabel');assert.equal(rows[0].paid_until.getTime(),end*1000);
  assert.equal(rows[1].paid_until,null);
 
  // Exercise both changes with the real renewal function and simulated Stripe statuses.
- const venue=async()=> (await pg.query("select * from restaurants where id='a'")).rows[0];
  const summary=()=>billingSummary({...stripe,subscriptions:{list:async()=>({data:[sub]})},invoices:{list:async()=>({data:[]})}},
    async path=>path==='billing_test_customers'?[{customer_id:'customer'}]:[],'a',config);
  sub.id='sub';
@@ -300,7 +307,7 @@ test('checkout rejects a stale trial, changed amount and missing web quote befor
 test('first charge follows each original plan and cannot restart expired coverage',()=>{
  const created_at='2026-12-01T10:00:00Z';
  const start=Date.parse(created_at);
- for(const [plan,days] of [['pro',30],['whitelabel',14]]){
+ for(const [plan,days] of [['pro',30],['whitelabel',30]]){
    const row={created_at,plan};
    const end=start+days*86400000;
    assert.equal(firstCharge(row,start),end/1000);

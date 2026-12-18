@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {membership,planLabels} from '../app/plans.mjs';
 const created_at='2026-12-17T10:00:00Z';
-for(const [plan,days] of [['pro',30],['whitelabel',14]]){
+for(const [plan,days] of [['pro',30],['whitelabel',30]]){
  test(plan+' switches to Free at expiry without changing paid coverage',()=>{
    const row={created_at,plan};
    const end=Date.parse(created_at)+days*86400000;

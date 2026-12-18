@@ -37,3 +37,23 @@ export function entryLanguage(params, saved, languages, supported) {
   }
   return 'pt';
 }
+
+
+// A legacy Home Screen shortcut may still open /r/<venue>. Recognize it
+// only in standalone mode and for the same merchant venue. Never override
+// a table QR, VIP link, client identity, or explicit customer link in Safari.
+export function merchantLaunch(route,params,saved,session,standalone=false){
+  const remembered=saved.merchant==='1'||saved.deviceRole==='restaurant';
+  const signed=session?.role==='merchant'&&session.rest?session.rest:'';
+  const customerLink=['table','tavolo','t','vip','qr','c'].some(key=>params.has(key));
+  const legacy=standalone && route.screen==='guest' && route.rest && !customerLink &&
+    (signed===route.rest || (remembered && saved.rest===route.rest));
+  if(route.screen==='staff')return {screen:signed===route.rest&&session.remember?'merchant':'login',rest:route.rest};
+  if(route.screen==='resume' && params.get('business')==='1')
+    return {screen:signed?'merchant':'login',rest:signed|| (remembered?saved.rest:'')||''};
+  if(legacy)return {screen:signed===route.rest?'merchant':'login',rest:route.rest};
+  if(route.screen!=='resume')return null;
+  if(signed)return {screen:'merchant',rest:signed};
+  if(remembered)return {screen:'login',rest:saved.rest||''};
+  return null;
+}

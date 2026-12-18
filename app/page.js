@@ -18,7 +18,7 @@ import PushSettings,{activePush} from './PushSettings';
 import { ChatBox } from './MerchantExtra';
 import {VipContact} from './VipContact';
 import { ClientHome, SubTabs } from './ClientTabs';
-import { entry, destination, entryLanguage } from './entry.mjs';
+import { entry, destination, entryLanguage, merchantLaunch } from './entry.mjs';
 import { PartnerPortal, ClientNoQrGate } from './PartnerView';
 import { InstallBanner } from './InstallBanner';
 import { T } from './lang';
@@ -244,55 +244,34 @@ function GarfoClubAppContent() {
       const pathMatch=window.location.pathname.match(/^\/r\/([^/]+)/);
       const pathRestId=pathMatch?decodeURIComponent(pathMatch[1]):'';
       const route=destination(params,pathRestId);
-      if(route.screen==='staff'){
-        const {data}=await action('session');
-        if(!data?.remember || data.role!=='merchant'||data.rest!==route.rest)return askPin(route.rest);
-        setRestId(route.rest);setRole('merchant');setTab('home');
-        await loadAll(null,route.rest);
-        return;
-      }
       if(route.screen==='signup') return setRole('partner');
       const isMerchant = safeStorage.get('garfo_is_merchant');
       const deviceRole = safeStorage.get('garfo_device_role');
       const savedRestId = safeStorage.get('garfo_rest_id') || '';
       const savedRestName = safeStorage.get('garfo_rest_name') || '';
+      const {data:session}=await action('session');
+      const standalone=window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+      const launch=merchantLaunch(route,params,{merchant:isMerchant,deviceRole,rest:savedRestId},session,standalone);
+      if(launch){
+        setBusinessLaunch(true);
+        if(launch.screen==='login')return askPin(launch.rest);
+        guestPreview.current=false;
+        safeStorage.set('garfo_device_role','restaurant');
+        safeStorage.set('garfo_is_merchant','1');
+        safeStorage.set('garfo_rest_id',launch.rest);
+        window.history.replaceState(window.history.state,'','/?business=1');
+        setRestId(launch.rest);
+        if(savedRestId===launch.rest)setRestName(savedRestName);
+        setRole('merchant');
+        setTab('home');
+        await loadAll(null,launch.rest);
+        return;
+      }
 
       const explicit=route.screen==='guest';
-      guestPreview.current=explicit && (isMerchant==='1' || deviceRole==='restaurant');
-      // A Home Screen launch may have a separate storage context on iOS.
-      if(route.screen==='resume' && params.get('business')==='1'){
-        setBusinessLaunch(true);
-        const {data}=await action('session');
-        if(data?.role!=='merchant')return askPin(isMerchant==='1'?savedRestId:'');
-        setRestId(data.rest);
-        setRole('merchant');
-        setTab('home');
-        await loadAll(null,data.rest);
-        return;
-      }
-      if (!explicit && isMerchant === '1' && savedRestId) {
-        const {data}=await action('session');
-        if(data?.role!=='merchant' || data.rest!==savedRestId) {
-          safeStorage.remove('garfo_is_merchant');
-          return askPin(savedRestId);
-        }
-        setRestId(savedRestId);
-        setRestName(savedRestName);
-        setRole('merchant');
-        setTab('home');
-        await loadAll(null, savedRestId);
-        return;
-      }
-
-      if (!explicit && deviceRole === 'restaurant') {
-        if(savedRestId)return askPin(savedRestId);
-        setRole('partner');
-        return;
-      }
-
+      guestPreview.current=explicit && (isMerchant==='1' || deviceRole==='restaurant' || session?.role==='merchant');
       setRole('client');
       try {
-        const {data:session}=await action('session');
         const {rest:urlRest,qr:urlQr,table:urlTable,explicit:qrRestParam}=entry(params,pathRestId,{
           rest:savedRestId || session?.rest
         },session);
@@ -470,7 +449,7 @@ function GarfoClubAppContent() {
                 if((await action('logout',subscription?{endpoint:subscription.endpoint}:{})).error) return alert(copy[lang][8]);
                 if(subscription)try{await subscription.unsubscribe()}catch{}
                 for(const key of ['is_merchant','device_role','qr','rest_id','rest_name','table','table_rest','my_restaurants']) safeStorage.remove('garfo_'+key);
-                window.location.replace(role==='merchant'?'/?pro=1':'/');
+                window.location.replace(role==='merchant'?'/?business=1':'/');
               }}
               className="btn-role"
               style={{ padding: '4px 8px', fontSize: 11 }}
@@ -801,5 +780,6 @@ export default function GarfoClubApp() {
     </AppErrorBoundary>
   );
 }
+
 
 

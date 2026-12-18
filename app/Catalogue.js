@@ -1,5 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
+import {compressDishPhoto} from './dish-photo.mjs';
+import {photoText} from './DishPhoto';
 import {channels,menus,normalize,executive} from './catalogue.mjs';
 import {TakeawayFields,takeawayData,groupName} from './TakeawayFields';
 import {supabase} from './db';
@@ -17,17 +19,8 @@ export const labels={
  pl:'Na miejscu|Odbiór|Dostawa|Executive|Oferty|Nagrody VIP|Wszystkie|Szukaj produktu|Nowy produkt|Publikuj w|Cena bazowa|Punkty|Alergeny|Zdjęcie|Dostępny|Wstrzymano|Desery|Pozostań zalogowany przez 30 dni na tym urządzeniu osobistym|Drukuj|Adres restauracji|Trasa Google Maps|Tylko|Puste pole oznacza cenę bazową|Usunąć ze wszystkich menu?'
 };
 export const words=lang=>labels[lang].split('|');
-async function thumbnail(file){
- if(file.size>16000000)throw Error();
- const img=await createImageBitmap(file);
- const canvas=document.createElement('canvas'),scale=Math.min(1,400/Math.max(img.width,img.height));
- canvas.width=img.width*scale;canvas.height=img.height*scale;
- canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
- img.close();
- return canvas.toDataURL('image/jpeg',.65);
-}
 function Editor({item,items,cats,lang,ui,save,close}){
- const w=words(lang), c=item.catalogue||{};
+ const w=words(lang), c=item.catalogue||{}, photoUi=photoText[lang]||photoText.en;
  const [active,set]=useState(menus(item));
  const [photo,pic]=useState(c.photo||'');
  const [busy,lock]=useState(false);
@@ -63,11 +56,11 @@ function Editor({item,items,cats,lang,ui,save,close}){
   <label hidden={!active.includes('bonus')}>{w[11]}<input name="points" type="number" disabled={!active.includes('bonus')} min="1" required defaultValue={item.points_required||''}/></label>
   <label hidden={!active.includes('executive')}>Executive<select name="course" defaultValue={c.course??1}>{[ui.starters,ui.mains,ui.drink,w[16]].map((v,i)=><option key={i} value={i}>{v}</option>)}</select></label>
   <label>{w[12]}<input name="allergens" maxLength={500} defaultValue={c.allergens}/></label>
-  <label>{w[13]}<input type="file" accept="image/*" onChange={async e=>{
-   const file=e.target.files[0];if(!file)return;lock(true);
-   try{const url=await thumbnail(file);if(url.length>80000)throw Error();pic(url)}catch{alert(copy[lang][8])}finally{lock(false)}
-  }}/></label>
-  {photo&&<button type="button" onClick={()=>pic('')}><img src={photo} width="70" alt=""/> ✕</button>}
+  <label>{w[13]}<input type="file" accept="image/*" disabled={busy} onChange={async e=>{
+   const file=e.target.files[0];e.target.value='';if(!file)return;lock(true);
+   try{pic(await compressDishPhoto(file))}catch{alert(photoUi[3])}finally{lock(false)}
+  }}/><small>{photoUi[2]}</small></label>
+  {photo&&<button type="button" disabled={busy} onClick={()=>pic('')}><img src={photo} width="70" alt=""/> {photoUi[4]} ✕</button>}
   <label className="alcohol-check"><input name="available" type="checkbox" defaultChecked={!c.paused}/>{w[14]}</label>
   <button type="submit" className="btn-dark" disabled={busy||!active.length}>{ui.savePub}</button>
  </form>

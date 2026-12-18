@@ -1,3 +1,4 @@
+import {validPhoto} from './dish-photo.mjs';
 export const channels=['room','takeaway','delivery','executive','offer','bonus'];
 export function menus(i){
  return i.catalogue?.menus??(i.category==='takeaway'?['takeaway','delivery']:['offer','bonus'].includes(i.category)?[i.category]:i.category==='lunch_today'?[]:['room']);
@@ -26,6 +27,6 @@ export function normalize(c){
   }
  }
  if(![0,1,2,3].includes(c.course)||typeof c.allergens!=='string'||c.allergens.length>500||
-    typeof c.photo!=='string'||c.photo.length>80000||c.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(c.photo))throw new RangeError();
+    !validPhoto(c.photo))throw new RangeError();
  return {menus:[...new Set(c.menus)],prices,paused:c.paused===true,course:c.course,allergens:c.allergens,photo:c.photo};
 }

@@ -18,6 +18,7 @@ import {
   Send
 } from 'lucide-react';
 import { LunchSection } from './LunchBox';
+import {DishPhoto} from './DishPhoto';
 import { copy } from './links.mjs';
 import { action, supabase } from './db';
 
@@ -97,6 +98,7 @@ export function ClientHome({ premium=true, tableNumber, number, logo, client, re
           canOrder={Boolean(tableNumber)}
           stamps={Number(client?.lunch_stamps || 0)}
           lunchItem={translatedLunch}
+          products={items.filter(i=>published(i,'executive'))}
           onOrderLunch={async (summaryTitle, customPrice) => {
             if (!client || !tableNumber) return;
             const {error}=await action('vip',{operation:'lunch',table_number:tableNumber||null,item:lunchItem.id,note:summaryTitle||lunchItem.title});
@@ -333,6 +335,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
         offers.length === 0 ? <div className="card-box">{ui.empty}</div> :
         offers.map((it) => (
           <div key={it.id} className="card-box stack">
+            <DishPhoto src={it.catalogue?.photo||it.image_url} title={it.title} lang={lang}/>
             <strong>{formatTitle(it.title, it.category, lang)}</strong>
             {it.catalogue?.allergens && <div>{catalogueText(lang)[12]} · {it.catalogue.allergens}</div>}
                     {it.description && <p style={{ fontSize: 13 }}>{it.description}</p>}
@@ -352,6 +355,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
               <strong>{b.title}</strong>
               <span className="pill-pts">{b.points_required} {t.pts || 'PTS'}</span>
             </div>
+            <DishPhoto src={b.catalogue?.photo||b.image_url} title={b.title} lang={lang}/>
             {b.description && <p style={{ fontSize: 13 }}>{b.description}</p>}
             <button type="button" className="btn-qr" style={{ justifyContent: 'center' }} onClick={() => redeemBonus(b)}>
               {ui.redeem}
@@ -404,14 +408,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
               const qty = cart[it.id]?.qty || 0;
               return (
                 <div key={it.id} className="card-box row-between" style={{ gap: 10, alignItems: 'center' }}>
-                  {it.image_url && (
-                    <img
-                      src={it.image_url}
-                      alt={it.title}
-                      onClick={() => setDishModal(it)}
-                      style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0, cursor: 'pointer' }}
-                    />
-                  )}
+                  <DishPhoto src={it.image_url} title={it.title} lang={lang} compact/>
                   <div onClick={() => setDishModal(it)} style={{ flex: 1, cursor: 'pointer' }}>
                     <small style={{ color: '#5C7F70', fontWeight: 700 }}>{pickup?groupName(categoryOf(it),lang)+(it.alcoholic?' · '+terms[lang][2]:''):MENU_CATS[it.category]?.[lang] || it.category}</small>
                     <div style={{ fontWeight: 700, marginTop: 2 }}>{formatTitle(it.title, it.category, lang)}</div>
@@ -497,13 +494,7 @@ export function SubTabs({ number, login, tab, setTab, client, restId, tableNumbe
                   <small style={{ color: '#5C7F70', fontWeight: 700 }}>{MENU_CATS[dishModal.category]?.[lang] || ''}</small>
                   <button type="button" onClick={() => setDishModal(null)}><X size={18} /></button>
                 </div>
-                {dishModal.image_url && (
-                  <img
-                    src={dishModal.image_url}
-                    alt={dishModal.title}
-                    style={{ width: '100%', height: 180, borderRadius: 12, objectFit: 'cover' }}
-                  />
-                )}
+                <DishPhoto src={dishModal.image_url} title={dishModal.title} lang={lang}/>
                 <h3>{formatTitle(dishModal.title, dishModal.category, lang)}</h3>
                 {dishModal.description && <p style={{ fontSize: 13 }}>{dishModal.description}</p>}
                 <div className="row-between">

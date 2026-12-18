@@ -6,7 +6,7 @@ export function logoVersion(logo) {
 export function installIcon(size, customRestaurantId = null, logo = null) {
   if (![180, 192, 512].includes(size)) throw new Error('Unsupported icon size');
   return customRestaurantId
-    ? '/api/manifest/icon?size=' + size + '&r=' + encodeURIComponent(customRestaurantId)+(logo?'&v='+logoVersion(logo):'')
+    ? '/api/manifest/icon/' + encodeURIComponent(customRestaurantId) + '/v2-' + (logo?logoVersion(logo):'current') + '/' + size + '.png'
     : size === 180 ? '/apple-touch-icon.png' : '/icons/theyep-' + size + '.png';
 }
 
@@ -18,13 +18,19 @@ export function manifestIcons(brand) {
   }));
 }
 
+export function manifestUrl(brand={},business=false){
+  if(business)return '/api/manifest?business=1';
+  if(!brand.id)return '/api/manifest';
+  return '/api/manifest?r='+encodeURIComponent(brand.id)+(brand.white&&brand.logo?'&v=v2-'+logoVersion(brand.logo):'');
+}
+
 export function restaurantInstallMetadata(brand){
   const custom=brand.white && brand.logo ? brand.id : null;
   const name=brand.white?brand.name:'TheYep';
   return {
     title:name,
     description:name+' - VIP Card & Digital Menu',
-    manifest:'/api/manifest?r='+encodeURIComponent(brand.id),
+    manifest:manifestUrl(brand),
     appleWebApp:{capable:true,title:name},
     icons:{
       icon:manifestIcons(brand).map(({src,...icon})=>({url:src,...icon})),

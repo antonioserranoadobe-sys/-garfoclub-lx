@@ -26,7 +26,7 @@ const installed=()=>window.matchMedia('(display-mode: standalone)').matches||nav
 export async function activePush(){
  try{return await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription()}catch{return null}
 }
-export default function PushSettings({role,rest,qr,lang}){
+export default function PushSettings({role,rest,qr,lang,embedded=false}){
  const t=labels[lang]||labels.en;
  const g=guidance[lang]||guidance.en;
  const [expanded,setExpanded]=useState(false);
@@ -105,18 +105,18 @@ export default function PushSettings({role,rest,qr,lang}){
  }
  if(['loading','hidden'].includes(state))return null;
  const compact=enabled && state==='ready';
- return <section className="card-box stack" aria-label={t[0]} style={{gap:8}}>
+ return <section className={embedded?"stack":"card-box stack"} aria-label={t[0]} style={embedded?{gap:8,borderTop:"1px solid #D5E2DC",paddingTop:12,marginTop:8}:{gap:8}}>
    <div className="row-between" style={{gap:8}}>
      <strong style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
-       <Bell size={18}/>{t[0]}
+       {!embedded&&<Bell size={18}/>} {t[0]}
        {compact&&<span role="status" style={{fontSize:12,color:'#355245',background:'#E6ECE8',padding:'3px 8px',borderRadius:12}}>{t[5]}</span>}
      </strong>
-     {compact&&<button type="button" className="btn-dark" style={{fontSize:12,padding:'6px 10px'}} aria-expanded={expanded} disabled={busy}
+     {compact&&!embedded&&<button type="button" className="btn-dark" style={{fontSize:12,padding:'6px 10px'}} aria-expanded={expanded} disabled={busy}
        onClick={()=>{setExpanded(!expanded);setMessage(null)}}>{g[expanded?1:0]}</button>}
    </div>
    {compact&&<span style={{fontSize:12,color:'#4A5550'}}>{g[2]}</span>}
-   {(!compact||expanded)&&<>
-     <span style={{fontSize:13}}>{t[1]}</span>
+   {(embedded||!compact||expanded)&&<>
+     {(!embedded||!compact)&&<span style={{fontSize:13}}>{t[1]}</span>}
      {state==='install'?<p>{t[6]}</p>:state==='unsupported'?<p>{t[10]}</p>:<>
        {state==='denied'&&<p>{t[7]}</p>}
        <button type="button" className="btn-qr" disabled={busy||(!enabled&&state==='denied')} onClick={change}>{t[enabled?3:2]}</button>

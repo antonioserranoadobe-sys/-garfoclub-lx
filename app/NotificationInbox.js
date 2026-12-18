@@ -13,7 +13,7 @@ const words={
  de:['Mitteilungen','Alle als gelesen markieren','Keine Mitteilungen','Neu','Mitteilungen konnten nicht geladen werden. Erneut versuchen.','Erneut versuchen','Öffnen','Neue Mitteilungen zuerst. Bis zu 100 Hinweise.'],
  pl:['Powiadomienia','Oznacz wszystkie jako przeczytane','Brak powiadomień','Nowe','Nie udało się wczytać powiadomień. Spróbuj ponownie.','Spróbuj ponownie','Otwórz','Najpierw nowe powiadomienia. Do 100 alertów.']
 };
-export default function NotificationInbox({role,rest,qr,lang,onNavigate}){
+export default function NotificationInbox({role,rest,qr,lang,onNavigate,children}){
  const t=words[lang]||words.en;
  const [open,setOpen]=useState(false),[data,setData]=useState(null),[error,setError]=useState(false),[busy,setBusy]=useState(false);
  const mounted=useRef(false),loading=useRef(false),writing=useRef(false),revision=useRef(0);
@@ -80,5 +80,6 @@ export default function NotificationInbox({role,rest,qr,lang,onNavigate}){
         </button>)}
      </div>
    </>}
+   {children&&<div hidden={!open} style={{display:open?'block':'none'}}>{children}</div>}
  </section>;
 }

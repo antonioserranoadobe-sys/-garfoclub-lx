@@ -144,7 +144,7 @@ function GarfoClubAppContent() {
     const original=icon.getAttribute('href');
     icon.rel='apple-touch-icon';
     icon.setAttribute('sizes','180x180');
-    icon.href=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null);
+    icon.href=installIcon(180,installId && restaurant.white && restaurant.logo?installId:null,restaurant.white?restaurant.logo:null);
     if(!existingIcon) document.head.appendChild(icon);
     const manifest=document.createElement('link');
     manifest.rel='manifest';

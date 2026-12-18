@@ -24,9 +24,9 @@ export function subscription(value){
  try{ec.computeSecret(p)}catch{throw new RangeError('Invalid key')}
  return {endpoint:ep,p256dh:b64(p),auth:b64(a)};
 }
+export function enabled(env=process.env){return env.THEYEP_WEB_PUSH==='1' && (env.VERCEL_ENV!=='production'||env.THEYEP_PUSH_RELEASE==='053')}
 export function config(env=process.env){
- // Preview only until verified on devices; explicit production release is a separate change.
- if(env.THEYEP_WEB_PUSH!=='1'||env.VERCEL_ENV==='production')return null;
+ if(!enabled(env))return null;
  try{
    const pub=bytes(env.VAPID_PUBLIC_KEY,65),priv=bytes(env.VAPID_PRIVATE_KEY,32);
    const ec=createECDH('prime256v1');ec.setPrivateKey(priv);
@@ -34,7 +34,7 @@ export function config(env=process.env){
    const subject=env.VAPID_SUBJECT;
    if(!/^mailto:[^\s@]+@[^\s@]+$/.test(subject||''))return null;
    const key=createPrivateKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:b64(pub.subarray(1,33)),y:b64(pub.subarray(33)),d:b64(priv)}});
-   return {publicKey:b64(pub),key,subject};
+   return {publicKey:b64(pub),key,subject,cronSecret:env.THEYEP_PUSH_CRON_SECRET};
  }catch{return null}
 }
 const hk=(ikm,salt,info,n)=>Buffer.from(hkdfSync('sha256',ikm,salt,info,n));

@@ -10,7 +10,7 @@ import {renderLogo} from '../manifest/brand.mjs';
 import {testConfig,provider,paymentLink,billingSummary,checkoutOptions} from '../billing/service.mjs';
 import {db} from './store.mjs';
 import {settings as pushSettings,dispatch as pushDispatch,revoke as pushRevoke} from '../push/service.mjs';
-import {config as pushConfig} from '../push/transport.mjs';
+import {enabled as pushConfig} from '../push/transport.mjs';
 import {emailReset,vipEmailKey} from './email-reset.mjs';
 import { NextResponse, after } from 'next/server';
 import { randomUUID, randomBytes } from 'node:crypto';

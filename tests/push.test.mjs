@@ -87,3 +87,19 @@ test('revocation after claim cancels sending',async()=>{
  await dispatch('alpha',{env,read:async(p)=>p==='rpc/push_claim'?[{...sub,job:'1',lease_id:'2'}]:[],
  deliver:()=>{throw Error('unexpected delivery')}});
 });
+test('production requires explicit release flag and server stores candidate in Vault',async()=>{
+ const {serverConfig}=await import('../app/api/push/service.mjs');
+ const prod={THEYEP_WEB_PUSH:'1',VERCEL_ENV:'production',THEYEP_PUSH_RELEASE:'053'};
+ let calls=0;
+ const read=async(path,method,q,body)=>{
+  calls++; assert.equal(path,'rpc/push_vapid_config');assert.equal(method,'POST');
+  assert.match(body.candidate.privateKey,/^[A-Za-z0-9_-]{43}$/);
+  assert.match(body.candidate.cronSecret,/^[A-Za-z0-9_-]{43}$/);
+  return {publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY,cronSecret:b64(randomBytes(32))};
+ };
+ assert.equal(await serverConfig({...prod,THEYEP_PUSH_RELEASE:'wrong'},read),null);
+ assert.equal(calls,0);
+ const result=await serverConfig(prod,read);
+ assert.equal(result.publicKey,env.VAPID_PUBLIC_KEY);
+ assert.equal(calls,1);
+});

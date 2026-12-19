@@ -41,7 +41,7 @@ export default function BrandSettings({restaurant,lang,onChange}) {
   }
   const text=billingLabels(lang);
   const controls=billingActions(lang);
-  const plans={pro:'TheYep PRO',whitelabel:'White Label'};
+  const plans={pro:'TheYep PRO'};
   const newSubscription=['none','cancelled'].includes(report?.state);
   const renewable=['active','trial'].includes(report?.state);
   const remaining=Date.parse(restaurant.until)-Date.now();
@@ -102,12 +102,12 @@ export default function BrandSettings({restaurant,lang,onChange}) {
     {!free && <small>{words[5]} {new Date(restaurant.until).toLocaleDateString(lang)}</small>}
     {!free && !restaurant.paid && <small>{restaurant.billingTest?planLabels(lang)[1]:w[5]}</small>}
     <details>
-      <summary>TheYep Free · PRO · White Label</summary>
-      {planBenefits(lang).map((text,index)=><p key={index}>
+      <summary>TheYep Free · PRO</summary>
+      {planBenefits(lang).slice(0,2).map((text,index)=><p key={index}>
         <strong>{['Free','PRO','White Label'][index]}</strong> · {index===1?'Free + ':index===2?'PRO + ':''}{text}
       </p>)}
     </details>
-    {!restaurant.billingTest&&!restaurant.paid&&!free&&<button type="button" className="btn-dark" disabled={busy} onClick={()=>changePilot(restaurant.white?'pro':'whitelabel')}>{w[restaurant.white?8:7]}</button>}
+    {restaurant.white&&!restaurant.billingTest&&!restaurant.paid&&!free&&<button type="button" className="btn-dark" disabled={busy} onClick={()=>changePilot(restaurant.white?'pro':'whitelabel')}>{w[restaurant.white?8:7]}</button>}
     {free&&!restaurant.billingTest&&<small>{w[11]}</small>}
     <details><summary>{w[12]}</summary><form className="stack" onSubmit={async e=>{e.preventDefault();const node=e.currentTarget;setBusy(true);const {data}=await action('business_profile',{rest:restaurant.id,value:profile});setBusy(false);if(data){setProfile(data);node.closest('details').open=false;}else alert(words[8]);}}><PilotFields value={profile} onChange={setProfile} lang={lang}/><button className="btn-dark" disabled={busy}>{w[12]}</button></form></details>
     {restaurant.billingTest && <strong>{labels[2]}</strong>}

@@ -105,10 +105,10 @@ async function register(table,row) {
   if(merchant) {
     const id=field(row.id);
     check(/^[a-z0-9-]+$/.test(id));
-    const plan=row.plan==='whitelabel'?'whitelabel':'pro';
+    check(row.plan===undefined || row.plan==='pro');
+    const plan='pro';
     const profile=row.business_profile===undefined?null:businessProfile(row.business_profile);
     check(row.business_profile===undefined||profile);
-    check(plan!=='whitelabel' || id.startsWith('wl-'));
     [data]=await db(table,'POST',{select:'id,name,created_at'},{
       id,name:field(row.name),owner_contact:phone(row.owner_contact)+' | '+to,staff_pin:await hash(secret),plan,...(profile?{business_profile:profile,trial_lang:langs.includes(row.lang)?row.lang:'en'}:{})
     });
@@ -354,7 +354,7 @@ export async function POST(req) {
         const profile=businessProfile(input.value);if(!profile)return fail(400);
         const [row]=await db('restaurants','PATCH',{id:eq(user.rest),select:'business_profile'},{business_profile:profile});return reply(row?.business_profile);
       }
-      if(!['pro','whitelabel'].includes(input.plan)||testConfig())return fail(403);
+      if(input.plan!=='pro'||testConfig())return fail(403);
       const changed=await rpc('pilot_change_plan',{venue:user.rest,target:input.plan});
       return changed?reply(true):fail(403);
     }
@@ -444,6 +444,7 @@ export async function POST(req) {
         return reply({...options,firstCharge:first,waiting:first>0 && first<=Date.now()/1000+49*3600});
       }
       if(action==='billing_summary')return reply(await billingSummary(provider(config),db,user.rest,config));
+      if(input.target==='whitelabel')return fail(403);
       const url=await paymentLink(provider(config),db,config,user.rest,input.lang,input.target,input.quote??null);
       check(['https://checkout.stripe.com','https://billing.stripe.com'].includes(new URL(url).origin));
       return reply({url});

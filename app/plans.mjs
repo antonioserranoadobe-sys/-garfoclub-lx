@@ -15,13 +15,13 @@ export function trialCopy(source,plan){
 }
 
 const labels={
- it:['Gratuito','Scegli subito PRO o White Label. Al termine della prova, senza pagamento confermato passi automaticamente a Free. Nessun addebito senza il tuo consenso.'],
- en:['Free','Choose PRO or White Label now. When the trial ends, you automatically move to Free unless payment is confirmed. No charge without your consent.'],
- pt:['Gratuito','Escolha já PRO ou White Label. No fim do teste, sem pagamento confirmado, passa automaticamente para o plano Free. Sem cobranças sem o seu consentimento.'],
- fr:['Gratuit','Choisissez dès maintenant PRO ou White Label. À la fin de l’essai, sans paiement confirmé, vous passez automatiquement à Free. Aucun débit sans votre accord.'],
- es:['Gratis','Elige ahora PRO o White Label. Al terminar la prueba, sin pago confirmado pasarás automáticamente a Free. Solo se te cobrará con tu autorización.'],
- de:['Kostenlos','Wähle jetzt PRO oder White Label. Ohne bestätigte Zahlung wechselst du nach der Testphase automatisch zu Free. Keine Abbuchung ohne deine Zustimmung.'],
- pl:['Bezpłatny','Wybierz teraz PRO lub White Label. Bez potwierdzenia płatności po okresie próbnym automatycznie przejdziesz na plan Free. Nie pobierzemy opłaty bez Twojej zgody.']
+ it:['Gratuito','Prova subito PRO. Al termine della prova, senza pagamento confermato passi automaticamente a Free. Nessun addebito senza il tuo consenso.'],
+ en:['Free','Try PRO now. When the trial ends, you automatically move to Free unless payment is confirmed. No charge without your consent.'],
+ pt:['Gratuito','Experimente já PRO. No fim do teste, sem pagamento confirmado, passa automaticamente para o plano Free. Sem cobranças sem o seu consentimento.'],
+ fr:['Gratuit','Essayez PRO dès maintenant. À la fin de l’essai, sans paiement confirmé, vous passez automatiquement à Free. Aucun débit sans votre accord.'],
+ es:['Gratis','Prueba PRO ahora. Al terminar la prueba, sin pago confirmado pasarás automáticamente a Free. Solo se te cobrará con tu autorización.'],
+ de:['Kostenlos','Teste jetzt PRO. Ohne bestätigte Zahlung wechselst du nach der Testphase automatisch zu Free. Keine Abbuchung ohne deine Zustimmung.'],
+ pl:['Bezpłatny','Wypróbuj teraz PRO. Bez potwierdzenia płatności po okresie próbnym automatycznie przejdziesz na plan Free. Nie pobierzemy opłaty bez Twojej zgody.']
 };
 export const planLabels = lang=>Object.hasOwn(labels,lang)?labels[lang]:labels.en;
 

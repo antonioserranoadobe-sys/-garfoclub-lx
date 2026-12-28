@@ -84,4 +84,56 @@ begin
 end $$;
 revoke all on function public.booking_manual(text,date,int,int,text,text[],text) from public,anon,authenticated;
 grant execute on function public.booking_manual(text,date,int,int,text,text[],text) to service_role;
+create function public.booking_table_in_use(venue text, ids text[]) returns boolean
+language sql stable set search_path=pg_catalog,public as $$
+ select exists(select 1 from public.reservations where restaurant_id=venue and status='confirmed'
+    and end_at>now() and table_ids&&ids)
+$$;
+revoke all on function public.booking_table_in_use(text,text[]) from public,anon,authenticated;
+grant execute on function public.booking_table_in_use(text,text[]) to service_role;
+create or replace function theyep_privacy.maintain(apply_personal boolean default false)
+returns void language plpgsql security invoker set search_path='' set timezone='UTC' as $$
+declare
+ cutoff_chat timestamptz:=now()-interval '90 days';
+ cutoff_order timestamptz:=now()-interval '12 months';
+ chats bigint; receipts bigint; removed bigint:=0; scrubbed bigint:=0;
+ n bigint; expired bigint; counters bigint;
+begin
+ if not pg_try_advisory_xact_lock(37482951) then return; end if;
+ select count(*) into chats from public.orders where status in ('CHAT_CLIENT','CHAT_MERCHANT') and created_at<cutoff_chat;
+ select chats+count(*) into chats from public.messages where created_at<cutoff_chat;
+ select count(*) into receipts from public.orders where status in ('Archived','Completed')
+   and closed_at<cutoff_order and client_qr not like 'closed-%';
+ if apply_personal then
+   delete from public.orders where status in ('CHAT_CLIENT','CHAT_MERCHANT') and created_at<cutoff_chat;
+   get diagnostics removed=row_count;
+   delete from public.messages where created_at<cutoff_chat;
+   get diagnostics n=row_count;
+   removed:=removed+n;
+   update public.orders set status='Archived',client_qr='closed-'||gen_random_uuid()::text,
+     client_name=null,item_title='—',table_number=null,delivery_address=null,delivery_postal=null,
+     request_key=null,request_digest=null
+    where status in ('Archived','Completed') and closed_at<cutoff_order and client_qr not like 'closed-%';
+   get diagnostics scrubbed=row_count;
+   -- Manual reservations need only anonymous operational history after 90 days.
+   update public.reservations set guest_name='—'
+    where client_id is null and guest_name<>'—' and end_at<cutoff_chat;
+ end if;
+ delete from public.vip_email_resets where expires_at<=now();
+ get diagnostics expired=row_count;
+ delete from public.merchant_email_resets where expires_at<=now();
+ get diagnostics n=row_count;
+ expired:=expired+n;
+ delete from public.request_windows where starts<now()-interval '1 day';
+ get diagnostics counters=row_count;
+ delete from theyep_privacy.retention_runs where run_day<current_date-89;
+ insert into theyep_privacy.retention_runs as r values
+   (current_date,now(),apply_personal,chats,receipts,removed,scrubbed,expired,counters)
+ on conflict(run_day) do update set checked_at=excluded.checked_at, applied=r.applied or excluded.applied,
+   chat_due=excluded.chat_due,orders_due=excluded.orders_due,
+   chat_removed=r.chat_removed+excluded.chat_removed,orders_scrubbed=r.orders_scrubbed+excluded.orders_scrubbed,
+   resets_expired=r.resets_expired+excluded.resets_expired,counters_expired=r.counters_expired+excluded.counters_expired;
+end $$;
+revoke all on function theyep_privacy.maintain(boolean) from public,anon,authenticated,service_role;
+
 commit;

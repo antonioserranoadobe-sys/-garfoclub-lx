@@ -33,3 +33,16 @@ test('table deletion reservation check only allowed for scoped owner',async()=>{
  assert.equal(calls.at(-1)[0],'rpc/booking_table_in_use');
  assert.equal((await booking({...req,ids:[]},owner,read())).status,400);
 });
+test('new restaurant operations UI includes all seven locales',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const [file,dict] of [['TableOrder.js','labels'],['Reservations.js','agendaText'],['Catalogue.js','editorText']]){
+   const src=readFileSync(new URL('../app/'+file,import.meta.url),'utf8');
+   const block=src.split('const '+dict+'={')[1].split('};')[0];
+   for(const lang of ['it','pt','en','es','fr','de','pl'])assert.match(block,new RegExp('^ '+lang+':\\[','m'),file+' '+lang);
+ }
+ const editor=readFileSync(new URL('../app/Catalogue.js',import.meta.url),'utf8');
+ assert.match(editor,/aria-pressed=\{active\.includes\(k\)\}/);
+ assert.match(editor,/display:active\.includes\('room'\)\?undefined:'none'/);
+ assert.match(editor,/display:outside\?undefined:'none'/);
+ assert.match(editor,/display:active\.includes\('executive'\)\?undefined:'none'/);
+});

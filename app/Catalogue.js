@@ -18,9 +18,18 @@ export const labels={
  de:'Vor Ort|Abholung|Lieferung|Executive|Angebote|VIP-Prämien|Alle|Produkt suchen|Neues Produkt|Veröffentlichen in|Grundpreis|Punkte|Allergene|Foto|Verfügbar|Pausiert|Desserts|Auf diesem persönlichen Gerät 30 Tage angemeldet bleiben|Drucken|Restaurantadresse|Route in Google Maps|Nur|Leer für Grundpreis|Aus allen Menüs löschen?',
  pl:'Na miejscu|Odbiór|Dostawa|Executive|Oferty|Nagrody VIP|Wszystkie|Szukaj produktu|Nowy produkt|Publikuj w|Cena bazowa|Punkty|Alergeny|Zdjęcie|Dostępny|Wstrzymano|Desery|Pozostań zalogowany przez 30 dni na tym urządzeniu osobistym|Drukuj|Adres restauracji|Trasa Google Maps|Tylko|Puste pole oznacza cenę bazową|Usunąć ze wszystkich menu?'
 };
-export const words=lang=>labels[lang].split('|');
+export const words=lang=>(labels[lang]||labels.en).split('|');
+const editorText={
+ it:['Categoria menu in sala','Categoria asporto / consegna','Portata Executive','Seleziona uno o più menu.','Seleziona un menu'],
+ en:['Dine-in category','Pickup / delivery category','Executive course','Select one or more menus.','Select a menu'],
+ pt:['Categoria de sala','Categoria de levantamento / entrega','Prato Executive','Escolhe um ou mais menus.','Escolhe um menu'],
+ es:['Categoría de sala','Categoría de recogida / entrega','Plato Executive','Selecciona uno o varios menús.','Selecciona un menú'],
+ fr:['Catégorie en salle','Catégorie retrait / livraison','Service Executive','Sélectionnez un ou plusieurs menus.','Sélectionnez un menu'],
+ de:['Kategorie vor Ort','Kategorie Abholung / Lieferung','Executive-Gang','Wähle ein oder mehrere Menüs.','Wähle ein Menü'],
+ pl:['Kategoria na miejscu','Kategoria odbioru / dostawy','Danie Executive','Wybierz co najmniej jedno menu.','Wybierz menu']
+};
 function Editor({item,items,cats,lang,ui,save,close}){
- const w=words(lang), c=item.catalogue||{}, photoUi=photoText[lang]||photoText.en;
+ const w=words(lang), eText=editorText[lang]||editorText.en, c=item.catalogue||{}, photoUi=photoText[lang]||photoText.en;
  const [active,set]=useState(menus(item));
  const [photo,pic]=useState(c.photo||'');
  const [busy,lock]=useState(false);
@@ -31,13 +40,13 @@ function Editor({item,items,cats,lang,ui,save,close}){
   const f=new FormData(e.currentTarget);
   lock(true);
   try{
-   const prices={};
-   for(const k of ['takeaway','delivery','offer'])if(f.get(k))prices[k]=amount(f.get(k))/100;
-   const catalogue=normalize({menus:active,course:Number(f.get('course')),prices,paused:!f.has('available'),allergens:f.get('allergens'),photo});
+   const prices={...c.prices};
+   for(const k of ['takeaway','delivery','offer'])if(active.includes(k)){if(f.get(k))prices[k]=amount(f.get(k))/100;else delete prices[k];}
+   const catalogue=normalize({menus:active,course:active.includes('executive')?Number(f.get('course')):(c.course??1),prices,paused:!f.has('available'),allergens:f.get('allergens'),photo});
    const price=amount(f.get('base')||'0')/100;
    if(!Number.isFinite(price))throw Error();
    await save({title:f.get('title').trim(),description:f.get('description').trim(),category,price,catalogue,
-     points_required:Number(f.get('points')||0),...(outside?takeawayData(e.currentTarget):{takeaway_group:item.takeaway_group||"other",alcoholic:!!item.alcoholic})},item.id);
+     points_required:active.includes('bonus')?Number(f.get('points')||0):(item.points_required||0),...(outside?takeawayData(e.currentTarget):{takeaway_group:item.takeaway_group||"other",alcoholic:!!item.alcoholic})},item.id);
    close();
   }catch{alert(copy[lang][8])}finally{lock(false)}
  }
@@ -46,15 +55,15 @@ function Editor({item,items,cats,lang,ui,save,close}){
   <input name="title" type="text" required maxLength={250} placeholder={ui.name} defaultValue={item.title}/>
   <input name="description" type="text" placeholder={ui.desc} defaultValue={item.description}/>
   <label>{w[10]} €<input name="base" type="text" inputMode="decimal" required defaultValue={item.price}/></label>
-  <strong>{w[9]}</strong>
-  <div className="product-tabs">{channels.map((k,i)=><button type="button" key={k} aria-pressed={active.includes(k)} onClick={()=>set(active.includes(k)?active.filter(m=>m!==k):[...active,k])}>{w[i]}</button>)}</div>
-  <label hidden={!active.includes('room')}>{w[0]}<select name="category" value={category} onChange={e=>select(e.target.value)}>
+  <strong>{w[9]}</strong><small>{eText[3]}</small>
+  <div className="product-tabs">{channels.map((k,i)=><button type="button" key={k} aria-pressed={active.includes(k)} onClick={()=>set(active.includes(k)?active.filter(m=>m!==k):[...active,k])}>{active.includes(k)?'✓ ':''}{w[i]}</button>)}</div>
+  <label style={{display:active.includes('room')?undefined:'none'}}>{eText[0]}<select name="category" value={category} onChange={e=>select(e.target.value)}>
    {Object.keys(cats).filter(k=>!['takeaway','bonus','offer'].includes(k)).map(k=><option value={k} key={k}>{cats[k][lang]}</option>)}
   </select></label>
-  <fieldset className="stack" hidden={!outside} disabled={!outside}><TakeawayFields items={items} lang={lang} item={item}/></fieldset>
-  {['takeaway','delivery','offer'].map(k=><label key={k} hidden={!active.includes(k)}>{w[channels.indexOf(k)]} €<input name={k} inputMode="decimal" placeholder={w[22]} defaultValue={c.prices?.[k]}/></label>)}
-  <label hidden={!active.includes('bonus')}>{w[11]}<input name="points" type="number" disabled={!active.includes('bonus')} min="1" required defaultValue={item.points_required||''}/></label>
-  <label hidden={!active.includes('executive')}>Executive<select name="course" defaultValue={c.course??1}>{[ui.starters,ui.mains,ui.drink,w[16]].map((v,i)=><option key={i} value={i}>{v}</option>)}</select></label>
+  <fieldset className="stack" style={{display:outside?undefined:'none'}} disabled={!outside}><strong>{eText[1]}</strong><TakeawayFields items={items} lang={lang} item={item}/></fieldset>
+  {['takeaway','delivery','offer'].map(k=><label key={k} style={{display:active.includes(k)?undefined:'none'}}>{w[channels.indexOf(k)]} €<input name={k} inputMode="decimal" placeholder={w[22]} defaultValue={c.prices?.[k]}/></label>)}
+  <label style={{display:active.includes('bonus')?undefined:'none'}}>{w[11]}<input name="points" type="number" disabled={!active.includes('bonus')} min="1" required defaultValue={item.points_required||''}/></label>
+  <label style={{display:active.includes('executive')?undefined:'none'}}>{eText[2]}<select name="course" defaultValue={c.course??1}>{[ui.starters,ui.mains,ui.drink,w[16]].map((v,i)=><option key={i} value={i}>{v}</option>)}</select></label>
   <label>{w[12]}<input name="allergens" maxLength={500} defaultValue={c.allergens}/></label>
   <label>{w[13]}<input type="file" accept="image/*" disabled={busy} onChange={async e=>{
    const file=e.target.files[0];e.target.value='';if(!file)return;lock(true);

@@ -1,4 +1,5 @@
 'use client';
+import TableOrder from './TableOrder';
 import {BookingButton,bookingCall} from './Reservations';
 import {euro as formatPrice,orderTime} from './format.mjs';
 import {labelsFor} from './labels.mjs';
@@ -398,7 +399,13 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
     }]);
   };
 
-  const deleteFloorTable = (tblId) => { saveFloor(floorTables.filter(t => t.id !== tblId)); setSelectedTable(null); };
+  const deleteFloorTable = (tblId) => {
+    const tbl=floorTables.find(tb=>tb.id===tblId);
+    if(!tbl || orders.some(o=>tbl.members.includes(extractOrderTable(o))) || tableBookings.some(r=>r.table_ids.some(id=>tbl.members.includes(id)))) return;
+    const promptText={it:'Eliminare il tavolo',en:'Delete table',pt:'Eliminar mesa',es:'Eliminar mesa',fr:'Supprimer la table',de:'Tisch löschen',pl:'Usunąć stolik'};
+    if(!window.confirm((promptText[lang]||promptText.en)+' '+tbl.label+'?'))return;
+    saveFloor(floorTables.filter(t => t.id !== tblId)); setSelectedTable(null);
+  };
 
   const mergeSelectedTables = () => {
     if (mergeList.length < 2) return;
@@ -602,13 +609,14 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
                   {advancedFloor && activeTblObj.members.length > 1 && (
                     <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEF3C7', color: '#92400E', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
                   )}
-                  {advancedFloor && tblOrders.length === 0 && (
+                  {advancedFloor && tblOrders.length === 0 && !tableBookings.some(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))) && (
                     <button type="button" onClick={() => deleteFloorTable(activeTblObj.id)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>🗑️</button>
                   )}
                 </div>
                 <button type="button" onClick={() => setSelectedTable(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
               </div>
-              {tableBookings.filter(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))).map(r=><div key={r.id} style={{padding:8,background:'#f4e3d8',borderRadius:8}}>📅 {String(Math.floor(r.service_minute/60)).padStart(2,'0')}:{String(r.service_minute%60).padStart(2,'0')} · {r.party} · {r.clients?.full_name}</div>)}
+              {tableBookings.filter(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))).map(r=><div key={r.id} style={{padding:8,background:'#f4e3d8',borderRadius:8}}>📅 {String(Math.floor(r.service_minute/60)).padStart(2,'0')}:{String(r.service_minute%60).padStart(2,'0')} · {r.party} · {r.clients?.full_name||r.guest_name}</div>)}
+              <TableOrder key={restId+':'+activeTblObj.id} rest={restId} table={activeTblObj.members[0]} items={items||[]} lang={lang} onSent={loadOrders}/>
               <div className="stack" style={{ gap: 6 }}>
                 <strong style={{ fontSize: 13, color: '#C06C52' }}>{t.toServe} ({toServeLines.length})</strong>
                 {toServeLines.length === 0 ? <span style={{ fontSize: 12, opacity: 0.6 }}>—</span> : toServeLines.map((item) => (

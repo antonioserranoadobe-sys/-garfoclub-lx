@@ -19,7 +19,11 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  }
  const insert=(table,row)=>api({table,method:'POST',body:[row]});
  const pin=randomUUID(),id='wl-demo';
- const [merchant]=await insert('restaurants',{id,plan:'whitelabel',name:'Demo',owner_email:'sample@example.test',owner_contact:'+351900000000',staff_pin:pin});
+ const signup={id,name:'Demo',owner_email:'sample@example.test',owner_contact:'+351900000000',staff_pin:pin};
+ await api({table:'restaurants',method:'POST',body:[{...signup,plan:'whitelabel'}]},400);
+ const [merchant]=await insert('restaurants',{...signup,plan:'pro'});
+ // Existing White Label accounts are legacy; new registrations are PRO only.
+ await pg.query("update restaurants set plan='whitelabel' where id=$1",[id]);
  assert.equal(merchant.id,id);
  await api({action:'logout'});
  const login=await api({action:'partner_login',contact:id,target:id,pin});
@@ -59,7 +63,7 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  const logo=await sharp({create:{width:52,height:34,channels:3,background:'#345678'}}).png().toBuffer();
  await api({action:'branding',logo:'data:image/png;base64,'+logo.toString('base64'),color:'#234567'});
  const branded=await (await fetch(base+'/api/manifest?r='+id)).json();
- assert.ok(branded.icons.every(i=>i.src.endsWith('&r='+id)));
+ assert.ok(branded.icons.every(i=>i.src.startsWith('/api/manifest/icon/'+id+'/v2-')));
  await checkIcons(branded.icons);
  await api({action:'logout'});
  const cart={restaurant_id:id,table_number:'5',lines:[{id:item.id,qty:2}],notes:'Demo',request_id:randomUUID()};
@@ -310,6 +314,7 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  assert.deepEqual(pro.icons,generic.icons);
  await api({action:'branding',logo:null,color:'#234567'},400);
  assert.deepEqual(await api({table:'orders',method:'GET',query:'?select=*'}),[]);
+
  assert.deepEqual(await api(change),[]);
  const demoCookie=cookie;
  const [demoItem]=await insert('items',{restaurant_id:'demo-pro',category:'primi',title:'Soup',price:5,points_required:0});
@@ -370,6 +375,17 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  assert.equal(vip.id,member.id);
  assert.ok(!vip.phone && !vip.email && !vip.birth_date && !vip.segments.length);
  assert.deepEqual(await api({table:'orders',method:'GET',query:'?select=*'}),[]);
+ const [staffDish]=await pg.query("insert into items(restaurant_id,title,price,category,points_required) values($1,'Staff pasta',16.90,'primi',0) returning id",[rest]).then(r=>r.rows);
+ const staffOrder={action:'staff_table_order',rest,order:{table_number:'7',lines:[{id:staffDish.id,qty:2}],notes:'Test kitchen',quoted_total:3380,request_id:randomUUID()}};
+ await api({...staffOrder,rest:id},403);
+ await api({...staffOrder,order:{...staffOrder.order,lines:[{id:item.id,qty:1}]}},400);
+ await api({...staffOrder,order:{...staffOrder.order,quoted_total:1}},409);
+ const staffPlaced=await api(staffOrder);
+ assert.equal(staffPlaced.table_number,'7');
+ assert.equal(Number(staffPlaced.price),33.8);
+ assert.equal((await api(staffOrder)).id,staffPlaced.id);
+ assert.equal((await api({table:'orders',method:'GET',query:'?select=*'})).length,1);
+ console.log('OK staff table order, server price, retry, restaurant isolation');
  const pointsUpdate={table:'clients',method:'PATCH',query:'?id=eq.'+member.id,body:{points:3}};
  assert.equal((await api(pointsUpdate))[0].points,3);
  assert.deepEqual(await api({...pointsUpdate,query:'?id=eq.'+client.id}),[]);

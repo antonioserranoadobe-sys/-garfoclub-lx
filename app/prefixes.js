@@ -30,3 +30,5 @@ export const CLIENT_PREFIXES = [
   { code: '61', label: '🇦🇺 +61' },
   { code: '971', label: '🇦🇪 +971' },
 ];
+
+export const prefixForLanguage = lang => ({pt:'351',it:'39',es:'34',fr:'33',de:'49',pl:'48',en:'44'})[lang] || '351';

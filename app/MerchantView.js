@@ -399,11 +399,15 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
     }]);
   };
 
-  const deleteFloorTable = (tblId) => {
+  const deleteFloorTable = async (tblId) => {
     const tbl=floorTables.find(tb=>tb.id===tblId);
-    if(!tbl || orders.some(o=>tbl.members.includes(extractOrderTable(o))) || tableBookings.some(r=>r.table_ids.some(id=>tbl.members.includes(id)))) return;
+    if(!owner || !tbl || orders.some(o=>tbl.members.includes(extractOrderTable(o))) || tableBookings.some(r=>r.table_ids.some(id=>tbl.members.includes(id)))) return;
     const promptText={it:'Eliminare il tavolo',en:'Delete table',pt:'Eliminar mesa',es:'Eliminar mesa',fr:'Supprimer la table',de:'Tisch löschen',pl:'Usunąć stolik'};
     if(!window.confirm((promptText[lang]||promptText.en)+' '+tbl.label+'?'))return;
+    const warning={it:'Impossibile eliminare: tavolo prenotato o verifica non riuscita.',en:'Cannot delete: table reserved or check failed.',pt:'Não é possível eliminar: mesa reservada ou falha na verificação.',es:'No se puede eliminar: mesa reservada o fallo de comprobación.',fr:'Suppression impossible : table réservée ou vérification échouée.',de:'Löschen nicht möglich: Tisch reserviert oder Prüfung fehlgeschlagen.',pl:'Nie można usunąć: stolik zarezerwowany lub błąd weryfikacji.'};
+    try {
+      if(await bookingCall('booking_table_in_use',restId,{ids:tbl.members})!==false){alert(warning[lang]||warning.en);return;}
+    } catch {alert(warning[lang]||warning.en);return;}
     saveFloor(floorTables.filter(t => t.id !== tblId)); setSelectedTable(null);
   };
 
@@ -609,7 +613,7 @@ export function MerchantPanel({ tab,restaurant,items, onBrand, restId, restName,
                   {advancedFloor && activeTblObj.members.length > 1 && (
                     <button type="button" onClick={() => splitMergedTable(activeTblObj)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEF3C7', color: '#92400E', border: 'none', fontWeight: 700 }}>{t.splitBtn}</button>
                   )}
-                  {advancedFloor && tblOrders.length === 0 && !tableBookings.some(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))) && (
+                  {owner && advancedFloor && tblOrders.length === 0 && !tableBookings.some(r=>r.table_ids.some(id=>activeTblObj.members.includes(id))) && (
                     <button type="button" onClick={() => deleteFloorTable(activeTblObj.id)} style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: '#FEE2E2', color: '#B91C1C', border: 'none', fontWeight: 700 }}>🗑️</button>
                   )}
                 </div>

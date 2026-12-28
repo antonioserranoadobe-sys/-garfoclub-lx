@@ -385,7 +385,16 @@ await localStack(async (base,dropNextOrderReply,pg)=>{
  assert.equal(Number(staffPlaced.price),33.8);
  assert.equal((await api(staffOrder)).id,staffPlaced.id);
  assert.equal((await api({table:'orders',method:'GET',query:'?select=*'})).length,1);
- console.log('OK staff table order, server price, retry, restaurant isolation');
+ await pg.query("insert into items(restaurant_id,title,price,category,description,points_required) values($1,'Executive',14.90,'lunch_today','Soup | Pasta, Fish | Water | Cake',0)",[rest]);
+ const staffLunch={...staffOrder,order:{table_number:'7',lines:[],executive:{choices:['Soup','Fish','Water','Cake'],qty:2},quoted_total:2980,request_id:randomUUID()}};
+ await api({...staffLunch,order:{...staffLunch.order,executive:{choices:['Soup','Invalid','Water','Cake'],qty:2}}},400);
+ await api({...staffLunch,order:{...staffLunch.order,quoted_total:1}},409);
+ const executivePlaced=await api(staffLunch);
+ assert.equal(Number(executivePlaced.price),29.8);
+ assert.ok(executivePlaced.item_title.includes('Fish'));
+ assert.equal((await api(staffLunch)).id,executivePlaced.id);
+ assert.equal(Number((await pg.query('select lunch_stamps from clients where id=$1',[member.id])).rows[0].lunch_stamps),0);
+ console.log('OK staff table order, Executive, server price, retry, restaurant isolation, VIP balance unchanged');
  const pointsUpdate={table:'clients',method:'PATCH',query:'?id=eq.'+member.id,body:{points:3}};
  assert.equal((await api(pointsUpdate))[0].points,3);
  assert.deepEqual(await api({...pointsUpdate,query:'?id=eq.'+client.id}),[]);

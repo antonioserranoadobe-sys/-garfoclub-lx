@@ -1,6 +1,6 @@
 import {premium} from '../../pilot.mjs';
 import {db} from './store.mjs';
-export const bookingActions=['booking_config','booking_save','booking_slots','booking_list','booking_request','booking_decide','booking_manual'];
+export const bookingActions=['booking_config','booking_save','booking_slots','booking_list','booking_request','booking_decide','booking_manual','booking_table_in_use'];
 export const defaultBooking={enabled:false,timezone:'Europe/Lisbon',days:[0,1,2,3,4,5,6],lunch_start:720,lunch_end:900,dinner_start:1140,dinner_end:1320,capacity:30,duration:90};
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
@@ -12,6 +12,12 @@ export async function booking(input,user,read=db) {
  const venue=user.rest, action=input.action, success=data=>({status:200,data}), bad={status:400};
  const rpc=(name,args)=>read('rpc/'+name,'POST',{}, {venue,...args});
  const scope={restaurant_id:'eq.'+venue};
+ if(action==='booking_table_in_use'){
+   if(!owner)return {status:403};
+   const ids=input.ids;
+   if(!Array.isArray(ids)||ids.length<1||ids.length>20||!ids.every(x=>typeof x==='string'&&x.length>0&&x.length<=80))return bad;
+   return success(await rpc(action,{ids}));
+ }
  if(action==='booking_save'&&!owner)return {status:403};
  if(action==='booking_request'&&!client || action==='booking_manual'&&!owner)return {status:403};
  if(['booking_config','booking_save','booking_slots','booking_request','booking_manual'].includes(action)){

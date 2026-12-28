@@ -2,6 +2,8 @@
 export const releaseSchema=Object.freeze({
   billing_test_customers:'restaurant_id,customer_id,created_at,checkout_until,checkout_fingerprint',
   billing_test_history:'event_id,restaurant_id,event_kind,occurred_at',
+  booking_settings:'restaurant_id,enabled,timezone,days,lunch_start,lunch_end,dinner_start,dinner_end,capacity,duration,weekly',
+  reservations:'id,restaurant_id,client_id,guest_name,service_date,service_minute,start_at,end_at,party,status,table_ids,table_label,cancelled_by,created_at',
   clients:'id,qr_code,full_name,phone,birth_date,segments,points,lunch_stamps,last_visit,created_at,restaurant_id,password,last_draw,session_version,recovery_digest,vip_email_key,wa_consent,wa_personalized,wa_language',
   items:'id,title,description,price,category,points_required,created_at,restaurant_id,takeaway_group,alcoholic,catalogue',
   merchant_email_resets:'restaurant_id,challenge,digest,version,attempts,expires_at',

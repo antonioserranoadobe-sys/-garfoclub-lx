@@ -26,3 +26,10 @@ test('owner can read available slots without impersonating a client',async()=>{
  const calls=[];assert.equal((await booking({action:'booking_slots',rest:'a',party:2,day:'2026-12-29'},owner,read(calls))).status,200);
  assert.equal(calls.at(-1)[3].venue,'a');
 });
+test('table deletion reservation check only allowed for scoped owner',async()=>{
+ const req={action:'booking_table_in_use',rest:'a',ids:['4']};
+ for(const user of [client,null,{...owner,access:'team'},{...owner,rest:'b'}])assert.equal((await booking(req,user,()=>assert.fail())).status,403);
+ const calls=[];assert.equal((await booking(req,owner,read(calls))).status,200);
+ assert.equal(calls.at(-1)[0],'rpc/booking_table_in_use');
+ assert.equal((await booking({...req,ids:[]},owner,read())).status,400);
+});

@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../app/PushSettings.js',import.meta.url),'utf
 test('enabled notification settings are compact by default and expandable',()=>{
  assert.match(source,/\[expanded,setExpanded\]=useState\(false\)/);
  assert.match(source,/const compact=enabled && state==='ready'/);
- assert.match(source,/\(embedded\|\|!compact\|\|expanded\)&&<>/);
+ assert.match(source,/\(!compact\|\|expanded\)&&<>/);
  assert.match(source,/aria-expanded=\{expanded\}/);
  assert.match(source,/setEnabled\(true\);\s*setExpanded\(false\)/);
 });
@@ -28,6 +28,6 @@ test('phone settings are nested in the only inbox for both signed-in roles',()=>
  const section=page.slice(page.indexOf('<NotificationInbox '),page.indexOf('</NotificationInbox>')+20);
  assert.match(section,/<PushSettings[^>]*embedded\s*\/>\s*<\/NotificationInbox>/);
  assert.match(inbox,/hidden=\{!open\} style=\{\{display:open\?'block':'none'\}\}/);
- assert.match(source,/compact&&!embedded&&<button/);
- assert.match(source,/embedded\|\|!compact\|\|expanded/);
+ assert.match(source,/compact&&<button/);
+ assert.match(source,/!compact\|\|expanded/);
 });

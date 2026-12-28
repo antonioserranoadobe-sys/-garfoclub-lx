@@ -4,7 +4,7 @@ import {incident,operation} from '../operations.mjs';
 import {businessProfile,langs,premium} from '../../pilot.mjs';
 import {trialEnd,membership,canCampaign} from '../../plans.mjs';
 import {drivingMeters} from './distance.mjs';
-import {published,priceFor,normalize,visibleOrder} from '../../catalogue.mjs';
+import {published,priceFor,normalize,visibleOrder,executive} from '../../catalogue.mjs';
 import {alcoholAllowed,alcoholic,validGroup,validClock,validZone} from '../../takeaway.mjs';
 import {rules,quote} from '../../delivery.mjs';
 import {renderLogo} from '../manifest/brand.mjs';
@@ -191,12 +191,19 @@ async function order(row,user) {
     }
     check(['standard','offer','delivery','takeaway'].includes(row.service??'standard'));
     check(takeaway ? client && !table : table);
-    check(Array.isArray(row.lines) && row.lines.length && row.lines.length<=60);
+    const staffExecutive=row.executive;
+    if(staffExecutive!==undefined){
+      check(staffExecutive && typeof staffExecutive==='object' && user?.role==='merchant' && user.rest===rest && channel==='room' &&
+        Array.isArray(staffExecutive.choices) && [3,4].includes(staffExecutive.choices.length) &&
+        staffExecutive.choices.every(c=>typeof c==='string' && c.length>0 && c.length<=250 && !/[\r\n]/.test(c)) &&
+        Number.isInteger(staffExecutive.qty) && staffExecutive.qty>=1 && staffExecutive.qty<=99);
+    }
+    check(Array.isArray(row.lines) && (row.lines.length||staffExecutive) && row.lines.length<=60);
     data.client_qr=client?user.qr:'TAVOLO-'+table;
     if(row.request_id!==undefined) {
       check(typeof row.request_id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(row.request_id));
       data.request_key=mac(JSON.stringify(['order',rest,row.request_id]));
-      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':channel==='offer'?'offer':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'']));
+      data.request_digest=mac(JSON.stringify([delivery?['delivery',data.delivery_address,...(data.delivery_postal?[data.delivery_postal]:[])]:takeaway?'takeaway':channel==='offer'?'offer':'cart',client?user.id:null,table,row.lines.map(({id,qty})=>[id,qty]),row.notes||'',...(staffExecutive?[[staffExecutive.choices,staffExecutive.qty]]:[])]));
       // A retry must still work if the menu changed after the first commit.
       const saved=await previousOrder(data);
       if(saved) {notify(rest);return reply(saved);}
@@ -207,7 +214,7 @@ async function order(row,user) {
       if(!settings[row.service+'_open'] || (data.quoted_minutes!=null && data.quoted_minutes!==settings[row.service+'_minutes'])) return fail(409);
     }
     data.client_name=client?(await db('clients','GET',{id:eq(user.id),restaurant_id:eq(rest),select:'full_name'}))[0].full_name:'Tavolo '+table;
-    const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,price,alcoholic,takeaway_group,catalogue'});
+    const menu=await db('items','GET',{restaurant_id:eq(rest),select:'id,category,title,description,price,alcoholic,takeaway_group,catalogue'});
     let cents=0;
     const lines=row.lines.map(({id,qty})=>{
       const item=menu.find(i=>i.id===id);
@@ -219,6 +226,13 @@ async function order(row,user) {
       cents+=Math.round(Number(item.price)*100)*qty;
       return '['+(takeaway?'takeaway':COURSE_TAG_MAP[item.category]||item.category)+'] '+qty+'x '+item.title;
     });
+    if(staffExecutive){
+      const lunch=executive(menu);
+      check(lunch && lunch.price!=null && Number.isFinite(Number(lunch.price)) && Number(lunch.price)>=0 && staffExecutive.choices.length===(lunch.choices[3].length?4:3) &&
+        staffExecutive.choices.every((choice,i)=>lunch.choices[i].includes(choice)));
+      cents+=Math.round(Number(lunch.price)*100)*staffExecutive.qty;
+      lines.push('[lunch_today] '+staffExecutive.qty+'x Executive · '+staffExecutive.choices.join(' + '));
+    }
     if(row.notes) lines.push('📝 '+field(row.notes,500).replace(/[\r\n]/g,' '));
     data.item_title=(table?'[Tavolo '+table+'] ':'')+lines.join('\n');
     if(delivery){
@@ -373,6 +387,13 @@ export async function POST(req) {
       if(!['push_config','push_status'].includes(action) && !await rpc('take_slot',{k:mac('push:'+user.role+':'+(user.id||user.rest)),maximum:20}))return fail(429);
       const result=await pushSettings(input,user);
       return result.status===200?reply(result.data):fail(result.status);
+    }
+    if(action==='staff_table_order'){
+      if(user?.role!=='merchant'||!['owner','team'].includes(user.access)||input.rest!==user.rest)return fail(403);
+      if(!await rpc('take_slot',{k:mac('staff-order:'+user.rest),maximum:180}))return fail(429);
+      const row=input.order||{};
+      check(typeof row.request_id==='string' && row.table_number!=null);
+      return await order({restaurant_id:user.rest,table_number:row.table_number,service:'standard',lines:row.lines,notes:row.notes,quoted_total:row.quoted_total,request_id:row.request_id,executive:row.executive},user);
     }
     if(user?.access==='team'){
       // Cashier sessions can operate the register but cannot configure the restaurant.

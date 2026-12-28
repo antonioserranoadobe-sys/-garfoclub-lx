@@ -35,8 +35,8 @@ test('release preflight reads structure only and rejects missing columns',async 
    return Response.json([],{status:missing?400:200});
  });
  await import('../scripts/check-production.mjs?valid');
- assert.equal(seen.length,10);
- for(const [table,field] of [['restaurants','team_version'],['billing_test_customers','checkout_fingerprint'],['orders','closed_at']]){
+ assert.equal(seen.length,12);
+ for(const [table,field] of [['restaurants','team_version'],['billing_test_customers','checkout_fingerprint'],['orders','closed_at'],['booking_settings','weekly'],['reservations','guest_name']]){
    assert.ok(seen.some(([path,columns])=>path==='/rest/v1/'+table && columns.split(',').includes(field)));
  }
  assert.equal(process.exitCode,status);

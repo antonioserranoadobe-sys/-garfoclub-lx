@@ -1,6 +1,6 @@
 'use client';
-import {useState} from 'react';
-import {CLIENT_PREFIXES} from './prefixes';
+import {useState,useEffect} from 'react';
+import {CLIENT_PREFIXES,prefixForLanguage} from './prefixes';
 import {registration} from './links.mjs';
 
 const words={
@@ -9,8 +9,9 @@ const words={
 };
 export default function VipPhone({lang,id,initialPhone="",onEdit}){
  const dial=CLIENT_PREFIXES.find(p=>initialPhone.startsWith('+'+p.code));
- const [prefix,setPrefix]=useState(dial?.code||'351');
+ const [prefix,setPrefix]=useState(dial?.code||prefixForLanguage(lang));
  const [value,setValue]=useState(dial?initialPhone.slice(dial.code.length+1):initialPhone);
+ useEffect(()=>{if(!value.trim()&&!initialPhone)setPrefix(prefixForLanguage(lang));},[lang]);
  const [label,other]=words[lang];
  const phone=registration(lang).phonePlaceholder;
  const full=value.trim().replace(/^00/,'+');

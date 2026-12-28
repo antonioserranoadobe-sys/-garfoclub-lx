@@ -374,6 +374,13 @@ export async function POST(req) {
       const result=await pushSettings(input,user);
       return result.status===200?reply(result.data):fail(result.status);
     }
+    if(action==='staff_table_order'){
+      if(user?.role!=='merchant'||!['owner','team'].includes(user.access)||input.rest!==user.rest)return fail(403);
+      if(!await rpc('take_slot',{k:mac('staff-order:'+user.rest),maximum:180}))return fail(429);
+      const row=input.order||{};
+      check(typeof row.request_id==='string' && row.table_number!=null);
+      return await order({restaurant_id:user.rest,table_number:row.table_number,service:'standard',lines:row.lines,notes:row.notes,quoted_total:row.quoted_total,request_id:row.request_id},user);
+    }
     if(user?.access==='team'){
       // Cashier sessions can operate the register but cannot configure the restaurant.
       if(action && !['session','partner_login','client_login'].includes(action))return fail(403);
